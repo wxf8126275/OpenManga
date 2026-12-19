@@ -15,16 +15,21 @@ import {
 } from "@openmanga/db";
 import {
   bubbleGeometry,
+  CJK_FONT,
   edgeDepth,
   edgeOutline,
   effectLayers,
   featherMask,
+  fontStack,
   framePolygon,
+  hasCjk,
   layoutBubbleText,
+  measureText,
   outlinePath,
   readingOrder,
   type StripBlock,
   stripLayout,
+  wrapByChars,
 } from "@openmanga/domain";
 import { renderPanelArt, sharp } from "@openmanga/image-utils";
 import type { Bubble, EdgeStyle, Frame, ImageTransform, PanelEffect, PanelSeam, SfxStyle } from "@openmanga/schemas";
@@ -61,7 +66,7 @@ export type RenderPage = {
 };
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const FONT_STACK = (font: string) => `'${font.replace(/'/g, "")}', 'Comic Neue', 'DejaVu Sans', sans-serif`;
+const FONT_STACK = fontStack;
 
 export async function loadRenderPage(
   db: Database,
@@ -736,16 +741,47 @@ export function chunkBlocks<T extends { height: number }>(blocks: T[], maxHeight
   return chunks;
 }
 
-/** Greedy word wrap into at most `maxLines` lines of about `perLine` characters; the rest joins the last line. */
-function wrapWords(text: string, perLine: number, maxLines: number) {
-  const lines: string[] = [];
-  for (const w of text.trim().split(/\s+/).filter(Boolean)) {
-    const last = lines.at(-1);
-    if (last !== undefined && (last.length + 1 + w.length <= perLine || lines.length === maxLines))
-      lines[lines.length - 1] = `${last} ${w}`;
-    else lines.push(w);
+/** Cover title lines and font size: one line when it fits at the base size, otherwise wrapped into up to three. */
+export function fitCoverTitle(title: string, width: number) {
+  const t = title.trim();
+  const base = Math.round(width / 8);
+  if (!t) return { lines: [""], size: base };
+  const fitSize = (lines: string[]) => {
+    const longest = Math.max(1, ...lines.map((l) => measureText(l, 1)));
+    return Math.max(Math.round(width / 24), Math.floor(Math.min(width / 8, (width * 0.9) / (longest * 1.12))));
+  };
+  if (measureText(t, base) * 1.08 <= width * 0.9) return { lines: [t], size: base };
+  let lines = [t];
+  let size = fitSize(lines);
+  for (const n of [2, 3]) {
+    const wrapped = wrapByChars(t, Math.max(2, Math.ceil([...t].length / n)), n);
+    const s = fitSize(wrapped);
+    lines = wrapped;
+    size = s;
+    if (s >= Math.round(width / 24)) break;
   }
-  return lines;
+  return { lines, size };
+}
+
+/** Video card title lines and font size; CJK is sized by actual em width so it never overflows the frame. */
+export function fitVideoCardTitle(title: string, width: number, height: number) {
+  const short = Math.min(width, height);
+  const lines = wrapByChars(title, Math.max(12, Math.round(width / short) * 14), 3);
+  const longest = Math.max(1, ...lines.map((l) => l.length));
+  const size = hasCjk(title)
+    ? Math.round(Math.min(short / 8, (width * 0.84) / (Math.max(1, ...lines.map((l) => measureText(l, 1))) * 1.08)))
+    : Math.round(Math.min(short / 8, (width * 0.84) / (longest * 0.6)));
+  return { lines, size };
+}
+
+/** Quote image lines and font size; CJK is sized by actual em width so it never overflows the frame. */
+export function fitQuoteText(text: string, width: number) {
+  const lines = wrapByChars(text, Math.max(14, Math.round(Math.sqrt(text.length * 3.2))), 6);
+  const longest = Math.max(1, ...lines.map((l) => l.length));
+  const size = hasCjk(text)
+    ? Math.round(Math.min(width / 11, (width * 0.86) / (Math.max(1, ...lines.map((l) => measureText(l, 1))) * 1.08)))
+    : Math.round(Math.min(width / 11, (width * 0.86) / (longest * 0.55)));
+  return { lines, size };
 }
 
 /**
@@ -763,7 +799,8 @@ export async function renderThumbnail(
   const bg = await renderPanelArt(art, width, height, { focalX: 0.5, focalY: 0.5, scale: 1 });
   const text = title.toUpperCase().trim();
   // Up to three balanced lines: a long headline gets longer lines, not an overflowing last one.
-  const lines = wrapWords(text, Math.max(10, Math.ceil(text.length / 3) + 2), 3);
+  const lines = wrapByChars(text, Math.max(10, Math.ceil(text.length / 3) + 2), 3);
+  const family = fontStack(hasCjk(text + subtitle) ? CJK_FONT : "DejaVu Sans");
   const longest = Math.max(1, ...lines.map((l) => l.length));
   // Heavy capitals are ~0.72 em wide: size the longest line to ~55% of the width, never wider.
   const size = Math.round(Math.min(height / 4.5, (width * 0.55) / (longest * 0.72)));
@@ -778,10 +815,10 @@ export async function renderThumbnail(
 ${lines
   .map(
     (l, i) =>
-      `<text x="${x}" y="${top + i * size * 1.02}" text-anchor="${anchor}" font-family="'DejaVu Sans', sans-serif" font-weight="900" font-size="${size}" fill="${i === lines.length - 1 ? "#ffd400" : "#fff"}" stroke="#000" stroke-width="${size / 9}" paint-order="stroke" stroke-linejoin="round">${esc(l)}</text>`,
+      `<text x="${x}" y="${top + i * size * 1.02}" text-anchor="${anchor}" font-family="${family}" font-weight="900" font-size="${size}" fill="${i === lines.length - 1 ? "#ffd400" : "#fff"}" stroke="#000" stroke-width="${size / 9}" paint-order="stroke" stroke-linejoin="round">${esc(l)}</text>`,
   )
   .join("\n")}
-${subtitle ? `<text x="${x}" y="${top + lines.length * size * 1.02 + size * 0.15}" text-anchor="${anchor}" font-family="'DejaVu Sans', sans-serif" font-weight="700" font-size="${Math.round(size * 0.4)}" fill="#fff" stroke="#000" stroke-width="${size / 30}" paint-order="stroke">${esc(subtitle)}</text>` : ""}
+${subtitle ? `<text x="${x}" y="${top + lines.length * size * 1.02 + size * 0.15}" text-anchor="${anchor}" font-family="${family}" font-weight="700" font-size="${Math.round(size * 0.4)}" fill="#fff" stroke="#000" stroke-width="${size / 30}" paint-order="stroke">${esc(subtitle)}</text>` : ""}
 </svg>`;
   return new Uint8Array(
     await sharp(bg)
@@ -819,16 +856,13 @@ export async function renderVideoCard(
           .png()
           .toBuffer(),
       );
-  const short = Math.min(width, height);
   const title = card.title.trim();
-  const lines = wrapWords(title, Math.max(12, Math.round(width / short) * 14), 3);
-  const longest = Math.max(1, ...lines.map((l) => l.length));
-  const size = Math.round(Math.min(short / 8, (width * 0.84) / (longest * 0.6)));
+  const { lines, size } = fitVideoCardTitle(title, width, height);
   const sub = card.subtitle.trim();
   const subSize = Math.round(size * 0.42);
   const blockH = lines.length * size * 1.1 + (sub ? subSize * 1.6 : 0);
   const top = (height - blockH) / 2 + size * 0.85;
-  const family = esc(FONT_STACK(font));
+  const family = esc(fontStack(hasCjk(title + (card.subtitle ?? "")) ? CJK_FONT : font));
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
 ${lines
   .map(
@@ -859,13 +893,11 @@ export async function renderQuoteImage(
   font: string,
 ) {
   const text = `“${quote.trim().replace(/^["“]|["”]$/g, "")}”`;
-  const lines = wrapWords(text, Math.max(14, Math.round(Math.sqrt(text.length * 3.2))), 6);
-  const longest = Math.max(1, ...lines.map((l) => l.length));
-  const size = Math.round(Math.min(width / 11, (width * 0.86) / (longest * 0.55)));
+  const { lines, size } = fitQuoteText(text, width);
   const creditSize = Math.round(width / 34);
   const bottom = height * 0.93 - (credit ? creditSize * 1.8 : 0);
   const top = bottom - (lines.length - 1) * size * 1.15;
-  const family = esc(FONT_STACK(font));
+  const family = esc(fontStack(hasCjk(text + credit) ? CJK_FONT : font));
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
 <defs><linearGradient id="q" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#000" stop-opacity="0.85"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient></defs>
 <rect y="${(top - size * 2.2).toFixed(1)}" width="${width}" height="${(height - top + size * 2.2).toFixed(1)}" fill="url(#q)"/>
@@ -889,14 +921,22 @@ ${credit ? `<text x="${width / 2}" y="${(height * 0.93).toFixed(1)}" text-anchor
 export async function renderCover(art: Uint8Array, title: string, subtitle: string, author: string, width = 1200) {
   const height = Math.round(width * 1.5);
   const bg = await renderPanelArt(art, width, height, { focalX: 0.5, focalY: 0.5, scale: 1 });
-  const tSize = Math.round(width / (title.length > 18 ? 12 : 8));
+  const { lines, size: tSize } = fitCoverTitle(title, width);
+  const family = fontStack(hasCjk(title + subtitle + author) ? CJK_FONT : "DejaVu Sans");
+  const lineH = tSize * 1.08;
+  const subY = height * 0.13 + lines.length * lineH;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
 <defs><linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0.65"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>
 <linearGradient id="b" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#000" stop-opacity="0.7"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient></defs>
 <rect width="${width}" height="${height * 0.32}" fill="url(#t)"/><rect y="${height * 0.8}" width="${width}" height="${height * 0.2}" fill="url(#b)"/>
-<text x="${width / 2}" y="${height * 0.13}" text-anchor="middle" font-family="'DejaVu Sans', sans-serif" font-weight="900" font-size="${tSize}" fill="#fff" stroke="#000" stroke-width="${tSize / 14}" paint-order="stroke">${esc(title)}</text>
-${subtitle ? `<text x="${width / 2}" y="${height * 0.13 + tSize}" text-anchor="middle" font-family="'DejaVu Sans', sans-serif" font-size="${Math.round(tSize / 2.6)}" fill="#fff">${esc(subtitle)}</text>` : ""}
-${author ? `<text x="${width / 2}" y="${height * 0.95}" text-anchor="middle" font-family="'DejaVu Sans', sans-serif" font-size="${Math.round(width / 30)}" fill="#fff">${esc(author)}</text>` : ""}
+${lines
+  .map(
+    (l, i) =>
+      `<text x="${width / 2}" y="${(height * 0.13 + i * lineH).toFixed(1)}" text-anchor="middle" font-family="${family}" font-weight="900" font-size="${tSize}" fill="#fff" stroke="#000" stroke-width="${tSize / 14}" paint-order="stroke">${esc(l)}</text>`,
+  )
+  .join("\n")}
+${subtitle ? `<text x="${width / 2}" y="${subY.toFixed(1)}" text-anchor="middle" font-family="${family}" font-size="${Math.round(tSize / 2.6)}" fill="#fff">${esc(subtitle)}</text>` : ""}
+${author ? `<text x="${width / 2}" y="${height * 0.95}" text-anchor="middle" font-family="${family}" font-size="${Math.round(width / 30)}" fill="#fff">${esc(author)}</text>` : ""}
 </svg>`;
   return new Uint8Array(
     await sharp(bg)

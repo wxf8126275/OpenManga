@@ -273,7 +273,7 @@ narrationQaRoutes.get("/projects/:projectId/narration/density", async (c) => {
       wordsPerMinute: project.settings.targetRuntime?.wordsPerMinute ?? 150,
     },
     chapters: chapters.map((ch) => {
-      const { shots, totals } = narrationDensity(ch);
+      const { shots, totals } = narrationDensity(ch, language);
       const { shots: shotCount, ...rest } = totals;
       return {
         id: ch.id,

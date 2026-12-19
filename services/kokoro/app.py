@@ -44,6 +44,10 @@ VOICES = [
     ("if_sara", "Sara", "it", "female"), ("im_nicola", "Nicola", "it", "male"),
     ("pf_dora", "Dora", "pt-br", "female"), ("pm_alex", "Alex", "pt-br", "male"),
     ("hf_alpha", "Alpha", "hi", "female"), ("hm_omega", "Omega", "hi", "male"),
+    ("zf_xiaobei", "Xiaobei", "zh-cn", "female"), ("zf_xiaoni", "Xiaoni", "zh-cn", "female"),
+    ("zf_xiaoxiao", "Xiaoxiao", "zh-cn", "female"), ("zf_xiaoyi", "Xiaoyi", "zh-cn", "female"),
+    ("zm_yunjian", "Yunjian", "zh-cn", "male"), ("zm_yunxi", "Yunxi", "zh-cn", "male"),
+    ("zm_yunxia", "Yunxia", "zh-cn", "male"), ("zm_yunyang", "Yunyang", "zh-cn", "male"),
 ]
 VOICE_IDS = {v[0] for v in VOICES}
 

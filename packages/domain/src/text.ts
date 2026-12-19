@@ -1,39 +1,161 @@
 import type { Bubble, Frame } from "@openmanga/schemas";
 
+const CJK_RANGES: [number, number][] = [
+  [0x2e80, 0x2fff],
+  [0x3000, 0x303f],
+  [0x3040, 0x30ff],
+  [0x3100, 0x31ff],
+  [0x3400, 0x4dbf],
+  [0x4e00, 0x9fff],
+  [0xac00, 0xd7af],
+  [0xf900, 0xfaff],
+  [0xff00, 0xffef],
+  [0x20000, 0x2fa1f],
+];
+
+/** Whether a character is CJK/fullwidth (Han, kana, Hangul, CJK punctuation, fullwidth forms): one em wide. */
+export function isCjkChar(ch: string): boolean {
+  const cp = ch.codePointAt(0);
+  if (cp === undefined) return false;
+  return CJK_RANGES.some(([a, b]) => cp >= a && cp <= b);
+}
+
+export function hasCjk(text: string): boolean {
+  for (const ch of text) if (isCjkChar(ch)) return true;
+  return false;
+}
+
+/**
+ * Spoken word count for pacing budgets: languages written without spaces (zh/ja/th/…) estimate two characters per
+ * word so budgets stay comparable in speaking time; everything else counts whitespace-separated words.
+ */
+export function spokenWords(text: string, language = "en"): number {
+  return /^(ja|zh|th|lo|km|my)(?:$|[-_]|[a-z]{2}$)/i.test(language)
+    ? Math.round(text.replace(/\s+/g, "").length / 2)
+    : text.split(/\s+/).filter(Boolean).length;
+}
+
+/**
+ * Break units that concatenate back to the exact input: whitespace runs, single CJK characters, and runs of
+ * non-CJK non-whitespace characters (Latin words).
+ */
+export function breakUnits(text: string): string[] {
+  const units: string[] = [];
+  let cur = "";
+  let kind: "space" | "cjk" | "word" | null = null;
+  const flush = () => {
+    if (cur) units.push(cur);
+    cur = "";
+    kind = null;
+  };
+  for (const ch of text) {
+    const k = /\s/.test(ch) ? "space" : isCjkChar(ch) ? "cjk" : "word";
+    if (k === "cjk") {
+      flush();
+      units.push(ch);
+      continue;
+    }
+    if (kind === k) cur += ch;
+    else {
+      flush();
+      cur = ch;
+      kind = k;
+    }
+  }
+  flush();
+  return units;
+}
+
 /** Approximate glyph advance as a fraction of font size. Shared by editor + compositor so wraps match. */
 const WIDE = /[MWmw@%#]/;
 const NARROW = /[il.,;:!'|1 ]/;
 export function measureText(text: string, fontSize: number) {
   let w = 0;
-  for (const ch of text) w += WIDE.test(ch) ? 0.82 : NARROW.test(ch) ? 0.32 : /[A-Z]/.test(ch) ? 0.64 : 0.54;
+  for (const ch of text) {
+    w += isCjkChar(ch) ? 1 : WIDE.test(ch) ? 0.82 : NARROW.test(ch) ? 0.32 : /[A-Z]/.test(ch) ? 0.64 : 0.54;
+  }
   return w * fontSize;
+}
+
+type Piece = { text: string; spaceBefore: boolean };
+/** Punctuation that may not start a line, attached to the preceding piece. */
+const NO_LINE_START = /^[。，、；：！？）」』】》”’…—·]+$/;
+/** Punctuation that may not start a line (closing punctuation of Chinese sentences). */
+export const isNoLineStartPunct = (unit: string) => NO_LINE_START.test(unit);
+
+function piecesOf(para: string): Piece[] {
+  const out: Piece[] = [];
+  let space = false;
+  for (const unit of breakUnits(para)) {
+    if (/^\s+$/.test(unit)) {
+      space = true;
+      continue;
+    }
+    if (isNoLineStartPunct(unit) && out.length) {
+      out.at(-1)!.text += unit;
+      space = false;
+      continue;
+    }
+    out.push({ text: unit, spaceBefore: space && out.length > 0 });
+    space = false;
+  }
+  return out;
 }
 
 export function wrapText(text: string, maxWidth: number, fontSize: number): string[] {
   const lines: string[] = [];
   for (const para of text.split(/\r?\n/)) {
+    const pieces = piecesOf(para);
+    if (!pieces.length) {
+      lines.push("");
+      continue;
+    }
     let line = "";
-    for (const word of para.split(/\s+/).filter(Boolean)) {
-      const candidate = line ? `${line} ${word}` : word;
-      if (measureText(candidate, fontSize) <= maxWidth || !line) {
-        if (!line && measureText(word, fontSize) > maxWidth) {
-          // hard-break very long words
-          let chunk = "";
-          for (const ch of word) {
-            if (measureText(chunk + ch, fontSize) > maxWidth && chunk) {
-              lines.push(chunk);
-              chunk = "";
-            }
-            chunk += ch;
-          }
-          line = chunk;
-        } else line = candidate;
-      } else {
+    const start = (t: string) => {
+      if (measureText(t, fontSize) <= maxWidth) {
+        line = t;
+        return;
+      }
+      let chunk = "";
+      for (const ch of t) {
+        if (chunk && measureText(chunk + ch, fontSize) > maxWidth && !isNoLineStartPunct(ch)) {
+          lines.push(chunk);
+          chunk = "";
+        }
+        chunk += ch;
+      }
+      line = chunk;
+    };
+    for (const p of pieces) {
+      if (!line) {
+        start(p.text);
+        continue;
+      }
+      const cand = line + (p.spaceBefore ? " " : "") + p.text;
+      if (measureText(cand, fontSize) <= maxWidth) line = cand;
+      else {
         lines.push(line);
-        line = word;
+        start(p.text);
       }
     }
     lines.push(line);
+  }
+  return lines;
+}
+
+/** Greedy wrap by character width (CJK characters and Latin words each count 1 per character); no injected spaces. */
+export function wrapByChars(text: string, perLine: number, maxLines: number): string[] {
+  const pieces = piecesOf(text.trim());
+  const lines: string[] = [];
+  for (const p of pieces) {
+    const last = lines.at(-1);
+    if (last === undefined) {
+      lines.push(p.text);
+      continue;
+    }
+    const cand = last + (p.spaceBefore ? " " : "") + p.text;
+    if ([...cand].length <= perLine || lines.length >= maxLines) lines[lines.length - 1] = cand;
+    else lines.push(p.text);
   }
   return lines;
 }

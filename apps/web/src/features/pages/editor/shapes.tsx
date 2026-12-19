@@ -2,6 +2,7 @@ import {
   bubbleGeometry,
   edgeOutline,
   effectLayers,
+  fontStack,
   framePolygon,
   insertFramePoint,
   layoutBubbleText,
@@ -15,6 +16,7 @@ import { Circle, Group, Image as KImage, Line, Path, Rect, Text } from "react-ko
 import { assetUrl } from "../../../api/client.ts";
 import type { EditorPanel } from "../../../api/types.ts";
 import { useProject } from "../../project/ProjectLayout.tsx";
+import { whenFontReady } from "./font-ready.ts";
 import {
   clampBox,
   clampFrame,
@@ -26,8 +28,6 @@ import {
   panImageTransform,
   useEditor,
 } from "./store.ts";
-
-const FONT_STACK = (f: string) => `${f}, Comic Neue, DejaVu Sans, sans-serif`;
 
 const cursor = (kind: string, readOnly: boolean) => (e: Konva.KonvaEventObject<MouseEvent>) => {
   const el = e.target.getStage()?.container();
@@ -386,6 +386,11 @@ export function BubbleNode({
   const boxed = b.type === "narration" || b.type === "system";
   const tailDragStart = useRef<EditorDoc | null>(null);
   const groupRef = useRef<Konva.Group>(null);
+  const [fontVersion, setFontVersion] = useState(0);
+  useEffect(() => whenFontReady(b.font, () => setFontVersion((n) => n + 1)), [b.font]);
+  useEffect(() => {
+    groupRef.current?.getLayer()?.batchDraw();
+  }, [fontVersion]);
   // The outline path includes the tail; the Transformer (which measures with skipTransform) should frame only the
   // bubble body so its anchors don't sit on the tail tip handle.
   useLayoutEffect(() => {
@@ -458,14 +463,16 @@ export function BubbleNode({
             text: line,
             y,
             fontSize: b.fontSize,
-            fontFamily: FONT_STACK(b.font),
+            fontFamily: fontStack(b.font),
             fontStyle: b.type === "shout" ? "bold" : "normal",
             fill: b.textColor,
             listening: false,
           } as const;
-          if (b.align === "left") return <Text key={i} {...common} x={b.padding + (boxed ? 0 : g.width * 0.075)} />;
-          if (b.align === "right") return <Text key={i} {...common} x={0} width={g.width - b.padding} align="right" />;
-          return <Text key={i} {...common} x={0} width={g.width} align="center" />;
+          const key = `${i}-${fontVersion}`;
+          if (b.align === "left") return <Text key={key} {...common} x={b.padding + (boxed ? 0 : g.width * 0.075)} />;
+          if (b.align === "right")
+            return <Text key={key} {...common} x={0} width={g.width - b.padding} align="right" />;
+          return <Text key={key} {...common} x={0} width={g.width} align="center" />;
         })}
         {selected && (
           <Rect width={g.width} height={g.height} stroke="#3b6cf6" dash={[6, 4]} strokeWidth={1.5} listening={false} />
@@ -564,7 +571,7 @@ export function SfxNode({ item, W, H, readOnly, selected, onSelect }: Common & {
       rotation={st.rotation}
       fontSize={size}
       fontStyle="bold"
-      fontFamily={FONT_STACK(st.font)}
+      fontFamily={fontStack(st.font)}
       fill={st.fill}
       stroke={st.stroke}
       strokeWidth={st.strokeWidth}

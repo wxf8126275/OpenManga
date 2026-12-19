@@ -86,5 +86,7 @@ describe("narration v2 coverage", () => {
     expect(ok.success).toBe(true);
     expect(countWords("  a  b\nc ")).toBe(3);
     expect(countWords("今日はとても静かな朝だった", "ja")).toBe(7);
+    expect(countWords("一二三四", "zh_CN")).toBe(2);
+    expect(countWords("一二三四", "zhCN")).toBe(2);
   });
 });

@@ -1,26 +1,43 @@
 import { describe, expect, test } from "bun:test";
-import { Bubble } from "@openmanga/schemas";
+import { Bubble, countWords } from "@openmanga/schemas";
 import {
   applyGutters,
+  breakUnits,
   bubbleGeometry,
   buildTimeline,
+  CJK_FONT,
   canPerform,
   canTransition,
   clampFrame,
   defaultTailTarget,
   estimateCostUsd,
+  fontStack,
+  hasCjk,
   hashOf,
+  isCjkChar,
   LAYOUT_TEMPLATES,
+  LETTERING_FONTS,
+  measureText,
   placeBubble,
   readingOrder,
   segmentNarration,
   selectRate,
   splitFrame,
+  spokenWords,
   swapTemplate,
   tailTargetToward,
   templateFrames,
+  wrapByChars,
   wrapText,
 } from "./index.ts";
+
+test("lettering fonts include the bundled CJK face and build a deduped stack", () => {
+  expect(CJK_FONT).toBe("Noto Sans SC");
+  expect([...LETTERING_FONTS]).toEqual(["Comic Neue", "DejaVu Sans", "Noto Sans SC"]);
+  expect(fontStack("Comic Neue")).toBe("'Comic Neue', 'DejaVu Sans', 'Noto Sans SC', sans-serif");
+  expect(fontStack("Noto Sans SC")).toBe("'Noto Sans SC', 'Comic Neue', 'DejaVu Sans', sans-serif");
+  expect(fontStack("Broken'Face")).toBe("'BrokenFace', 'Comic Neue', 'DejaVu Sans', 'Noto Sans SC', sans-serif");
+});
 
 describe("layout geometry", () => {
   test("reading order does not depend on input order (transitive comparator)", () => {
@@ -96,6 +113,29 @@ describe("text", () => {
     expect(wrapText("Supercalifragilisticexpialidocious", 60, 20).length).toBeGreaterThan(1);
     expect(wrapText("a\nb", 1000, 20)).toEqual(["a", "b"]);
   });
+  test("CJK measures at full width and English measurements stay unchanged", () => {
+    expect(measureText("汉字", 20)).toBe(40);
+    expect(measureText("abc", 20)).toBeCloseTo(0.54 * 3 * 20, 5);
+    expect(hasCjk("hello")).toBe(false);
+    expect(hasCjk("hello 世界")).toBe(true);
+    expect(isCjkChar("。")).toBe(true);
+    expect(isCjkChar("a")).toBe(false);
+  });
+  test("the same font size is one em per Han character when fitted", () => {
+    // 100px wide, 20px font: 5 Han characters per line
+    expect(wrapText("今夜は星がきれいだ", 100, 20)).toEqual(["今夜は星が", "きれいだ"]);
+    // closing punctuation never starts a line
+    expect(wrapText("你好，世界。", 60, 20)).toEqual(["你好，", "世界。"]);
+  });
+  test("mixed text keeps Latin words intact and wraps CJK by character", () => {
+    const lines = wrapText("Hello 世界你好 world", 110, 20);
+    expect(lines).toEqual(["Hello 世界", "你好 world"]);
+  });
+  test("wrapByChars handles English words and Chinese characters with no extra spaces", () => {
+    expect(wrapByChars("one two three four five", 10, 2)).toEqual(["one two", "three four five"]);
+    expect(wrapByChars("你好世界，这是测试。", 5, 3)).toEqual(["你好世界，", "这是测试。"]);
+    expect(breakUnits("a 世界").join("")).toBe("a 世界");
+  });
   test("bubble placement avoids faces and stays in panel", () => {
     const panel = { x: 0.1, y: 0.1, width: 0.8, height: 0.4 };
     const face = { x: 0.1, y: 0.1, width: 0.4, height: 0.2 };
@@ -129,6 +169,14 @@ describe("narration segmentation", () => {
   test("overlong sentence splits on pauses then words", () => {
     const s = `${"word ".repeat(200).trim()}.`;
     for (const seg of segmentNarration(s, 100)) expect(seg.text.length).toBeLessThanOrEqual(100);
+  });
+  test("Chinese sentences join without inserted spaces and long unspaced lines are never truncated", () => {
+    expect(segmentNarration("第一句。第二句。")).toEqual([{ text: "第一句。第二句。", pauseAfterMs: 350 }]);
+    const long = "他在暴雨中推开了那扇生锈的铁门然后沿着走廊一直走到了尽头看见了桌上的那封信".repeat(12);
+    const segs = segmentNarration(long, 100);
+    expect(segs.length).toBeGreaterThan(1);
+    for (const s of segs) expect([...s.text].length).toBeLessThanOrEqual(100);
+    expect(segs.map((s) => s.text).join("")).toBe(long);
   });
   test("timeline accumulates", () => {
     const tl = buildTimeline("c", [
@@ -284,4 +332,17 @@ describe("bubble tails", () => {
     const none = bubbleGeometry(Bubble.parse({ ...b, tail: false }), 1000, 1000);
     expect(withTail.path).not.toBe(none.path);
   });
+});
+
+test("spokenWords matches planning countWords for Chinese and English", () => {
+  for (const s of ["这是一个测试", "one two three", "mixed 中文 text"]) {
+    expect(spokenWords(s, "zh")).toBe(countWords(s, "zh"));
+    expect(spokenWords(s, "en")).toBe(countWords(s, "en"));
+  }
+});
+
+test("hard-breaking a long token never leaves closing punctuation alone on a line", () => {
+  const lines = wrapText("https://example.com。", 220, 20);
+  expect(lines.join("")).toBe("https://example.com。");
+  expect(lines.every((l) => !/^[。，、；：！？）」』】》”’…—·]/.test(l))).toBe(true);
 });

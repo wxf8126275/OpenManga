@@ -39,6 +39,7 @@ import {
   runtimeBudget,
   segmentNarration,
   segmentTextSha,
+  spokenWords,
   wordsPerPanelFor,
 } from "@openmanga/domain";
 import {
@@ -350,11 +351,10 @@ export async function narrationRetime(deps: WorkerDeps, job: ProjectJob) {
         )
     : [];
   if (!rows.length || !p) throw new InputError("None of those narration lines exist any more");
-  const count = (t: string) => t.split(/\s+/).filter(Boolean).length;
   const lines = rows.map((r) => ({
     lineId: r.id,
     text: r.text,
-    words: count(r.text),
+    words: spokenWords(r.text, r.language || p.language),
     budget: want.find((w) => w.lineId === r.id)!.words,
   }));
   const r = await structured(
@@ -372,7 +372,7 @@ export async function narrationRetime(deps: WorkerDeps, job: ProjectJob) {
   // Only the lines that were asked for, each once: anything else the model returned is dropped.
   const proposals = lines.flatMap((l) => {
     const next = r.data.lines.find((x) => x.lineId === l.lineId)?.text.trim();
-    return next && next !== l.text ? [{ ...l, after: next, afterWords: count(next) }] : [];
+    return next && next !== l.text ? [{ ...l, after: next, afterWords: spokenWords(next, rows[0]!.language) }] : [];
   });
   return { chapterId: String(job.input.chapterId), lines: proposals, repaired: r.repaired };
 }

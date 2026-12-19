@@ -1,6 +1,7 @@
 import {
   applySfxDefaults,
   applyTypeStyle,
+  LETTERING_FONTS,
   refitBubble,
   resolveLettering,
   type TailDirection,
@@ -304,8 +305,9 @@ function BubbleEditor({ item, data, selected }: { item: DocBubble; data: PageDoc
         <label className="col-span-2 flex items-center gap-1">
           Font{" "}
           <select className="input text-xs" value={b.font} onChange={(e) => setBubble({ font: e.target.value }, true)}>
-            <option>Comic Neue</option>
-            <option>DejaVu Sans</option>
+            {LETTERING_FONTS.map((f) => (
+              <option key={f}>{f}</option>
+            ))}
           </select>
         </label>
         {b.type !== "narration" && b.type !== "system" && (

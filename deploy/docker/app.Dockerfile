@@ -33,6 +33,8 @@ RUN sed -i "s|http://deb.debian.org|${DEBIAN_MIRROR}|g" /etc/apt/sources.list.d/
  && apt-get install -y --no-install-recommends ffmpeg fontconfig fonts-dejavu-core fonts-comic-neue tini ca-certificates \
  && rm -rf /var/lib/apt/lists/* \
  && fc-cache -f
+COPY apps/web/public/fonts/NotoSansSC-Regular.otf apps/web/public/fonts/NotoSansSC-Bold.otf /usr/local/share/fonts/
+RUN fc-cache -f
 WORKDIR /app
 # Bun uses isolated installs: each workspace package keeps its own node_modules symlinks, so copy the whole tree.
 COPY --from=deps /app /app

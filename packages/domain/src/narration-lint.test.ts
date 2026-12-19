@@ -143,3 +143,42 @@ test("audio findings: silent, clipped, stalled and out-of-level takes; chapters 
   expect(loud.get("c3")!.message).toContain("5.3 LU quieter");
   expect(loudnessFindings([{ id: "c1", lufs: -30 }]).size).toBe(0);
 });
+
+test("density counts Chinese by spoken words, not whitespace", () => {
+  const c = chapter("a", 1, ["这是一个没有空格的句子"], 1);
+  const d = narrationDensity(c, "zh");
+  expect(d.totals.words).toBe(Math.round([..."这是一个没有空格的句子"].length / 2));
+});
+
+test("Chinese repeated sentence openings and near-duplicates are detected", () => {
+  const repeated = chapter("a", 1, ["暴风雨在夜晚来临。暴风雨在清晨停下。", "暴风雨在山谷回响。暴风雨在屋顶敲打。"]);
+  const f = lintNarrationRules(repeated, [], opts).find((x) => x.kind === "repeated_opening");
+  expect(f?.lineIds).toEqual(["a-l0", "a-l1"]);
+
+  const dup = chapter("b", 1, [
+    "那个夜晚暴风雨席卷了灯塔小镇。",
+    "托马斯把日志留在窗边。",
+    "那个夜晚暴风雨席卷了灯塔小镇！",
+  ]);
+  expect(
+    lintNarrationRules(dup, [], opts)
+      .filter((x) => x.kind === "near_duplicate")
+      .map((x) => x.lineIds),
+  ).toEqual([["b-l0", "b-l2"]]);
+});
+
+test("Chinese names and repeated dialogue are found without word boundaries", () => {
+  const names = { ...opts, names: ["林晚"] };
+  const c = chapter("a", 1, ["林晚跑了。林晚停下。", "林晚回头。林晚看见了门。"]);
+  const f = lintNarrationRules(c, [], names).filter((x) => x.kind === "name_overuse");
+  expect(f.map((x) => x.message)).toEqual(['"林晚" is named 4 times in 4 sentences.']);
+
+  const d = chapter("b", 1, ["他说自己永远不会离开这座古老的灯塔。"], 1, {
+    0: ["我永远不会离开这座古老的灯塔。"],
+  });
+  expect(
+    lintNarrationRules(d, [], opts)
+      .filter((x) => x.kind === "restates_dialogue")
+      .map((x) => x.lineIds),
+  ).toEqual([["b-l0"]]);
+});

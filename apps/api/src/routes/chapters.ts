@@ -24,6 +24,7 @@ import {
   recordPlanFingerprint,
   shotVariety,
   traceChapter,
+  wordsByChapter,
 } from "@openmanga/services";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -328,13 +329,18 @@ chapterRoutes.get("/projects/:projectId/runtime", async (c) => {
     .from(chapters)
     .where(eq(chapters.projectId, p.id))
     .orderBy(asc(chapters.order));
-  const counts = await db.execute<{ chapter_id: string; pages: number; panels: number; words: number }>(sql`
+  const counts = await db.execute<{ chapter_id: string; pages: number; panels: number }>(sql`
     select c.id as chapter_id,
       (select count(*)::int from pages pg where pg.chapter_id = c.id) as pages,
-      (select count(*)::int from panels pn join pages pg on pg.id = pn.page_id where pg.chapter_id = c.id) as panels,
-      (select coalesce(sum(array_length(regexp_split_to_array(trim(nl.text), '\\s+'), 1)), 0)::int
-         from narration_lines nl where nl.chapter_id = c.id and nl.language = ${p.language} and trim(nl.text) <> '') as words
+      (select count(*)::int from panels pn join pages pg on pg.id = pn.page_id where pg.chapter_id = c.id) as panels
     from chapters c where c.project_id = ${p.id}`);
+  const narrationRows = await db.execute<{ chapter_id: string; text: string }>(sql`
+    select chapter_id, text from narration_lines
+    where project_id = ${p.id} and language = ${p.language} and trim(text) <> ''`);
+  const chapterWords = wordsByChapter(
+    [...narrationRows].map((r) => ({ chapterId: r.chapter_id, text: r.text })),
+    p.language,
+  );
   const byId = new Map([...counts].map((r) => [r.chapter_id, r]));
   const budget = t
     ? runtimeBudget(
@@ -346,14 +352,15 @@ chapterRoutes.get("/projects/:projectId/runtime", async (c) => {
   const wpm = t?.wordsPerMinute ?? 150;
   const rows = chs.map((ch) => {
     const n = byId.get(ch.id);
+    const words = chapterWords.get(ch.id) ?? 0;
     return {
       id: ch.id,
       order: ch.order,
       title: ch.title,
       budget: budget?.chapters.find((b) => b.id === ch.id) ?? null,
       planned: { pages: n?.pages ?? 0, panels: n?.panels ?? 0 },
-      narrationWords: n?.words ?? 0,
-      estimatedMinutes: Math.round(((n?.words ?? 0) / wpm) * 10) / 10,
+      narrationWords: words,
+      estimatedMinutes: Math.round((words / wpm) * 10) / 10,
     };
   });
   return c.json({

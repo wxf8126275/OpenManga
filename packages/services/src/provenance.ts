@@ -29,6 +29,7 @@ import { resolveLettering } from "@openmanga/domain";
 const FONT_LICENCES: Record<string, string> = {
   "Comic Neue": "SIL Open Font License 1.1",
   "DejaVu Sans": "Bitstream Vera / DejaVu fonts licence (free to use and embed)",
+  "Noto Sans SC": "SIL Open Font License 1.1",
 };
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");

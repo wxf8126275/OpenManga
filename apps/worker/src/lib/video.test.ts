@@ -103,8 +103,34 @@ test("captions: empty and zero-length cues, and text that could break the ASS fi
 });
 
 test("captions are refused only for scripts the render has no font for", () => {
-  for (const l of ["en", "de", "ru", "ar", "vi", "pt-BR"]) expect(captionsSupported(l)).toBe(true);
-  for (const l of ["ja", "ko", "zh", "zh-CN", "hi", "th", "JA"]) expect(captionsSupported(l)).toBe(false);
+  for (const l of ["en", "de", "ru", "ar", "vi", "pt-BR", "zh", "zh-CN", "zh-TW", "ZH"])
+    expect(captionsSupported(l)).toBe(true);
+  for (const l of ["ja", "ko", "hi", "th", "JA"]) expect(captionsSupported(l)).toBe(false);
+});
+
+test("Chinese captions split by characters with no injected spaces", () => {
+  const zhText = "他推开门看见屋里一片漆黑于是点亮了桌上的油灯";
+  const chunks = captionChunks([{ startMs: 0, endMs: 2000, text: zhText }], "bottom");
+  expect(chunks.length).toBeGreaterThan(1);
+  for (const c of chunks) {
+    expect(c.text).not.toContain(" ");
+    expect([...c.text].length).toBeLessThanOrEqual(16);
+  }
+  expect(chunks.map((c) => c.text).join("")).toBe(zhText);
+  const twoLine = captionChunks([{ startMs: 0, endMs: 2000, text: zhText }], "two_line");
+  expect(twoLine.every((c) => !c.text.includes(" "))).toBe(true);
+  expect(twoLine.map((c) => c.text.replaceAll("\n", "")).join("")).toBe(zhText);
+});
+
+test("ASS picks the CJK font for Chinese text and keeps DejaVu for English", () => {
+  const zh = toAss([{ startMs: 0, endMs: 900, text: "他推开门。" }], "bottom", 1920, 1080);
+  expect(zh).toContain("Style: Default,Noto Sans SC,");
+  const en = toAss([{ startMs: 0, endMs: 900, text: "Hi there" }], "bottom", 1920, 1080);
+  expect(en).toContain("Style: Default,DejaVu Sans,");
+  const overlay = toAss([], null, 1920, 1080, [
+    { startMs: 0, endMs: 1000, text: "限时五折", position: "top", style: "headline" },
+  ]);
+  expect(overlay).toContain("Style: Headline,Noto Sans SC,");
 });
 
 test("on-screen texts are their own events, in their place and style, and burn without captions", () => {
@@ -138,4 +164,18 @@ test("the audio mix: nothing extra is no filter; clips start at their shot; musi
   expect(audioMix([], { path: "m.mp3", volume: 0.2, duck: false }).filter).toBe(
     "[1:a]aresample=48000,volume=0.200[mus];[0:a][mus]amix=inputs=2:duration=first:normalize=0[aout]",
   );
+});
+
+test("Chinese caption punctuation never starts a chunk or a two-line row", () => {
+  const text = "一二三四五六七八九，一二三四五六七";
+  const bottom = captionChunks([{ startMs: 0, endMs: 5000, text }], "bottom");
+  expect(bottom.map((c) => c.text).join("")).toBe(text);
+  for (const c of bottom) {
+    expect(/^[。，、；：！？）」』】》”’…—·]/.test(c.text)).toBe(false);
+    expect([...c.text].length).toBeLessThanOrEqual(16);
+  }
+  const two = captionChunks([{ startMs: 0, endMs: 5000, text }], "two_line");
+  expect(two.map((c) => c.text.replaceAll("\n", "")).join("")).toBe(text);
+  for (const c of two)
+    for (const l of c.text.split("\n")) expect(/^[。，、；：！？）」』】》”’…—·]/.test(l)).toBe(false);
 });

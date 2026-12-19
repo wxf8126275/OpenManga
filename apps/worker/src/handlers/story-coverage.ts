@@ -8,6 +8,7 @@ import {
 } from "@openmanga/domain";
 import { storyCoverageV1 } from "@openmanga/prompts";
 import { storyCoverageFor } from "@openmanga/schemas";
+import { wordsByChapter } from "@openmanga/services";
 import type { WorkerDeps } from "../context.ts";
 import { InputError, type ProjectJob } from "../lib/runner.ts";
 import { structured } from "./text.ts";
@@ -37,12 +38,15 @@ export async function storyCoverage(deps: WorkerDeps, job: ProjectJob) {
     title: string;
     summary: string;
     excerpt: string;
-    words: number;
   }>(sql`
-    select c.id, c."order", c.title, c.summary, c.source_excerpt as excerpt,
-      coalesce((select sum(array_length(regexp_split_to_array(trim(nl.text), '\\s+'), 1)) from narration_lines nl
-        where nl.chapter_id = c.id and nl.language = ${language}), 0)::int as words
+    select c.id, c."order", c.title, c.summary, c.source_excerpt as excerpt
     from chapters c where c.project_id = ${job.projectId} order by c."order"`);
+  const narrationRows = await deps.db.execute<{ chapter_id: string; text: string }>(sql`
+    select chapter_id, text from narration_lines where project_id = ${job.projectId} and language = ${language}`);
+  const chapterWords = wordsByChapter(
+    [...narrationRows].map((r) => ({ chapterId: r.chapter_id, text: r.text })),
+    language,
+  );
   const sceneRows = await deps.db.execute<{
     id: string;
     chapter_id: string;
@@ -71,7 +75,7 @@ export async function storyCoverage(deps: WorkerDeps, job: ProjectJob) {
       order: c.order,
       title: c.title,
       summary: c.summary,
-      words: c.words,
+      words: chapterWords.get(c.id) ?? 0,
       panels: chapterPanels.find((p) => p.chapter_id === c.id)?.panels ?? 0,
       start: at >= 0 ? at : null,
       scenes: [...sceneRows]

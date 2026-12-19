@@ -17,6 +17,7 @@ export * from "./location-states.ts";
 export * from "./narration-import.ts";
 export * from "./narration-lint.ts";
 export * from "./narration-pauses.ts";
+export * from "./narration-words.ts";
 export * from "./outfits.ts";
 export * from "./planner.ts";
 export * from "./preflight.ts";

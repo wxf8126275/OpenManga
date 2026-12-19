@@ -3,11 +3,15 @@ import { join } from "node:path";
 import { ffmpegConvert, parseWav, pcmToWav, trimSilenceWav } from "@openmanga/audio";
 import { and, assets, type audioAssets, eq, inArray, isNull, type narrationSegments, sql } from "@openmanga/db";
 import {
+  breakUnits,
+  CJK_FONT,
   ConcurrencyLimiter,
   cardFrames,
   cropsToFrame,
   fadeFrames,
   frameSizeFor,
+  hasCjk,
+  isNoLineStartPunct,
   type Motion,
   motionPath,
   type PageFraming,
@@ -294,28 +298,78 @@ const CAPTION: Record<CaptionStyle, { words: number; chars: number; size: number
  * Narration cues cut into short captions: evenly sized groups of words (no one-word orphan at the end), each shown for
  * its share of the cue by length. Two-line captions break at the middle word.
  */
+/** Join caption tokens: Latin words get spaces, CJK characters run together. */
+function joinCaption(tokens: string[]) {
+  let out = "";
+  for (const t of tokens) {
+    if (!out) out = t;
+    else {
+      const prev = [...out].at(-1)!;
+      const first = [...t][0]!;
+      out += (isCjk(prev) || isCjk(first) ? "" : " ") + t;
+    }
+  }
+  return out;
+}
+
+const isCjk = (ch: string) => hasCjk(ch);
+
 export function captionChunks(cues: Cue[], style: CaptionStyle): Cue[] {
   const { words: max, chars } = CAPTION[style];
   const long = new RegExp(`.{1,${chars}}`, "gu");
   return cues.flatMap((c) => {
-    const words = c.text
-      .trim()
-      .split(/\s+/)
-      .filter(Boolean)
-      .flatMap((w) => w.match(long) ?? [w]);
-    if (!words.length) return [];
-    const size = Math.ceil(words.length / Math.ceil(words.length / max));
+    const cjk = hasCjk(c.text);
+    const raw = breakUnits(c.text.trim()).filter((u) => !/^\s+$/.test(u));
+    const attached: string[] = [];
+    for (const u of raw) {
+      if (isNoLineStartPunct(u) && attached.length) attached[attached.length - 1] += u;
+      else attached.push(u);
+    }
+    const tokens = attached.flatMap((u) => (hasCjk(u) ? [u] : (u.match(long) ?? [u])));
+    if (!tokens.length) return [];
     const groups: string[][] = [];
-    for (let i = 0; i < words.length; i += size) groups.push(words.slice(i, i + size));
-    const total = groups.reduce((n, g) => n + g.join(" ").length, 0);
+    if (cjk) {
+      const totalWeight = tokens.reduce((n, t) => n + [...t].length, 0);
+      const count = Math.max(1, Math.ceil(totalWeight / chars));
+      const target = Math.ceil(totalWeight / count);
+      let cur: string[] = [];
+      let weight = 0;
+      for (const t of tokens) {
+        const w = [...t].length;
+        if (cur.length && weight + w > target && groups.length < count - 1) {
+          groups.push(cur);
+          cur = [];
+          weight = 0;
+        }
+        cur.push(t);
+        weight += w;
+      }
+      if (cur.length) groups.push(cur);
+    } else {
+      const size = Math.ceil(tokens.length / Math.ceil(tokens.length / max));
+      for (let i = 0; i < tokens.length; i += size) groups.push(tokens.slice(i, i + size));
+    }
+    const rendered = groups.map((g) => joinCaption(g));
+    const total = rendered.reduce((n, t) => n + t.length, 0);
     let at = c.startMs;
     return groups.map((g, k) => {
-      const end = k === groups.length - 1 ? c.endMs : at + ((c.endMs - c.startMs) * g.join(" ").length) / total;
-      const half = Math.ceil(g.length / 2);
+      const end = k === groups.length - 1 ? c.endMs : at + ((c.endMs - c.startMs) * rendered[k]!.length) / total;
+      let cut = Math.ceil(g.length / 2);
+      if (cjk) {
+        const half = g.reduce((n, t) => n + [...t].length, 0) / 2;
+        let w = 0;
+        cut = 0;
+        for (const t of g) {
+          cut++;
+          w += [...t].length;
+          if (w >= half) break;
+        }
+        cut = Math.min(Math.max(cut, 1), g.length - 1);
+      }
       const text =
         style === "two_line" && g.length > 3
-          ? `${g.slice(0, half).join(" ")}\n${g.slice(half).join(" ")}`
-          : g.join(" ");
+          ? `${joinCaption(g.slice(0, cut))}\n${joinCaption(g.slice(cut))}`
+          : rendered[k]!;
       const out = { startMs: Math.round(at), endMs: Math.round(end), text };
       at = end;
       return out;
@@ -352,11 +406,14 @@ export function toAss(
   const side = Math.round(frameW * 0.08);
   const assText = (t: string) => t.replace(/[\\{}]/g, "").replace(/\n/g, "\\N");
   const short = Math.min(frameW, frameH);
+  const fontName = hasCjk([...cues.map((c) => c.text), ...overlays.map((o) => o.text)].join(""))
+    ? CJK_FONT
+    : "DejaVu Sans";
   const overlayStyle = (name: string, k: keyof typeof OVERLAY) => {
     const fs = Math.round(short * OVERLAY[k]);
     // A call to action is drawn in an opaque box (BorderStyle 3), the others outlined like captions.
     const box = k === "cta";
-    return `Style: ${name},DejaVu Sans,${fs},&H00FFFFFF,&H00FFFFFF,${box ? "&H00202020" : "&H00000000"},${box ? "&H00202020" : "&H80000000"},-1,0,0,0,100,100,0,0,${box ? 3 : 1},${box ? Math.round(fs * 0.35) : Math.max(2, Math.round(fs * 0.08))},${box ? 0 : 2},2,${side},${side},${Math.round(frameH * 0.08)},1`;
+    return `Style: ${name},${fontName},${fs},&H00FFFFFF,&H00FFFFFF,${box ? "&H00202020" : "&H00000000"},${box ? "&H00202020" : "&H80000000"},-1,0,0,0,100,100,0,0,${box ? 3 : 1},${box ? Math.round(fs * 0.35) : Math.max(2, Math.round(fs * 0.08))},${box ? 0 : 2},2,${side},${side},${Math.round(frameH * 0.08)},1`;
   };
   return [
     "[Script Info]",
@@ -368,7 +425,7 @@ export function toAss(
     "",
     "[V4+ Styles]",
     "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
-    `Style: Default,DejaVu Sans,${size},&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,${Math.max(2, Math.round(size * 0.09))},2,${st.align},${side},${side},${Math.round(frameH * st.marginV)},1`,
+    `Style: Default,${fontName},${size},&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,${Math.max(2, Math.round(size * 0.09))},2,${st.align},${side},${side},${Math.round(frameH * st.marginV)},1`,
     overlayStyle("Headline", "headline"),
     overlayStyle("Caption", "caption"),
     overlayStyle("Cta", "cta"),

@@ -11,7 +11,7 @@ import {
   sumUsd,
   type UsageTokens,
 } from "@openmanga/domain";
-import { pipelineStaleness, projectBudget } from "@openmanga/services";
+import { pipelineStaleness, projectBudget, wordsByChapter } from "@openmanga/services";
 import type { Context } from "hono";
 import type { AppEnv } from "../context.ts";
 import type { ProjectRecord } from "./access.ts";
@@ -141,7 +141,6 @@ export async function costPlan(c: Context<AppEnv>, p: ProjectRecord, o: RunOptio
     prompt_pages: number;
     lines: number;
     unvoiced: number;
-    unvoiced_words: number;
   }>(sql`
     select c.id,
       (select count(*)::int from pages pg where pg.chapter_id = c.id) as pages,
@@ -154,13 +153,19 @@ export async function costPlan(c: Context<AppEnv>, p: ProjectRecord, o: RunOptio
       (select count(*)::int from narration_lines nl where nl.chapter_id = c.id and nl.language = ${p.language}) as lines,
       (select count(*)::int from narration_segments s join narration_lines nl on nl.id = s.narration_line_id
         where nl.chapter_id = c.id and nl.language = ${p.language} and not exists (select 1 from audio_assets a
-          where a.asset_id = s.active_audio_asset_id and a.text_sha256 = s.text_sha256)) as unvoiced,
-      (select coalesce(sum(array_length(regexp_split_to_array(trim(s.text), '\\s+'), 1)), 0)::int
-        from narration_segments s join narration_lines nl on nl.id = s.narration_line_id
-        where nl.chapter_id = c.id and nl.language = ${p.language} and not exists (select 1 from audio_assets a
-          where a.asset_id = s.active_audio_asset_id and a.text_sha256 = s.text_sha256)) as unvoiced_words
+          where a.asset_id = s.active_audio_asset_id and a.text_sha256 = s.text_sha256)) as unvoiced
     from chapters c where c.project_id = ${p.id}`);
   const byId = new Map(rows.map((r) => [r.id, r]));
+  const unvoicedRows = await db.execute<{ chapter_id: string; text: string }>(sql`
+    select nl.chapter_id, s.text from narration_segments s join narration_lines nl on nl.id = s.narration_line_id
+    join chapters c on c.id = nl.chapter_id
+    where c.project_id = ${p.id} and nl.language = ${p.language}
+      and not exists (select 1 from audio_assets a
+        where a.asset_id = s.active_audio_asset_id and a.text_sha256 = s.text_sha256)`);
+  const unvoicedWords = wordsByChapter(
+    [...unvoicedRows].map((r) => ({ chapterId: r.chapter_id, text: r.text })),
+    p.language,
+  );
   // How big a chapter turns out on this server, and what a drawn panel takes on disk.
   const [sizes] = await db.execute<{ panels: number | null; art: number | null }>(sql`
     select (select avg(n)::float8 from (select count(*) as n from panels pn join pages pg on pg.id = pn.page_id
@@ -188,7 +193,7 @@ export async function costPlan(c: Context<AppEnv>, p: ProjectRecord, o: RunOptio
         : (ch.budget?.pages ?? Math.ceil(estPanels / PANELS_PER_PAGE));
     const narrate = (r?.lines ?? 0) === 0;
     // A chapter with no narration yet gets about one line per panel at the project's words per panel.
-    const words = narrate ? panelCount * wordsPerPanel : (r?.unvoiced_words ?? 0);
+    const words = narrate ? panelCount * wordsPerPanel : (unvoicedWords.get(ch.id) ?? 0);
     const seconds = Math.round(narrationSeconds(words, wpm));
     const row = {
       id: ch.id,

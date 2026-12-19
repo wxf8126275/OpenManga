@@ -1,5 +1,6 @@
 import {
   BUILTIN_LETTERING,
+  LETTERING_FONTS,
   MAX_AUTO_REGENERATIONS,
   resolveLettering,
   visualCheckModes,
@@ -444,7 +445,7 @@ export function SettingsPage() {
   );
 }
 
-const FONTS = ["Comic Neue", "DejaVu Sans"];
+const FONTS = LETTERING_FONTS;
 const TYPE_LABEL: Record<BubbleType, string> = {
   normal: "Speech",
   thought: "Thought",

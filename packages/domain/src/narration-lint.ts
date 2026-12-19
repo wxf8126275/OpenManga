@@ -1,4 +1,5 @@
 import { splitSentences } from "./narration.ts";
+import { hasCjk, spokenWords } from "./text.ts";
 
 /**
  * Deterministic narration checks: what can be found by counting and comparing strings, with no model. The semantic
@@ -60,7 +61,11 @@ export type LintChapter = {
   audio?: { ms: number; words: number } | null;
 };
 
-const words = (s: string) => s.toLowerCase().match(/[\p{L}\p{N}']+/gu) ?? [];
+const segmenter = new Intl.Segmenter("zh", { granularity: "word" });
+const words = (s: string) => {
+  if (!hasCjk(s)) return s.toLowerCase().match(/[\p{L}\p{N}']+/gu) ?? [];
+  return [...segmenter.segment(s.toLowerCase())].filter((x) => x.isWordLike).map((x) => x.segment);
+};
 const wordCount = (s: string) => words(s).length;
 const opener = (s: string, n: number) => words(s).slice(0, n).join(" ");
 
@@ -173,7 +178,7 @@ function nameOveruse(ss: Sentence[], names: string[]): LintFinding[] {
   const LIMIT = 3;
   for (const name of names) {
     const re = new RegExp(`(?<![\\p{L}\\p{N}])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`, "gu");
-    const counts = ss.map((s) => s.text.match(re)?.length ?? 0);
+    const counts = ss.map((s) => (hasCjk(name) ? s.text.split(name).length - 1 : (s.text.match(re)?.length ?? 0)));
     let i = 0;
     while (i < ss.length) {
       let n = 0;
@@ -227,10 +232,11 @@ function restatesDialogue(lines: LintLine[], shots: LintShot[]): LintFinding[] {
   for (const l of lines) {
     for (const d of (l.panelId && byShot.get(l.panelId)) || []) {
       // The same run of words, or most of the dialogue's content words said again in another order.
-      const content = [...new Set(words(d).filter((w) => w.length > 3))];
+      const content = [...new Set(words(d).filter((w) => (hasCjk(w) ? [...w].length >= 2 : w.length > 3)))];
       const said = new Set(words(l.text));
       const contained = content.filter((w) => said.has(w)).length;
-      if (sharedRun(l.text, d) >= 5 || (content.length >= 4 && contained / content.length >= 0.75)) {
+      const minContent = hasCjk(d) ? 3 : 4;
+      if (sharedRun(l.text, d) >= 5 || (content.length >= minContent && contained / content.length >= 0.75)) {
         out.push({
           kind: "restates_dialogue",
           severity: "medium",
@@ -246,23 +252,23 @@ function restatesDialogue(lines: LintLine[], shots: LintShot[]): LintFinding[] {
 }
 
 /** Shot-by-shot words, and what the video spends on each, for the density view and its findings. */
-export function narrationDensity(c: Pick<LintChapter, "lines" | "shots" | "audio">) {
+export function narrationDensity(c: Pick<LintChapter, "lines" | "shots" | "audio">, language = "en") {
   const index = new Map(c.shots.map((s, i) => [s.id, i]));
   const perShot = c.shots.map(() => ({ words: 0, lineIds: [] as string[], covered: false }));
   let unplaced = 0;
   for (const l of c.lines) {
     const at = l.panelId ? index.get(l.panelId) : undefined;
     if (at === undefined) {
-      unplaced += wordCount(l.text);
+      unplaced += spokenWords(l.text, language);
       continue;
     }
-    perShot[at]!.words += wordCount(l.text);
+    perShot[at]!.words += spokenWords(l.text, language);
     perShot[at]!.lineIds.push(l.id);
     // A line stretched over several shots keeps all of them from being silent.
     const until = l.untilPanelId ? index.get(l.untilPanelId) : undefined;
     for (let k = at; k <= (until ?? at); k++) perShot[k]!.covered = true;
   }
-  const total = c.lines.reduce((n, l) => n + wordCount(l.text), 0);
+  const total = c.lines.reduce((n, l) => n + spokenWords(l.text, language), 0);
   return {
     shots: c.shots.map((s, i) => ({ id: s.id, ...perShot[i]! })),
     totals: {
@@ -277,8 +283,11 @@ export function narrationDensity(c: Pick<LintChapter, "lines" | "shots" | "audio
   };
 }
 
-function densityFindings(c: LintChapter, o: { wordsPerShot: number; wordsPerMinute: number }): LintFinding[] {
-  const d = narrationDensity(c);
+function densityFindings(
+  c: LintChapter,
+  o: { wordsPerShot: number; wordsPerMinute: number; language?: string },
+): LintFinding[] {
+  const d = narrationDensity(c, o.language);
   const out: LintFinding[] = [];
   for (const s of d.shots)
     if (s.words > Math.max(o.wordsPerShot * 2, o.wordsPerShot + 15))
@@ -352,7 +361,7 @@ function chapterEdges(c: LintChapter, others: LintChapter[], edge: "opening" | "
 export function lintNarrationRules(
   c: LintChapter,
   others: LintChapter[],
-  o: { names: string[]; wordsPerShot: number; wordsPerMinute: number },
+  o: { names: string[]; wordsPerShot: number; wordsPerMinute: number; language?: string },
 ): LintFinding[] {
   const ss = sentencesOf(c.lines);
   return [

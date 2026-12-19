@@ -1,11 +1,18 @@
-import { type CoverLayout, type InBox, measureText, type PrintIssue, type TextBlock } from "@openmanga/domain";
+import {
+  type CoverLayout,
+  fontStack,
+  type InBox,
+  measureText,
+  type PrintIssue,
+  type TextBlock,
+} from "@openmanga/domain";
 import { computeCrop, renderPanelArt, sharp } from "@openmanga/image-utils";
 import type { Frame, ImageTransform } from "@openmanga/schemas";
 import { backdrop } from "@openmanga/services";
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 /** The face cover and contents text are set in: always installed in the render image. */
-const PRINT_FONT = "'DejaVu Sans', sans-serif";
+const PRINT_FONT = fontStack("DejaVu Sans");
 
 let fontList: Promise<Set<string> | null> | undefined;
 /** Font families the renderer can draw (fontconfig's list), lower-cased; null where fontconfig is not installed. */

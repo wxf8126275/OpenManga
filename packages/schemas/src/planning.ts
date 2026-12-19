@@ -247,7 +247,7 @@ export const NARRATION_MIN_LENGTH_RATIO = 0.7;
  * characters per word, which keeps the words-per-panel target roughly equal in speaking time.
  */
 export const countWords = (s: string, language = "en") =>
-  /^(ja|zh|th|lo|km|my)\b/i.test(language)
+  /^(ja|zh|th|lo|km|my)(?:$|[-_]|[a-z]{2}$)/i.test(language)
     ? Math.round(s.replace(/\s+/g, "").length / 2)
     : s.split(/\s+/).filter(Boolean).length;
 

@@ -4,6 +4,7 @@
  * so what it reports is what the video will do.
  */
 
+import { spokenWords } from "./text.ts";
 import { type TimedLine, timeShots, VIDEO_BREATH_MS } from "./video.ts";
 
 export type TimingSettings = {
@@ -52,7 +53,6 @@ export type TimingIssue = {
   message: string;
 };
 
-const words = (t: string) => t.split(/\s+/).filter(Boolean).length;
 const sec = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 
 /** Holds and starts of every shot, and what made each group as long as it is. */
@@ -120,7 +120,7 @@ export type TrimFix = { lineId: string; text: string; words: number; budget: num
  * - trim: when the chapter misses its target length by more than a tenth, each voiced line with the word budget that
  *   would land it on target (rewritten by a text job, then re-voiced, only for the lines the user picks).
  */
-export function timingFixes(shots: TimingShot[], s: TimingSettings, targetMs: number | null) {
+export function timingFixes(shots: TimingShot[], s: TimingSettings, targetMs: number | null, language = "en") {
   const { film } = timingIssues(shots, s);
   const spread: SpreadFix[] = [];
   const holds: HoldFix[] = [];
@@ -183,7 +183,7 @@ export function timingFixes(shots: TimingShot[], s: TimingSettings, targetMs: nu
     for (const x of shots)
       for (const l of x.lines) {
         const text = l.text.trim();
-        const n = words(text);
+        const n = spokenWords(text, language);
         const budget = Math.max(3, Math.round(n * factor));
         if (n && Math.abs(budget - n) >= 2) trim.push({ lineId: l.id, text, words: n, budget });
       }

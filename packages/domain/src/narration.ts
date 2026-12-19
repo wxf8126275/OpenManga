@@ -1,5 +1,16 @@
+import { breakUnits, isCjkChar } from "./text.ts";
+
 /** Silence after a narration segment unless the user sets another value. */
 export const DEFAULT_NARRATION_PAUSE_MS = 350;
+
+/** Join two sentences with a space unless either side is CJK (Chinese/Japanese text takes no spaces). */
+function joinSentences(a: string, b: string) {
+  if (!a) return b;
+  const last = [...a].at(-1);
+  const first = [...b][0];
+  if ((last && isCjkChar(last)) || (first && isCjkChar(first))) return a + b;
+  return `${a} ${b}`;
+}
 
 /**
  * Split narration into TTS-friendly segments: paragraphs first, then sentences, packing sentences
@@ -25,7 +36,7 @@ export function segmentNarration(
     };
     for (const s of sentences) {
       if (buf && buf.length + 1 + s.length > maxChars) flush(pauseMs);
-      buf = buf ? `${buf} ${s}` : s;
+      buf = joinSentences(buf, s);
     }
     flush(pauseMs);
   }
@@ -33,37 +44,49 @@ export function segmentNarration(
 }
 
 export function splitSentences(text: string): string[] {
-  const parts = text.match(/[^.!?…]+[.!?…]*["'”’)\]]*/g) ?? [text];
+  const parts = text.match(/[^.!?…。！？｡]+[.!?…。！？｡]*["'”’)\]\u300d\u300f\u3011\u300b）]*/g) ?? [text];
   return parts.map((s) => s.trim()).filter(Boolean);
 }
 
-function splitLong(s: string, max: number): string[] {
-  const pieces = s.split(/(?<=[;:,—–])\s+/);
+/** Hard-split one piece into chunks of at most `max` characters, preserving every character. */
+function chunkPiece(piece: string, max: number) {
+  if ([...piece].length <= max) return piece.trim() ? [piece.trim()] : [];
   const out: string[] = [];
   let buf = "";
-  for (const p of pieces) {
-    if (p.length > max) {
-      if (buf) out.push(buf);
-      buf = "";
-      const words = p.split(" ");
-      let w = "";
-      for (const word of words) {
-        if (w && w.length + 1 + word.length > max) {
-          out.push(w);
-          w = "";
-        }
-        w = w ? `${w} ${word}` : word.slice(0, max);
-      }
-      if (w) out.push(w);
+  const flush = () => {
+    const t = buf.trimEnd();
+    if (t.trim()) out.push(t);
+    buf = "";
+  };
+  for (const unit of breakUnits(piece)) {
+    if (/^\s+$/.test(unit)) {
+      if (buf) buf += unit;
       continue;
     }
-    if (buf && buf.length + 1 + p.length > max) {
-      out.push(buf);
-      buf = "";
-    }
-    buf = buf ? `${buf} ${p}` : p;
+    if (buf && [...(buf + unit)].length > max) flush();
+    if ([...unit].length > max) {
+      let chunk = "";
+      for (const ch of unit) {
+        if (chunk && [...(chunk + ch)].length > max) {
+          out.push(chunk);
+          chunk = "";
+        }
+        chunk += ch;
+      }
+      buf = chunk;
+    } else buf += unit;
   }
-  if (buf) out.push(buf);
+  if (buf.trim()) out.push(buf.trimEnd());
+  return out;
+}
+
+function splitLong(s: string, max: number): string[] {
+  const pieces = s.split(/(?<=[；：，、])\s*|(?<=[;:,—–])\s+/).filter(Boolean);
+  const out: string[] = [];
+  for (const p of pieces) {
+    if ([...p].length <= max) out.push(p);
+    else out.push(...chunkPiece(p, max));
+  }
   return out;
 }
 

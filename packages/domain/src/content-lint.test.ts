@@ -56,6 +56,12 @@ test("narration segments use the configured pause", () => {
   expect(segmentNarration("One line.", 400, 250)).toEqual([{ text: "One line.", pauseAfterMs: 250 }]);
 });
 
+test("Chinese sentence punctuation splits sentences and keeps closing quotes", () => {
+  expect(splitSentences("他推开门。屋里很暗！谁在那儿？")).toEqual(["他推开门。", "屋里很暗！", "谁在那儿？"]);
+  expect(splitSentences("「谁在那儿？」他问。")).toEqual(["「谁在那儿？」", "他问。"]);
+  expect(splitSentences("He ran. She stopped.")).toEqual(["He ran.", "She stopped."]);
+});
+
 test("a named safety category is a verdict; an unnamed refusal is the probabilistic filter", () => {
   expect(
     policyCategories(
@@ -80,4 +86,14 @@ test("sentence splitting and policy parsing stay fast on long crafted input", ()
   expect(splitSentences('He ran. "Stop!" she said… Then')).toEqual(["He ran.", '"Stop!"', "she said…", "Then"]);
   expect(policyCategories("safety_violations=[ safety_violations=[violence]")).toEqual(["violence"]);
   expect(policyCategories("blocked: safety_violations = ['violence', \"sexual\"]")).toEqual(["violence", "sexual"]);
+});
+
+test("long English sentences keep numbers like 3,000 intact when split at pauses", () => {
+  const long = `The fee was 3,000 coins and the total reached 10,000 coins across every market in the city. ${"word ".repeat(20)}`;
+  const segs = segmentNarration(long, 60);
+  for (const s of segs) expect(s.text.length).toBeLessThanOrEqual(60);
+  const joined = segs.map((s) => s.text).join(" ");
+  expect(joined).toContain("3,000");
+  expect(joined).not.toContain("3, 000");
+  expect(joined).toContain("10,000");
 });

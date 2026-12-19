@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { spokenWords } from "./text.ts";
 import { type TimingShot, timingFixes, timingIssues, timingSettings } from "./timing.ts";
 import { timeGroup } from "./video.ts";
 
@@ -80,4 +81,17 @@ test("fixes: spread a long line over the next shots of its scene; holds within m
     ["b", 6, 9],
   ]);
   expect(timingFixes(shots, s, null).trim).toEqual([]);
+});
+
+test("Chinese lines count at two characters per spoken word in trim budgets", () => {
+  const text = "这是一个没有空格的句子用来计算预算";
+  expect(spokenWords(text, "zh")).toBe(Math.round([...text].length / 2));
+  expect(spokenWords("一二三四", "zh-CN")).toBe(2);
+  expect(spokenWords("一二三四", "ZH")).toBe(2);
+  expect(spokenWords("一二三四", "zh_CN")).toBe(2);
+  expect(spokenWords("一二三四", "zhCN")).toBe(2);
+  expect(spokenWords("one two three", "en")).toBe(3);
+  const shots = [shot("a", [line("a", [2000], 350, text)])];
+  const { trim } = timingFixes(shots, s, 10_000, "zh");
+  expect(trim[0]?.words).toBe(Math.round([...text].length / 2));
 });

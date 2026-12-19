@@ -1,8 +1,12 @@
 import { describe, expect, test } from "bun:test";
+import { measureText } from "@openmanga/domain";
 import { probeImage, renderPanelArt, sharp } from "@openmanga/image-utils";
 import { Bubble, SfxStyle } from "@openmanga/schemas";
 import {
   chunkBlocks,
+  fitCoverTitle,
+  fitQuoteText,
+  fitVideoCardTitle,
   type RenderPage,
   renderCover,
   renderPageImage,
@@ -119,6 +123,24 @@ describe("deterministic compositor", () => {
 
   test("cover composites title over artwork", async () => {
     const out = await renderCover(await art(1024, 1536), "Rain City", "Chapter 1", "Author", 600);
+    expect(await probeImage(out)).toMatchObject({ width: 600, height: 900 });
+  });
+
+  test("Chinese video card and quote sizes fit using real glyph widths", () => {
+    const card = fitVideoCardTitle("暴风雨席卷了灯塔小镇的那个夜晚", 1920, 1080);
+    for (const l of card.lines) expect(measureText(l, card.size) * 1.05).toBeLessThanOrEqual(1920 * 0.84);
+    const quote = fitQuoteText("“我绝对不会让你一个人去过生日”", 1080);
+    for (const l of quote.lines) expect(measureText(l, quote.size) * 1.05).toBeLessThanOrEqual(1080 * 0.9);
+  });
+
+  test("Chinese cover titles wrap and fit inside the art width", async () => {
+    const long = "重生之后我靠签到系统成为了最强魔王";
+    const { lines, size } = fitCoverTitle(long, 600);
+    expect(lines.length).toBeGreaterThan(1);
+    expect(lines.length).toBeLessThanOrEqual(3);
+    for (const l of lines) expect(measureText(l, size) * 1.1).toBeLessThanOrEqual(600 * 0.9);
+    expect(fitCoverTitle("Rain City", 600).lines).toEqual(["Rain City"]);
+    const out = await renderCover(await art(1024, 1536), long, "第一章", "作者", 600);
     expect(await probeImage(out)).toMatchObject({ width: 600, height: 900 });
   });
 });

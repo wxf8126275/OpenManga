@@ -11,6 +11,18 @@ import { measureText, wrapText } from "./text.ts";
 
 type FullStyle = Required<LetteringStyle>;
 
+/** The bundled CJK face (apps/web/public/fonts/NotoSansSC-*.otf, installed in the worker image too). */
+export const CJK_FONT = "Noto Sans SC";
+/** Fonts offered for lettering; the defaults stay first so existing projects render unchanged. */
+export const LETTERING_FONTS = ["Comic Neue", "DejaVu Sans", CJK_FONT] as const;
+
+/** CSS/SVG font stack for a lettering face: the chosen face first, then the bundled faces, ending sans-serif. */
+export function fontStack(font: string) {
+  const clean = font.replace(/'/g, "");
+  const names = [...new Set([clean, ...LETTERING_FONTS])].filter(Boolean);
+  return `${names.map((n) => `'${n}'`).join(", ")}, sans-serif`;
+}
+
 export const BUILTIN_LETTERING: {
   autoPlace: boolean;
   autoFit: boolean;

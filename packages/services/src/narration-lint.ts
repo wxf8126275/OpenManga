@@ -7,6 +7,7 @@ import {
   type LintFinding,
   lintNarrationRules,
   RULE_FINDING_KINDS,
+  spokenWords,
 } from "@openmanga/domain";
 import type { PanelSpec, ProjectSettings } from "@openmanga/schemas";
 
@@ -14,6 +15,10 @@ import type { PanelSpec, ProjectSettings } from "@openmanga/schemas";
 export const UNFIXABLE_KINDS: readonly string[] = ["silent_stretch", "pace", ...AUDIO_FINDING_KINDS];
 
 export type QaChapter = LintChapter & { summary: string };
+
+/** Words actually spoken by voiced narration segments, in the planning/QA spoken-word unit. */
+export const voicedWords = (segments: readonly { text: string }[], language: string) =>
+  segments.reduce((n, v) => n + spokenWords(v.text, language), 0);
 
 const frameOf = (spec: PanelSpec | null, beat: string) =>
   [spec?.beat || beat, spec?.action, spec?.composition, spec?.emotion && `mood: ${spec.emotion}`]
@@ -67,7 +72,7 @@ export async function loadNarrationQa(db: DbOrTx, projectId: string, language: s
       shots: [...shots]
         .filter((s) => s.chapter_id === c.id)
         .map((s) => ({ id: s.id, dialogue: said.get(s.id) ?? [], frame: frameOf(s.spec, s.beat) })),
-      audio: ms ? { ms, words: audio.reduce((n, v) => n + (v.text.match(/[\p{L}\p{N}']+/gu)?.length ?? 0), 0) } : null,
+      audio: ms ? { ms, words: voicedWords(audio, language) } : null,
     };
   });
 }
@@ -149,6 +154,7 @@ export async function lintNarrationChapters(
     names,
     wordsPerShot: project.settings.narrationWordsPerPanel ?? 21,
     wordsPerMinute: project.settings.targetRuntime?.wordsPerMinute ?? 150,
+    language,
   };
   const out: ({ chapterId: string } & LintComparison)[] = [];
   for (const c of all) {

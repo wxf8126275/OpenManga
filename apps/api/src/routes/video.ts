@@ -9,6 +9,7 @@ import {
   SHORTS_MIN_MS,
   shortsLengthWarning,
   shortsScore,
+  spokenWords,
   type TimingShot,
   timeGroup,
   timingFixes,
@@ -152,10 +153,14 @@ export async function chapterTiming(
       startMs: Math.round(film.shots[i]!.startMs),
       holdMs: Math.round(film.shots[i]!.holdMs),
       narrationMs: s.lines.reduce((n, l) => n + l.segments.reduce((m, x) => m + x.ms, 0), 0),
-      lines: s.lines.map((l) => ({ id: l.id, text: l.text, words: l.text.split(/\s+/).filter(Boolean).length })),
+      lines: s.lines.map((l) => ({
+        id: l.id,
+        text: l.text,
+        words: spokenWords(l.text, q.language || project.language),
+      })),
     })),
     issues,
-    fixes: timingFixes(shots, settings, targetMs),
+    fixes: timingFixes(shots, settings, targetMs, q.language || project.language),
   };
 }
 
