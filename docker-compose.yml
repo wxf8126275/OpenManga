@@ -377,6 +377,6 @@ volumes:
 
 networks:
   internal:
-    name: openmanga_internal
+    name: ${COMPOSE_PROJECT_NAME:-openmanga}_internal
   edge:
-    name: openmanga_edge
+    name: ${COMPOSE_PROJECT_NAME:-openmanga}_edge

@@ -359,3 +359,12 @@ narration lines by page and panel; audio by segment and asset; panels by scene.
 format: references and a manifest of assets by id, never raw database rows. The story bible travels in `bible`
 (facts and states with chapters, characters and outfits by ref); a package written before it imports with none. It backs the `zip_package`,
 `project_json` and `project_import` kinds.
+
+## Production recovery (`snapshots.ts`, migration `0055`)
+
+- `chapter_snapshots` stores a versioned chapter-production document, its page/panel counts, reason, creator and
+  operation `group_id`. A group may span multiple chapters and is restored atomically through the ordinary routes.
+- `snapshot_assets` links each snapshot to the artwork, guides, clips and audio it needs. Removing a snapshot releases
+  these links; retention excludes linked files and hard deletion checks the link before removing a file.
+- `generation_jobs.estimated_cost_usd` and `audio_jobs.estimated_cost_usd` reserve estimates while a job is queued,
+  running or submitted. Recorded usage reduces the remaining reservation; final and paused states release it.

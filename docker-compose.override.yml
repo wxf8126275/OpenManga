@@ -1,0 +1,41 @@
+name: open-manga
+
+services:
+  postgres:
+    image: docker.m.daocloud.io/library/postgres:17-alpine
+  migrate:
+    image: open-manga-app:local
+    build:
+      args:
+        BUN_IMAGE: docker.m.daocloud.io/oven/bun:1.4-debian@sha256:3dddea58e1f8f2240eca906b023fedb944f9a8352515a35309fd0c879fe00aaa
+        BUN_REGISTRY: https://registry.npmmirror.com
+        BUN_INSTALL_FLAGS: --verbose --network-concurrency 8
+        DEBIAN_MIRROR: https://mirrors.tuna.tsinghua.edu.cn
+  api:
+    image: open-manga-app:local
+  worker:
+    image: open-manga-app:local
+  mock-ai:
+    image: open-manga-app:local
+  nginx:
+    image: open-manga-nginx:local
+    container_name: open-manga
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
+    build:
+      args:
+        BUN_IMAGE: docker.m.daocloud.io/oven/bun:1.4-debian@sha256:3dddea58e1f8f2240eca906b023fedb944f9a8352515a35309fd0c879fe00aaa
+        NGINX_IMAGE: docker.m.daocloud.io/library/nginx:1.31-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
+        BUN_REGISTRY: https://registry.npmmirror.com
+        BUN_INSTALL_FLAGS: --verbose --network-concurrency 8
+  kokoro:
+    image: open-manga-kokoro:local
+    build:
+      args:
+        PYTHON_IMAGE: docker.m.daocloud.io/library/python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
+        DEBIAN_MIRROR: https://mirrors.tuna.tsinghua.edu.cn
+        PIP_INDEX_URL: https://pypi.tuna.tsinghua.edu.cn/simple
+  whisper:
+    image: open-manga-whisper:local

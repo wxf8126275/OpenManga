@@ -1,10 +1,17 @@
 # Shared runtime image for api, worker, migrate and mock-ai.
-FROM oven/bun:1.4-debian AS deps
+ARG BUN_IMAGE=oven/bun:1.4-debian
+FROM ${BUN_IMAGE} AS deps
 WORKDIR /app
 COPY package.json bun.lock tsconfig.base.json ./
 COPY apps ./apps
 COPY packages ./packages
-RUN rm -rf apps/web/src apps/web/public && bun install --frozen-lockfile --production --ignore-scripts
+ARG BUN_REGISTRY=https://registry.npmjs.org
+ARG BUN_INSTALL_FLAGS=
+RUN --mount=type=cache,id=open-manga-bun-cache,target=/root/.bun/install/cache,sharing=locked \
+    printf 'registry=%s\n' "$BUN_REGISTRY" > .npmrc \
+ && rm -rf apps/web/src apps/web/public \
+ && bun install --frozen-lockfile --production --ignore-scripts --registry "$BUN_REGISTRY" \
+    --cache-dir /root/.bun/install/cache ${BUN_INSTALL_FLAGS}
 # Two optional CLIs, each left out unless its build setting is true ("Sign in with ChatGPT" and the API-key
 # providers need neither):
 #   WITH_CLAUDE_CODE  Claude Code (~550 MB), run by "Claude subscription (Claude Code)" on a `claude setup-token`.
@@ -16,11 +23,13 @@ RUN on() { case "$(printf %s "$1" | tr A-Z a-z)" in 1|true|yes|on) return 0;; *)
     on "$WITH_CLAUDE_CODE" || rm -rf node_modules/.bun/@anthropic-ai+claude-agent-sdk-linux*; \
     on "$WITH_CODEX_CLI" || rm -rf node_modules/.bun/@openai+codex@*-linux*
 
-FROM oven/bun:1.4-debian AS runtime
+FROM ${BUN_IMAGE} AS runtime
 ARG WITH_CLAUDE_CODE=false
 ARG WITH_CODEX_CLI=false
 ENV NODE_ENV=production CLAUDE_CODE_CLI=$WITH_CLAUDE_CODE CODEX_CLI=$WITH_CODEX_CLI
-RUN apt-get update \
+ARG DEBIAN_MIRROR=http://deb.debian.org
+RUN sed -i "s|http://deb.debian.org|${DEBIAN_MIRROR}|g" /etc/apt/sources.list.d/debian.sources \
+ && apt-get update \
  && apt-get install -y --no-install-recommends ffmpeg fontconfig fonts-dejavu-core fonts-comic-neue tini ca-certificates \
  && rm -rf /var/lib/apt/lists/* \
  && fc-cache -f

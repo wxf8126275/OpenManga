@@ -84,6 +84,9 @@ community build: MinIO itself no longer publishes images).
 | `narration-qa.test.ts` | narration QA: rule findings stored and an ignored one kept ignored, the AI check, a fix of only the flagged lines shown before applying, re-voicing only the changed segments, the re-check comparison, density from real audio, the audio check (a loudness report, a silent take found, a new take skipping the cached one), and the paste-mode lint and fix |
 | `narration-import.test.ts` | importing recorded narration against a stand-in Whisper: a recording cut into the segments it reads (a merged word found, a cough between lines kept out of both, an unread segment left without audio, the upload deleted), imported audio staying current under another voice while "synthesize missing" voices only the rest, one segment's take uploaded and detached by a text edit, an unreadable file refused, no narration in that language |
 | `story-coverage.test.ts` | story coverage: refused before an applied analysis, paragraphs left out and told twice with their source spans and chapters, chapter shares, and the paste-mode questions held to every paragraph of their part |
+| `budget-reservations.test.ts` | concurrent project/server reservations, settlement, cancellation, retry allowances, single-job pauses, unknown prices, batch prices and request-scoped owner confirmation |
+| `snapshots.test.ts` | chapter and bulk restoration, undo, re-planning snapshots, artwork/audio protection, multi-chapter rollback, active-work and access guards |
+| `expert-queue.test.ts` | durable outbox replies, a fresh API router, concurrent messages, independent image jobs, redelivery, cancellation and retry |
 | `recovery.test.ts`, `tts-race.test.ts` | job redelivery, the stalled-job sweep, a dead batch submitter, permanent project deletion, a segment deleted while voiced |
 | `continuity.test.ts`, `outfits.test.ts`, `letter-from-plan.test.ts`, `upload-art.test.ts`, `vertical.test.ts`, `vision.test.ts` | scene continuity, outfits over a chapter, lettering from the plan, uploaded artwork, vertical strips, image descriptions and character versions |
 | `layers.test.ts` | layered exports: PSDs read back with an independent reader (groups, names, hidden guide, bounds, pixels), and the separated-layers ZIP (each file matches its manifest placement, SVG lettering, text-free page) |
@@ -157,7 +160,7 @@ any failure.
 ## E2E (Playwright)
 
 `./scripts/e2e.sh <baseUrl> [playwright args]` builds `openmanga-e2e:1` from `deploy/docker/e2e.Dockerfile` and runs
-every spec in `tests/e2e` against a running stack (it joins `openmanga_edge` automatically for `http://nginx`;
+every spec in `tests/e2e` against a running stack (it joins `${COMPOSE_PROJECT_NAME:-openmanga}_edge` automatically for `http://nginx`;
 `E2E_NETWORK`, `E2E_OUTPUT_DIR`, `E2E_MOUNT` and `E2E_EXTRA_ENV` override the details). Extra arguments go to
 Playwright: `./scripts/e2e.sh http://nginx story.spec.ts -g "story bible"` runs one test. `E2E_HTML_REPORT=<dir>`
 (passed through `E2E_EXTRA_ENV`) also writes Playwright's HTML report. Every test fails on page or console errors
@@ -165,6 +168,7 @@ Playwright: `./scripts/e2e.sh http://nginx story.spec.ts -g "story bible"` runs 
 
 | Spec | Covers |
 | --- | --- |
+| `snapshots.spec.ts` | save a chapter snapshot through the UI, restore it after adding a page, then undo the restoration |
 | `studio.spec.ts` | register → logout → login by username → wizard (analysis, review, apply) → reference generation and approval → chapter planning → page editor generation and a lettering bubble → every screen renders → generation inspector → page export completes → print preflight report with its soft proof → layered PSD export |
 | `source-trace.spec.ts` | chapter → *Story source*: a panel marker opens the page editor on that panel, whose *From the story* links back to the chapter's source |
 | `location-states.spec.ts` | a location state added on the place's page with its words, then picked by hand on a scene |
@@ -205,9 +209,10 @@ five minutes once the stack is up.
 
 The stack it runs against needs mock AI and plain-HTTP cookies: `AI_MOCK_MODE=true`, `AI_MOCK_ALLOW_IN_PRODUCTION=true`
 (compose runs `NODE_ENV=production`), `TTS_PROVIDER=fake`, `REGISTRATION_ENABLED=true` and `COOKIE_SECURE=false`.
-`docker-compose.yml` pins its network names (`openmanga_internal`, `openmanga_edge`), so do not start a second copy
-next to a running install: its `postgres`, `redis` and `worker` would share the install's networks and DNS names,
-and its worker could take the install's queued jobs.
+Compose network names follow `COMPOSE_PROJECT_NAME` (default `openmanga`). For a second stack, set a different
+project name and `NGINX_PORT`; its networks and volumes are then separate. The E2E workflow sets a unique project
+name and `scripts/e2e.sh` selects that project's edge network and E2E image. Integration tests must still use a
+throwaway stack: their harness flushes its Redis database.
 
 ### E2E locally without compose
 

@@ -26,6 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
+      COMPOSE_PROJECT_NAME: openmanga-e2e-${{ github.run_id }}
       # Throwaway values for a stack that lives for one run. Mock AI needs no keys and spends nothing.
       POSTGRES_PASSWORD: e2e-postgres-password
       SESSION_SECRET: e2e-session-secret-for-a-throwaway-stack-0123

@@ -7,6 +7,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Chapter production snapshots before re-planning and bulk panel generation. Pages and the project overview can
+  save and restore snapshots, including artwork, lettering, narration, audio takes and comments. One bulk operation
+  restores all its chapters in one transaction, saving the current state first. Snapshot assets are protected from
+  deletion and retention until their snapshot is removed.
+
+### Fixed
+
+- AI jobs reserve their estimated cost in the same transaction as their outbox, so concurrent requests share the
+  remaining project and server budget. Reservations account for settled usage, release on final states and are
+  renewed before retries. Unpriced paid models are refused under a cap; an owner's explicit project override is
+  preserved, while the server ceiling remains mandatory.
+- Expert replies and their images use separate queue jobs. API restarts no longer interrupt queued replies; image
+  retries preserve the text, and cancelled or superseded jobs cannot activate a reply's image.
+- Compose networks and the E2E image follow the Compose project name. The E2E workflow uses an isolated project.
+
+### Changed
+
+- Page routes are separated into page documents, panel editing, generation and lettering; export printing and
+  interchange builders and the editor's guide, video and review controls have their own modules.
+- Migration `0055_production_reliability` adds job estimates and production snapshots.
+
 ## [0.23.0] — 2026-12-05
 
 Idle containers no longer hold their full memory. No migrations. New settings, all optional:

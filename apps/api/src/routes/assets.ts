@@ -14,6 +14,7 @@ import {
   panels,
   projects,
   referenceAssets,
+  snapshotAssets,
   sql,
 } from "@openmanga/db";
 import { correlation, hashDistance, histogramOverlap, imageFeatures } from "@openmanga/image-utils";
@@ -275,6 +276,12 @@ const SHARED = "Episodes of a series use this image as a reference, so it stays"
 
 /** Why an asset cannot go to the trash, or null when it can. */
 async function whyNotTrash(db: AppEnv["Variables"]["deps"]["db"], a: typeof assets.$inferSelect) {
+  const [snapshot] = await db
+    .select({ id: snapshotAssets.snapshotId })
+    .from(snapshotAssets)
+    .where(eq(snapshotAssets.assetId, a.id))
+    .limit(1);
+  if (snapshot) return "This asset is protected by a production snapshot. Delete that snapshot first.";
   if (a.status === "locked") return "Locked assets cannot be trashed";
   const [active] = await db
     .select({ id: panels.id })
@@ -332,9 +339,10 @@ assetRoutes.delete("/assets/:id", requireUser, async (c) => {
     .limit(1);
   if (ref) throw conflict("Asset is a locked reference");
   if (await usedByOtherProjects(deps.db, a)) throw conflict(SHARED);
+  if (!(await deps.assets.hardDelete(a)))
+    throw conflict("This asset is protected by a production snapshot. Delete that snapshot first.");
   await deps.db.update(panels).set({ activeArtworkAssetId: null }).where(eq(panels.activeArtworkAssetId, id));
   await deps.db.update(projects).set({ coverAssetId: null }).where(eq(projects.coverAssetId, id));
-  await deps.assets.hardDelete(a);
   await recordAudit(deps.db, {
     userId: user(c).id,
     projectId: a.projectId,

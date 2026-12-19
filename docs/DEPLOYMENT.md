@@ -2,7 +2,9 @@
 
 Target: one Linux VPS, Docker Compose, nginx as the only public entrypoint. The compose project is named `openmanga`,
 so the networks are `openmanga_internal` and `openmanga_edge` and the locally built images are `openmanga-app:1`,
-`openmanga-nginx:1`, `openmanga-kokoro:1` and `openmanga-whisper:1`.
+`openmanga-nginx:1`, `openmanga-kokoro:1` and `openmanga-whisper:1`. A different `COMPOSE_PROJECT_NAME` gives that
+stack its own `<project>_internal` and `<project>_edge` networks and volumes. When running multiple stacks on one
+host, also choose a different `NGINX_PORT`.
 
 Tagged releases are also published to GHCR as `ghcr.io/pr0h0/openmanga-app`, `-nginx`, `-kokoro` and `-whisper`
 (linux/amd64). Building locally is the default and always works; to run a published image instead, pin its tag with a

@@ -40,9 +40,10 @@ under `AI_MOCK_MODE`). See `docs/DEPLOYMENT.md#youtube-stats`.
 
 ## Request → job → event flow
 
-Take `POST /api/panels/:id/generate` as the example; every queued AI operation follows the same steps. (An expert
-chat reply is the exception: the API writes it in the background in its own process and streams it over SSE,
-`GET /api/expert-chats/:id/stream`.)
+Take `POST /api/panels/:id/generate` as the example; every queued AI operation follows the same steps. Expert chats
+also use these queues: `expert_reply` on `text-ai` writes the text, then `expert_image` on `image-generation` draws
+an optional image. Both stream updates through `GET /api/expert-chats/:id/stream` while the worker runs. The message
+keeps its current job id, so retries cannot be overwritten by a late result from an older job.
 
 1. **API, synchronously** (`apps/api/src/routes/*`): validate the body with Zod, run the permission gate
    (`projectAccess`), check the server's monthly ceiling and the project budget (`assertBudget`, 402 `instance_budget_exceeded` /
@@ -106,6 +107,35 @@ is work it runs `main.ts` as a child, and it stops that child (a normal SIGTERM 
 `WORKER_IDLE_STOP_SECONDS` (default 300) with none. While the child is down, the standby writes the heartbeat and
 appears in Admin as `<host>-standby`. The first job after an idle stretch waits about 2 s for the worker to start.
 `WORKER_IDLE_STOP_SECONDS=0` runs `main.ts` all the time.
+
+## Budget reservations
+
+`JobService` reserves a generation or cloud-voice job's estimated cost when its job and outbox are written. A
+transaction advisory lock serializes reservations across projects and API replicas. `projectBudget` and
+`instanceBudget` include unfinished jobs' remaining estimates, subtracting usage already recorded for each job in
+one SQL statement. Final, cancelled and paused jobs release their remaining allowance; retries reserve a fresh
+attempt before calling a provider. Costs use the configured rate snapshots and the same estimates as the production
+planner, so the provider's actual bill can still differ. Paid models without a configured rate cannot run under a
+cap. Free local, manual, mock and subscription adapters hold no per-call allowance.
+
+The browser's explicit project-budget confirmation is carried through an async request context and verified against
+the job's owner or administrator before it is persisted. The server's monthly ceiling is always checked.
+
+## Production snapshots
+
+`packages/services/src/snapshots.ts` saves chapter production in `chapter_snapshots` (migration `0055`). One SQL
+statement captures scenes, pages, panels, specs, outfits, lettering, translated lettering, narration, audio takes,
+comments and notifications. Re-planning saves a snapshot in its apply transaction before replacing pages; bulk
+panel generation snapshots each affected chapter under the bulk job's group id before queuing images.
+
+Pages and the project overview expose saved operations. Restoring a group restores all its chapters in one
+transaction and saves the current production as another group first. Active jobs or runs and approved or locked
+content block restoration. A project row lock excludes concurrent job creation during restoration. Restored pages
+get a fresh change timestamp so downstream videos are marked stale. Comment authors and agent/share references
+are checked against current records; restored notifications respect current membership and keep their latest read
+state. `snapshot_assets` keeps the saved artwork and
+audio out of retention and deletion until the snapshot is removed. Narration cleanup detaches current takes and
+reports snapshot-protected files separately instead of claiming they were deleted.
 
 ## Production runs
 
