@@ -9,7 +9,7 @@ import {
   type VideoResolution,
 } from "@openmanga/domain";
 import { scenarioFromText } from "@openmanga/testing";
-
+import { AgnesVideoProvider } from "./agnes.ts";
 import {
   BytePlusSeedanceProvider,
   GeminiVeoProvider,
@@ -21,6 +21,7 @@ import { FalVideoProvider } from "./fal.ts";
 
 export { findVideoUrl } from "./direct.ts";
 export {
+  AgnesVideoProvider,
   BytePlusSeedanceProvider,
   FalVideoProvider,
   GeminiVeoProvider,
@@ -47,6 +48,8 @@ export function videoProviderFor(
       return new MiniMaxVideoProvider(opts);
     case "byteplus":
       return new BytePlusSeedanceProvider(opts);
+    case "agnes":
+      return new AgnesVideoProvider(opts);
     default:
       return null;
   }

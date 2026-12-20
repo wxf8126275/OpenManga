@@ -675,7 +675,7 @@ function FallbackSection({
     ...value,
   };
   const creds = (opts.data?.credentials ?? []).filter((c) =>
-    ["openai", "google", "meta", "openrouter", "openai_compatible"].includes(c.kind),
+    ["openai", "google", "meta", "openrouter", "openai_compatible", "agnes"].includes(c.kind),
   );
   const selected = cur.credentialId ?? "";
   return (
@@ -774,6 +774,7 @@ function ConsistencySection({
       "meta",
       "openrouter",
       "openai_compatible",
+      "agnes",
       "claude_code",
       "codex",
       "chatgpt",

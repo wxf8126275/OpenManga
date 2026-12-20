@@ -2,6 +2,9 @@ import { describe, expect, test } from "bun:test";
 import { ProviderError } from "@openmanga/domain";
 import { mockImagePng } from "@openmanga/testing";
 import {
+  AgnesImageProvider,
+  agnesAspectFor,
+  agnesTierFor,
   FakeImageAIProvider,
   GeminiImageProvider,
   geminiAspectFor,
@@ -429,5 +432,119 @@ describe("MetaImageProvider and OpenRouterImageProvider", () => {
       .generate({ prompt: "x", aspectRatio: 1, references: [] })
       .catch((x) => x);
     expect([me.code, me.retryable]).toEqual(["content_policy", false]);
+  });
+});
+
+describe("AgnesImageProvider", () => {
+  const agnes = (f: typeof fetch, quality = "low") =>
+    new AgnesImageProvider({
+      apiKey: "ag-key",
+      baseUrl: "https://api.agnes-ai.cn/v1",
+      model: "agnes-image-2.5-flash",
+      quality,
+      timeoutMs: 5000,
+      maxConcurrency: 2,
+      retries: 1,
+      fetch: f,
+    });
+
+  test("maps aspect ratios and quality tiers to Agnes values", () => {
+    expect(agnesAspectFor(1).ratio).toBe("1:1");
+    expect(agnesAspectFor(2 / 3).ratio).toBe("2:3");
+    expect(agnesAspectFor(3 / 4).ratio).toBe("3:4");
+    expect(agnesAspectFor(16 / 9).ratio).toBe("16:9");
+    expect(agnesAspectFor(21 / 9).ratio).toBe("21:9");
+    expect(agnesTierFor("low")).toMatchObject({ size: "1K", factor: 1 });
+    expect(agnesTierFor("medium")).toMatchObject({ size: "2K", factor: 2 });
+    expect(agnesTierFor("high")).toMatchObject({ size: "3K", factor: 3 });
+    expect(agnesTierFor("auto")).toMatchObject({ size: "2K", factor: 2 });
+  });
+
+  test("text-to-image sends size/ratio/return_base64 without quality or output_format", async () => {
+    const { f, seen } = capture([okResponse]);
+    const r = await agnes(f).generate({ prompt: "a portrait", aspectRatio: 2 / 3, references: [] });
+    expect(seen[0]!.url).toBe("https://api.agnes-ai.cn/v1/images/generations");
+    const body = JSON.parse(String(seen[0]!.init.body));
+    expect(body).toEqual({
+      model: "agnes-image-2.5-flash",
+      prompt: "a portrait",
+      size: "1K",
+      ratio: "2:3",
+      return_base64: true,
+    });
+    expect(r).toMatchObject({
+      provider: "agnes",
+      model: "agnes-image-2.5-flash",
+      quality: "1K",
+      requestId: "req_img_1",
+    });
+    expect(r.usage).toMatchObject({ textInputTokens: 0, imageInputTokens: 0, imageOutputTokens: 0 });
+  });
+
+  test("image-to-image sends references as data URIs in extra_body.image", async () => {
+    const { f, seen } = capture([okResponse]);
+    const ref = await mockImagePng({ width: 160, height: 80, prompt: "ref" });
+    await agnes(f, "medium").generate({
+      prompt: "combine",
+      aspectRatio: 16 / 9,
+      references: [{ data: ref, mime: "image/png", label: "ref 1" }],
+    });
+    const body = JSON.parse(String(seen[0]!.init.body));
+    expect(body).toEqual({
+      model: "agnes-image-2.5-flash",
+      prompt: "combine",
+      size: "2K",
+      ratio: "16:9",
+      extra_body: {
+        image: [`data:image/png;base64,${Buffer.from(ref).toString("base64")}`],
+        response_format: "b64_json",
+      },
+    });
+  });
+
+  test("edit sends the target first, and masked edits are refused clearly", async () => {
+    const target = await mockImagePng({ width: 1536, height: 1024, prompt: "t" });
+    const mask = await mockImagePng({ width: 1536, height: 1024, prompt: "m" });
+    await expect(
+      agnes(capture([okResponse]).f).edit({
+        prompt: "fix",
+        target: { data: target, mime: "image/png", label: "t" },
+        mask: { data: mask, mime: "image/png", label: "m" },
+        references: [],
+      }),
+    ).rejects.toMatchObject({ code: "invalid_request", retryable: false });
+    const { f, seen } = capture([okResponse]);
+    await agnes(f).edit({
+      prompt: "change the sky",
+      target: { data: target, mime: "image/png", label: "t" },
+      references: [],
+    });
+    const body = JSON.parse(String(seen[0]!.init.body));
+    expect(body).toMatchObject({
+      model: "agnes-image-2.5-flash",
+      prompt: "change the sky",
+      size: "1K",
+      ratio: "3:2",
+      extra_body: {
+        image: [`data:image/png;base64,${Buffer.from(target).toString("base64")}`],
+        response_format: "b64_json",
+      },
+    });
+    expect(seen[0]!.url).toBe("https://api.agnes-ai.cn/v1/images/generations");
+  });
+
+  test("provider 400 becomes invalid_request with the provider request id", async () => {
+    const { f } = capture([
+      () =>
+        new Response(JSON.stringify({ error: { message: "quality 不是文生图队列支持的字段" } }), {
+          status: 400,
+          headers: { "x-request-id": "req_bad" },
+        }),
+    ]);
+    await expect(agnes(f).generate({ prompt: "p", aspectRatio: 1, references: [] })).rejects.toMatchObject({
+      code: "invalid_request",
+      retryable: false,
+      requestId: "req_bad",
+    });
   });
 });

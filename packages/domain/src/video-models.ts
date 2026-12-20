@@ -11,7 +11,7 @@ export type VideoModel = {
   /** The id runs record and the adapter calls (a fal endpoint id for fal). */
   id: string;
   /** Who runs it: this server, fal.ai, or a provider's own API (a ProviderKind with this model in its videoModels). */
-  provider: "local" | "fal" | "google" | "kling" | "runway" | "minimax" | "byteplus";
+  provider: "local" | "fal" | "google" | "kling" | "runway" | "minimax" | "byteplus" | "agnes";
   label: string;
   /** Whether it animates a starting image, writes a clip from the prompt alone, or both. */
   imageToVideo: boolean;
@@ -271,6 +271,52 @@ export const VIDEO_MODELS: VideoModel[] = [
     audio: false,
     pricePerSecond: { "720p": { silent: 0.0467 } },
     note: "Newer Hailuo on MiniMax's own API, 768P. 6 or 10 s.",
+  },
+  {
+    id: "agnes-video-2.5",
+    provider: "agnes",
+    label: "Agnes Video 2.5",
+    // Agnes takes frames as publicly reachable URLs; this app serves assets only after authorization, so image-to-
+    // video is not wired up here. Text-to-video (a shot without artwork) works.
+    imageToVideo: false,
+    textToVideo: true,
+    durations: [4, 5, 6, 7, 8, 9, 10, 11, 12],
+    resolutions: ["720p", "1080p"],
+    aspects: ["16:9", "9:16", "1:1"],
+    endFrame: false,
+    audio: false,
+    // Agnes lists CNY per second: ¥0.15 at 720P, ¥0.25 at 1080P (converted at ~7.1 CNY/USD).
+    pricePerSecond: { "720p": { silent: 0.0211 }, "1080p": { silent: 0.0352 } },
+    note: "Agnes's own API: text-to-video only here (its image-to-video needs public frame URLs). Billed in CNY by Agnes.",
+  },
+  {
+    id: "agnes-video-2.5-flash",
+    provider: "agnes",
+    label: "Agnes Video 2.5 Flash",
+    imageToVideo: false,
+    textToVideo: true,
+    durations: [4, 5, 6, 7, 8, 9, 10, 11, 12],
+    resolutions: ["720p"],
+    aspects: ["16:9", "9:16", "1:1"],
+    endFrame: false,
+    audio: false,
+    // List ¥0.15/s at 720P; Agnes currently waives it (¥0/s), so the cost shown is an upper bound.
+    pricePerSecond: { "720p": { silent: 0.0211 } },
+    note: "Cheapest Agnes video, 720P only, text-to-video. Currently free on Agnes's trial pricing.",
+  },
+  {
+    id: "agnes-video-3.0-preview",
+    provider: "agnes",
+    label: "Agnes Video 3.0 Preview",
+    imageToVideo: false,
+    textToVideo: true,
+    durations: [4, 5, 6, 7, 8, 9, 10, 11, 12],
+    resolutions: ["1080p"],
+    aspects: ["16:9", "9:16", "1:1"],
+    endFrame: false,
+    audio: false,
+    pricePerSecond: { "1080p": { silent: 0.0704 } },
+    note: "Newer text-to-video at 1080P; ¥0.50/s list. Text only.",
   },
   {
     id: "seedance-1-5-pro-251215",

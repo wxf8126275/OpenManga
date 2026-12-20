@@ -104,3 +104,15 @@ test("image estimates follow the quality: low, medium and high gpt-image-2 image
   // Gemini's cost does not change with the quality setting; flat-priced providers bill per image.
   expect(imageUnitUsage("google", "low")).toEqual(imageUnitUsage("google", "high"));
 });
+
+test("every Agnes model in the catalog has a seeded rate (a budget cap would otherwise refuse it)", () => {
+  const cat = providerCatalog("agnes")!;
+  const priced = (model: string) => DEFAULT_RATE_SNAPSHOTS.some((r) => r.provider === "agnes" && r.model === model);
+  for (const m of [...cat.textModels, ...cat.imageModels]) expect(priced(m)).toBe(true);
+  for (const id of cat.videoModels) {
+    const vm = VIDEO_MODELS.find((x) => x.id === id)!;
+    const resolutions = Object.keys(vm.pricePerSecond);
+    expect(resolutions.length).toBeGreaterThan(0);
+    expect(resolutions.some((res) => priced(`${id}@${res}`))).toBe(true);
+  }
+});

@@ -314,7 +314,7 @@ export type ResolvedCredential = CredentialSummary & { apiKey: string; updatedAt
  * Video providers with no free way to check a key (no model list, no free read): their keys are saved as given and a
  * wrong one fails the first run with the provider's "rejected the key" error, before anything is spent.
  */
-const UNCHECKED_KINDS = new Set<ProviderKind>(["kling", "runway", "minimax", "byteplus"]);
+const UNCHECKED_KINDS = new Set<ProviderKind>(["kling", "runway", "minimax", "byteplus", "agnes"]);
 
 /** CODEX_HOME of the server's ChatGPT sign-in (made once with `bun run codex:login`). */
 export const codexHome = (c: Pick<AppConfig, "AGENT_LOGIN_DIR">) => `${c.AGENT_LOGIN_DIR.replace(/\/$/, "")}/codex`;
@@ -509,7 +509,7 @@ export class CredentialService {
     const cat = providerCatalog(cred.kind)!;
     const suggested = catalogModels(cat, cap);
     // Video models come from the catalog only: their request shapes are per model, so an unknown id cannot run.
-    if (cap === "video" || cat.auth === "token" || cat.auth === "server") return suggested;
+    if (cap === "video" || cred.kind === "agnes" || cat.auth === "token" || cat.auth === "server") return suggested;
     const all = this.offline ? [] : await this.fetchModels(cred);
     const isImage = (id: string) => /image|dall-e|imagen|flux|stable-diffusion|sdxl|seedream|recraft/i.test(id);
     const isTts = (id: string, m: { tts?: boolean }) => Boolean(m.tts) || /tts|speech|eleven_/i.test(id);

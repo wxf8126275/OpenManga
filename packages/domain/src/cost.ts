@@ -182,6 +182,97 @@ export const DEFAULT_RATE_SNAPSHOTS: Omit<RateSnapshot, "id">[] = [
     imageInputRate: 0.5,
     imageOutputRate: 60,
   },
+  // Agnes text models. Agnes quotes CNY per 1M tokens; converted at ~7.1 CNY/USD (list prices, NOT the trial
+  // waivers — agnes-3.0-flash is currently ¥0 on trial, so these over-report rather than under-report).
+  {
+    provider: "agnes",
+    model: "agnes-3.0-flash",
+    effectiveFrom: "2026-01-01T00:00:00Z",
+    textInputRate: 0.0493,
+    cachedInputRate: 0.00493,
+    textOutputRate: 0.1408,
+    imageInputRate: 0.0493,
+    imageOutputRate: 0,
+  },
+  {
+    provider: "agnes",
+    model: "agnes-3.0-pro",
+    effectiveFrom: "2026-01-01T00:00:00Z",
+    textInputRate: 0.0986,
+    cachedInputRate: 0.00986,
+    textOutputRate: 0.2817,
+    imageInputRate: 0.0986,
+    imageOutputRate: 0,
+  },
+  {
+    provider: "agnes",
+    model: "agnes-2.5-pro",
+    effectiveFrom: "2026-01-01T00:00:00Z",
+    textInputRate: 0.4225,
+    cachedInputRate: 0.04225,
+    textOutputRate: 0.8451,
+    imageInputRate: 0.4225,
+    imageOutputRate: 0,
+  },
+  {
+    provider: "agnes",
+    model: "agnes-2.5-pro-beta",
+    effectiveFrom: "2026-01-01T00:00:00Z",
+    textInputRate: 0.0986,
+    cachedInputRate: 0.00986,
+    textOutputRate: 0.2958,
+    imageInputRate: 0.0986,
+    imageOutputRate: 0,
+  },
+  {
+    provider: "agnes",
+    model: "agnes-2.5-pro-theta",
+    effectiveFrom: "2026-01-01T00:00:00Z",
+    textInputRate: 0.0986,
+    cachedInputRate: 0.00986,
+    textOutputRate: 0.2817,
+    imageInputRate: 0.0986,
+    imageOutputRate: 0,
+  },
+  // Agnes image models bill per output image by tier (¥70/¥120/¥140/¥160 per 1000 at 1K–4K) and ¥0.02 per
+  // reference image from the 4th; a snapshot is one flat price, so the 1K rate is seeded — as with DeepSeek's
+  // peak pricing, the dashboard may over-report a larger tier but never under-reports. All tiers are currently
+  // free on Agnes's trial pricing, so a budget-capped project is not refused.
+  {
+    provider: "agnes",
+    model: "agnes-image-2.1-flash",
+    effectiveFrom: "2026-01-01T00:00:00Z",
+    textInputRate: 0,
+    cachedInputRate: 0,
+    textOutputRate: 0,
+    imageInputRate: 0,
+    imageOutputRate: 0,
+    imageUnitRate: 0.00986,
+  },
+  {
+    provider: "agnes",
+    model: "agnes-image-2.0-flash",
+    effectiveFrom: "2026-01-01T00:00:00Z",
+    textInputRate: 0,
+    cachedInputRate: 0,
+    textOutputRate: 0,
+    imageInputRate: 0,
+    imageOutputRate: 0,
+    imageUnitRate: 0.00986,
+  },
+  // Agnes Image 2.5 Flash is free for now (all sizes and reference images); priced at zero so budget-capped
+  // projects can run it. Add a new snapshot with its real rates when Agnes starts charging.
+  {
+    provider: "agnes",
+    model: "agnes-image-2.5-flash",
+    effectiveFrom: "2026-01-01T00:00:00Z",
+    textInputRate: 0,
+    cachedInputRate: 0,
+    textOutputRate: 0,
+    imageInputRate: 0,
+    imageOutputRate: 0,
+    imageUnitRate: 0,
+  },
   // The stub providers and local Kokoro bill nothing. They are priced at zero rather than left unpriced, so demo
   // runs do not show up as "spend we could not compute".
   {

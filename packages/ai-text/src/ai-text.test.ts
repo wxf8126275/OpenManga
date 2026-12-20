@@ -4,6 +4,7 @@ import { jsonRepairV1, storyAnalysisV1 } from "@openmanga/prompts";
 import { StoryAnalysis } from "@openmanga/schemas";
 import { z } from "zod";
 import {
+  AgnesTextProvider,
   AnthropicTextProvider,
   DeepSeekTextProvider,
   extractJson,
@@ -452,4 +453,107 @@ test("extractJson stays fast on a long unclosed fence", () => {
   expect(performance.now() - t).toBeLessThan(500);
   expect(extractJson('Here:\n```JSON\n{"a": 1,}\n```')).toEqual({ a: 1 });
   expect(extractJson("``` json\n42\n```")).toBe(42);
+});
+
+describe("AgnesTextProvider", () => {
+  const answer = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
+    new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
+
+  const make = (responses: (() => Response)[]) => {
+    const seen: { url: string; body: unknown; headers: Record<string, string> }[] = [];
+    let i = 0;
+    const f = (async (url: string, init: RequestInit) => {
+      seen.push({
+        url,
+        body: typeof init.body === "string" ? JSON.parse(init.body) : init.body,
+        headers: (init.headers ?? {}) as Record<string, string>,
+      });
+      return responses[Math.min(i++, responses.length - 1)]!();
+    }) as unknown as typeof fetch;
+    const p = new AgnesTextProvider({
+      apiKey: "ag-key",
+      baseUrl: "https://api.agnes-ai.cn/v1",
+      model: "agnes-3.0-flash",
+      timeoutMs: 5000,
+      maxConcurrency: 2,
+      retries: 0,
+      fetch: f,
+    });
+    return { p, seen };
+  };
+
+  test("non-streaming chat sends max_tokens and Agnes fields, and reads usage", async () => {
+    const { p, seen } = make([
+      () =>
+        answer(
+          {
+            id: "chatcmpl-1",
+            model: "agnes-3.0-flash",
+            choices: [{ message: { content: "你好" }, finish_reason: "stop" }],
+            usage: { prompt_tokens: 12, completion_tokens: 3, prompt_tokens_details: { cached_tokens: 2 } },
+          },
+          200,
+          { "x-request-id": "req-agnes" },
+        ),
+    ]);
+    const r = await p.generateText({ messages: [{ role: "user", content: "hi" }] });
+    expect(seen[0]!.url).toBe("https://api.agnes-ai.cn/v1/chat/completions");
+    expect(seen[0]!.headers.authorization).toBe("Bearer ag-key");
+    expect(seen[0]!.body).toMatchObject({
+      model: "agnes-3.0-flash",
+      max_tokens: 8192,
+      stream: false,
+    });
+    expect(seen[0]!.body).not.toHaveProperty("max_completion_tokens");
+    expect(seen[0]!.body).not.toHaveProperty("stream_options");
+    expect(r.text).toBe("你好");
+    expect(r.call).toMatchObject({ inputTokens: 12, outputTokens: 3, cachedTokens: 2, requestId: "chatcmpl-1" });
+  });
+
+  test("vision messages become image_url blocks", async () => {
+    const { p, seen } = make([
+      () => answer({ choices: [{ message: { content: "ok" }, finish_reason: "stop" }], usage: {} }),
+    ]);
+    await p.generateText({
+      messages: [{ role: "user", content: "look", images: [{ mime: "image/png", data: new Uint8Array([1, 2]) }] }],
+    });
+    const content = (seen[0]!.body as { messages: { content: unknown }[] }).messages[0]!.content as unknown[];
+    expect(content[0]).toEqual({ type: "text", text: "look" });
+    expect(content[1]).toMatchObject({ type: "image_url", image_url: { url: "data:image/png;base64,AQI=" } });
+  });
+
+  test("streaming is used only with onText, and deltas assemble", async () => {
+    const sse = (events: unknown[], headers: Record<string, string> = {}) =>
+      new Response(events.map((e) => `data: ${typeof e === "string" ? e : JSON.stringify(e)}\n\n`).join(""), {
+        status: 200,
+        headers: { "content-type": "text/event-stream", ...headers },
+      });
+    const { p, seen } = make([
+      () =>
+        sse(
+          [
+            { id: "c1", model: "agnes-3.0-flash", choices: [{ delta: { content: "你" } }] },
+            { choices: [{ delta: { content: "好" } }] },
+            { choices: [{ delta: {}, finish_reason: "stop" }], usage: { prompt_tokens: 5, completion_tokens: 2 } },
+            "[DONE]",
+          ],
+          { "x-request-id": "stream-req" },
+        ),
+    ]);
+    const parts: string[] = [];
+    const r = await p.generateText({ messages: [{ role: "user", content: "hi" }], onText: (t) => parts.push(t) });
+    expect((seen[0]!.body as { stream: boolean }).stream).toBe(true);
+    expect(parts.at(-1)).toBe("你好");
+    expect(r.text).toBe("你好");
+    expect(r.call).toMatchObject({ inputTokens: 5, outputTokens: 2, requestId: "c1" });
+  });
+
+  test("HTTP errors keep their status classification and the provider request id", async () => {
+    const { p } = make([() => answer({ error: { message: "invalid api key" } }, 401, { "x-request-id": "req-401" })]);
+    await expect(p.generateText({ messages: [{ role: "user", content: "hi" }] })).rejects.toMatchObject({
+      code: "auth",
+      retryable: false,
+      requestId: "req-401",
+    });
+  });
 });

@@ -198,6 +198,7 @@ export async function runStructured<T>(p: TextAIProvider, req: StructuredRequest
 }
 
 export { ClaudeAgentTextProvider, CodexTextProvider, classifyAgentError } from "./agent-sdk.ts";
+export { AgnesTextProvider } from "./agnes.ts";
 export { AnthropicTextProvider } from "./anthropic.ts";
 export * from "./batch.ts";
 export { ChatgptTextProvider } from "./chatgpt.ts";

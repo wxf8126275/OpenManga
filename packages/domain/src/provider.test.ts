@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { ConcurrencyLimiter, classifyHttpStatus, ProviderError, parseRetryAfter, withRetry } from "./provider.ts";
+import { providerCatalog, providerSupports } from "./providers.ts";
 
 describe("retry policy", () => {
   const noSleep = async () => {};
@@ -83,4 +84,18 @@ test("limiter caps concurrency and queues", async () => {
     ),
   );
   expect(peak).toBe(2);
+});
+
+test("Agnes provider catalog covers text, images and video, but no voices", () => {
+  const cat = providerCatalog("agnes");
+  expect(cat).toBeDefined();
+  expect(cat!.baseUrl).toBe("https://api.agnes-ai.cn/v1");
+  expect(cat!.imageModels).toContain("agnes-image-2.5-flash");
+  expect(cat!.textModels).toContain("agnes-3.0-flash");
+  expect(cat!.videoModels).toContain("agnes-video-2.5");
+  expect(cat!.ttsModels).toEqual([]);
+  expect(providerSupports("agnes", "text")).toBe(true);
+  expect(providerSupports("agnes", "image")).toBe(true);
+  expect(providerSupports("agnes", "video")).toBe(true);
+  expect(providerSupports("agnes", "tts")).toBe(false);
 });

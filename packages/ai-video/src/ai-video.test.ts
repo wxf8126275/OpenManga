@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { ProviderError, VIDEO_MODELS } from "@openmanga/domain";
+import { AgnesVideoProvider } from "./agnes.ts";
 import { FAL_INPUTS, FalVideoProvider, falInput } from "./fal.ts";
 import type { VideoRequest } from "./index.ts";
 
@@ -186,5 +187,86 @@ describe("fal queue", () => {
     const s = stub([[/fal-ai\/kling-video\/requests\/r9\/status$/, () => json({ status: "IN_PROGRESS" })]]);
     const p = new FalVideoProvider({ apiKey: "k", model, baseUrl: "https://queue.fal.run", fetch: s.fetch });
     expect(await p.poll("r9")).toEqual({ state: "running", position: null });
+  });
+});
+
+describe("Agnes video", () => {
+  test("text-to-video creates a v1/videos task and polls /agnesapi until the file is downloadable", async () => {
+    const calls: { method: string; url: string; body: unknown }[] = [];
+    let polls = 0;
+    const f = (async (url: string, init: RequestInit = {}) => {
+      calls.push({ method: init.method ?? "GET", url, body: init.body ? JSON.parse(String(init.body)) : undefined });
+      if (init.method === "POST")
+        return new Response(JSON.stringify({ id: "task_1", task_id: "task_1", video_id: "video_1", status: "queued" }));
+      if (url.includes("/agnesapi")) {
+        polls++;
+        if (polls === 1) return new Response(JSON.stringify({ status: "in_progress", progress: 20 }));
+        return new Response(JSON.stringify({ status: "completed", progress: 100, url: "https://cdn/a.mp4" }));
+      }
+      return new Response(new Uint8Array([9, 9]));
+    }) as unknown as typeof fetch;
+    const p = new AgnesVideoProvider({
+      apiKey: "k",
+      model: "agnes-video-2.5-flash",
+      baseUrl: "https://api.agnes-ai.cn/v1",
+      fetch: f,
+    });
+    const { id } = await p.submit({
+      prompt: "a cat",
+      image: null,
+      seconds: 5,
+      resolution: "720p",
+      aspect: "9:16",
+      audio: false,
+    });
+    expect(id).toBe("video_1");
+    expect(calls[0]!.url).toBe("https://api.agnes-ai.cn/v1/videos");
+    expect(calls[0]!.body).toMatchObject({
+      model: "agnes-video-2.5-flash",
+      mode: "text",
+      seconds: "5",
+      size: "720P",
+      aspect_ratio: "9:16",
+    });
+    expect(await p.poll(id)).toEqual({ state: "running", position: null });
+    const done = await p.poll(id);
+    expect(done).toMatchObject({ state: "done", mime: "video/mp4" });
+    expect(done.state === "done" && [...done.data]).toEqual([9, 9]);
+    expect(calls[1]!.url).toContain(
+      "https://api.agnes-ai.cn/agnesapi?video_id=video_1&model_name=agnes-video-2.5-flash",
+    );
+  });
+
+  test("image-to-video is refused clearly: Agnes needs a public frame URL, which this server does not serve", async () => {
+    const p = new AgnesVideoProvider({
+      apiKey: "k",
+      model: "agnes-video-2.5",
+      baseUrl: "https://api.agnes-ai.cn/v1",
+      fetch: (async () => new Response("{}")) as unknown as typeof fetch,
+    });
+    await expect(
+      p.submit({
+        prompt: "p",
+        image: { data: new Uint8Array([1]), mime: "image/jpeg" },
+        seconds: 5,
+        resolution: "720p",
+        aspect: "16:9",
+        audio: false,
+      }),
+    ).rejects.toMatchObject({ code: "invalid_request", retryable: false });
+  });
+
+  test("a failed task surfaces its message, and a policy word becomes content_policy", async () => {
+    const f = (async () =>
+      new Response(
+        JSON.stringify({ status: "failed", error: { message: "sensitive content detected" } }),
+      )) as unknown as typeof fetch;
+    const p = new AgnesVideoProvider({
+      apiKey: "k",
+      model: "agnes-video-2.5",
+      baseUrl: "https://api.agnes-ai.cn/v1",
+      fetch: f,
+    });
+    await expect(p.poll("video_1")).rejects.toMatchObject({ code: "content_policy", retryable: false });
   });
 });

@@ -8,6 +8,7 @@ export type ProviderKind =
   | "google"
   | "meta"
   | "openrouter"
+  | "agnes"
   | "elevenlabs"
   | "fal"
   | "kling"
@@ -101,6 +102,16 @@ export const PROVIDER_CATALOG: ProviderCatalogEntry[] = [
     imageModels: ["google/gemini-2.5-flash-image"],
     ttsModels: [],
     videoModels: [],
+  },
+  {
+    kind: "agnes",
+    label: "Agnes AI",
+    baseUrl: "https://api.agnes-ai.cn/v1",
+    keyUrl: "https://www.agnes-ai.cn/zh-Hans/docs/overview",
+    textModels: ["agnes-3.0-flash", "agnes-3.0-pro", "agnes-2.5-pro", "agnes-2.5-pro-beta", "agnes-2.5-pro-theta"],
+    imageModels: ["agnes-image-2.5-flash", "agnes-image-2.1-flash", "agnes-image-2.0-flash"],
+    ttsModels: [],
+    videoModels: videoModelsOf("agnes").map((m) => m.id),
   },
   {
     kind: "elevenlabs",

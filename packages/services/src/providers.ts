@@ -1,4 +1,5 @@
 import {
+  AgnesImageProvider,
   FakeImageAIProvider,
   GeminiImageBatchProvider,
   GeminiImageProvider,
@@ -10,6 +11,7 @@ import {
   OpenRouterImageProvider,
 } from "@openmanga/ai-image";
 import {
+  AgnesTextProvider,
   AnthropicTextProvider,
   ChatgptTextProvider,
   ClaudeAgentTextProvider,
@@ -135,6 +137,8 @@ function byokText(
       return new ChatgptTextProvider({ ...common, baseUrl: base });
     case "openai_compatible":
       return new OpenAIChatTextProvider("openai_compatible", "Custom endpoint", { ...common, baseUrl: base });
+    case "agnes":
+      return new AgnesTextProvider({ ...common, baseUrl: base });
     default:
       throw new ProviderError(
         kind,
@@ -193,6 +197,8 @@ function byokImage(
       return new OpenAIImageProvider({ ...common, quality: c.IMAGE_QUALITY, sizes: c.imageSizes });
     case "google":
       return new GeminiImageProvider({ ...common, imageSize: "1K" });
+    case "agnes":
+      return new AgnesImageProvider({ ...common, quality: c.IMAGE_QUALITY });
     case "meta":
       return new MetaImageProvider(common, c.imageSizes);
     case "openrouter":
