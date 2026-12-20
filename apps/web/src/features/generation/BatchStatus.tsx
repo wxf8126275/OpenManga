@@ -6,6 +6,7 @@ import { create } from "zustand";
 import { get, post } from "../../api/client.ts";
 import { qk } from "../../api/hooks.ts";
 import { clsx, Spinner, toast } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 import { kindLabel } from "./shared.tsx";
 
 export type BatchInfo = {
@@ -64,7 +65,9 @@ const useDismissed = create<{ ids: Set<string>; dismiss: (id: string) => void }>
 function scopeLabel(b: BatchInfo) {
   // References, plans and other non-panel work have no chapter or page to point at: name what they are.
   if (!b.pageOrders.length) return `${kindLabel(b.kind ?? "panel_generation")} batch`;
-  const ch = b.chapters.map((c) => `Ch. ${c.order} ${c.title}`).join(", ") || "Panels";
+  const ch =
+    b.chapters.map((c) => t("generation.chapterShort", { order: c.order, title: c.title })).join(", ") ||
+    t("project.statPanels");
   if (b.pageOrders.length === 1) return `${ch} · page ${b.pageOrders[0]}`;
   return `${ch} · ${b.pageOrders.length} pages`;
 }
@@ -78,14 +81,15 @@ function statusLine(b: BatchInfo) {
     : null;
   if (b.state === "waiting") return `${p.queued} ${wait}`;
   if (b.state === "queued")
-    return b.queuedAhead > 0
-      ? `Queued — waiting for ${b.queuedAhead} image${b.queuedAhead === 1 ? "" : "s"} ahead`
-      : "Queued — starting shortly";
-  if (b.state === "running") return `Generating — ${p.generating} in progress`;
+    return b.queuedAhead > 0 ? t("generation.batchQueuedAhead", { count: b.queuedAhead }) : "Queued — starting shortly";
+  if (b.state === "running") return t("generation.batchRunning", { count: p.generating });
   if (b.state === "submitted")
-    return `Sent as a provider batch — ${p.submitted ?? 0} waiting, results arrive together${wait ? `; ${p.queued} more ${wait}` : ""}`;
-  if (b.state === "paused") return b.pauseReason ?? "Paused";
-  return p.failed ? `Finished with ${p.failed} failed` : "Finished";
+    return t("generation.batchSubmitted", {
+      count: p.submitted ?? 0,
+      more: wait ? `; ${t("generation.batchMore", { count: p.queued, wait })}` : "",
+    });
+  if (b.state === "paused") return b.pauseReason ?? t("generation.paused");
+  return p.failed ? t("generation.finishedWithFailed", { count: p.failed }) : t("generation.finished");
 }
 
 export function BatchCard({ projectId, batch, compact }: { projectId: string; batch: BatchInfo; compact?: boolean }) {
@@ -99,7 +103,11 @@ export function BatchCard({ projectId, batch, compact }: { projectId: string; ba
     setToggling(true);
     try {
       const r = await post<{ paused?: number; resumed?: number }>(`/generations/batches/${batch.batchId}/${action}`);
-      toast.success(action === "pause" ? `Paused ${r.paused ?? 0} job(s)` : `Resumed ${r.resumed ?? 0} job(s)`);
+      toast.success(
+        action === "pause"
+          ? t("generation.pausedJobs", { count: r.paused ?? 0 })
+          : t("generation.resumedJobs", { count: r.resumed ?? 0 }),
+      );
       await invalidate();
     } catch (e) {
       toast.error(e);
@@ -137,7 +145,7 @@ export function BatchCard({ projectId, batch, compact }: { projectId: string; ba
             disabled={toggling}
             onClick={() => act("resume")}
           >
-            {toggling ? <Spinner className="size-3" /> : <Play className="size-3" />} Resume
+            {toggling ? <Spinner className="size-3" /> : <Play className="size-3" />} {t("project.resume")}{" "}
           </button>
         )}
         {(p.submitted ?? 0) > 0 && (
@@ -147,8 +155,8 @@ export function BatchCard({ projectId, batch, compact }: { projectId: string; ba
             type="button"
             className="btn-ghost px-2 py-1 text-xs"
             disabled={polling}
-            aria-label="Check the provider for results now"
-            title="Check the provider for finished results now. Downloading a large batch takes a minute or two."
+            aria-label={t("generation.checkTheProviderForResultsNow")}
+            title={t("generation.checkTheProviderForFinishedResultsNowDownloading")}
             onClick={async () => {
               setPolling(true);
               try {
@@ -160,8 +168,8 @@ export function BatchCard({ projectId, batch, compact }: { projectId: string; ba
                 // second press during that window looked like a no-op. The count says which case you are in.
                 toast.success(
                   r.outstanding === 0
-                    ? "Nothing is waiting at the provider for this batch"
-                    : `Checking ${r.outstanding} batch${r.outstanding === 1 ? "" : "es"} at the provider — panels appear as they are downloaded, which takes a minute or two for a large one`,
+                    ? t("generation.nothingWaiting")
+                    : t("generation.checkingBatches", { count: r.outstanding }),
                 );
                 await invalidate();
               } catch (e) {
@@ -180,7 +188,7 @@ export function BatchCard({ projectId, batch, compact }: { projectId: string; ba
             className="btn-ghost px-2 py-1 text-xs"
             disabled={toggling}
             onClick={() => act("pause")}
-            aria-label="Pause batch"
+            aria-label={t("generation.pauseBatch")}
           >
             {toggling ? <Spinner className="size-3" /> : <Pause className="size-3" />}
           </button>
@@ -194,7 +202,7 @@ export function BatchCard({ projectId, batch, compact }: { projectId: string; ba
               setCancelling(true);
               try {
                 const r = await post<{ cancelled: number }>(`/generations/batches/${batch.batchId}/cancel`);
-                toast.success(`Cancelled ${r.cancelled} job(s)`);
+                toast.success(t("generation.cancelledJobs", { count: r.cancelled }));
                 await invalidate();
               } catch (e) {
                 toast.error(e);
@@ -203,10 +211,15 @@ export function BatchCard({ projectId, batch, compact }: { projectId: string; ba
               }
             }}
           >
-            {cancelling ? <Spinner className="size-3" /> : "Cancel"}
+            {cancelling ? <Spinner className="size-3" /> : t("common.cancel")}
           </button>
         ) : (
-          <button type="button" className="btn-ghost p-1" aria-label="Dismiss" onClick={() => dismiss(batch.batchId)}>
+          <button
+            type="button"
+            className="btn-ghost p-1"
+            aria-label={t("common.dismiss")}
+            onClick={() => dismiss(batch.batchId)}
+          >
             <X className="size-3.5" />
           </button>
         )}
@@ -232,7 +245,7 @@ export function BatchCard({ projectId, batch, compact }: { projectId: string; ba
         </span>
         {!compact && (
           <Link to="/projects/$projectId/generation" params={{ projectId }} className="hover:underline">
-            Details
+            {t("bible.details")}{" "}
           </Link>
         )}
       </div>
@@ -285,11 +298,11 @@ export function ChapterBatchChip({ projectId, chapterId }: { projectId: string; 
   const total = active.reduce((s, b) => s + b.progress.total, 0);
   return running ? (
     <span className="chip bg-sky-500/15 text-sky-600 dark:text-sky-300">
-      <Loader2 className="size-3 animate-spin" /> Generating {done}/{total}
+      <Loader2 className="size-3 animate-spin" /> {t("generation.generating")} {done}/{total}
     </span>
   ) : (
     <span className="chip bg-amber-500/15 text-amber-700 dark:text-amber-300">
-      <Clock className="size-3" /> Queued · {queued} images
+      <Clock className="size-3" /> {t("generation.queued")} {queued} images
       {active[0]!.queuedAhead ? ` · ${active[0]!.queuedAhead} ahead` : ""}
     </span>
   );

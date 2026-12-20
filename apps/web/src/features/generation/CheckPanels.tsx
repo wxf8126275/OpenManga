@@ -3,6 +3,7 @@ import { ScanEye } from "lucide-react";
 import { useState } from "react";
 import { post } from "../../api/client.ts";
 import { ConfirmDialog, fmt, Spinner, toast } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 import { AiChip, useAiBody } from "../ai/AiPicker.tsx";
 
 type Scope = { pageId?: string; chapterId?: string };
@@ -21,7 +22,7 @@ type Estimate = {
 export function CheckPanelsButton({
   projectId,
   scope,
-  label = "Check all panels",
+  label = t("generation.checkAllPanels"),
   className = "btn-secondary",
 }: {
   projectId: string;
@@ -46,7 +47,9 @@ export function CheckPanelsButton({
       if (!confirm) setEstimate(r);
       else {
         setEstimate(null);
-        toast.success(r.jobs?.length ? `Queued ${r.jobs.length} checks` : "Nothing to check");
+        toast.success(
+          r.jobs?.length ? t("generation.queuedChecks", { count: r.jobs.length }) : t("generation.nothingToCheck"),
+        );
         await qc.invalidateQueries({ queryKey: ["project", projectId, "generations"] });
       }
     } catch (e) {
@@ -73,7 +76,7 @@ export function CheckPanelsButton({
       <ConfirmDialog
         open={Boolean(estimate)}
         title={label}
-        confirmLabel={estimate?.count ? `Check ${estimate.count}` : "Nothing to check"}
+        confirmLabel={estimate?.count ? `Check ${estimate.count}` : t("generation.nothingToCheck")}
         disabled={!estimate?.count}
         busy={busy}
         onClose={() => setEstimate(null)}
@@ -82,12 +85,17 @@ export function CheckPanelsButton({
         {estimate && (
           <div className="space-y-3 text-sm">
             <p>
-              A vision model looks at <strong>{estimate.count}</strong> panel{estimate.count === 1 ? "" : "s"}: whether
-              the expected characters are there, and where their faces are.
-              {skipped && <span className="muted"> Skipped: {skipped}.</span>}
+              {t("generation.aVisionModelLooksAt")} <strong>{estimate.count}</strong> panel
+              {estimate.count === 1 ? "" : "s"}: whether the expected characters are there, and where their faces are.
+              {skipped && (
+                <span className="muted">
+                  {" "}
+                  {t("generation.skipped")} {skipped}.
+                </span>
+              )}
             </p>
             <p>
-              Estimated cost:{" "}
+              {t("pages.estimatedCost")}{" "}
               <strong>
                 {estimate.estimatedUsd === null ? "unknown (no rate snapshot)" : `≈ ${fmt.usd(estimate.estimatedUsd)}`}
               </strong>
@@ -96,10 +104,7 @@ export function CheckPanelsButton({
                 · {estimate.provider.provider} · {estimate.provider.model}
               </span>
             </p>
-            <p className="muted text-xs">
-              Uses the key set in Project settings → Consistency check when there is one; otherwise the text model
-              above, which must be able to read images.
-            </p>
+            <p className="muted text-xs">{t("generation.usesTheKeySetInProjectSettingsConsistencyCheckWh")} </p>
             <label className="flex items-center gap-2">
               <input
                 type="checkbox"
@@ -109,7 +114,7 @@ export function CheckPanelsButton({
                   void call(false, e.target.checked);
                 }}
               />
-              Only panels without a current check
+              {t("generation.onlyPanelsWithoutACurrentCheck")}{" "}
             </label>
           </div>
         )}

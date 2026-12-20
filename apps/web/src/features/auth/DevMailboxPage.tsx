@@ -5,6 +5,7 @@ import { useState } from "react";
 import { del, get } from "../../api/client.ts";
 import type { DevEmailRow } from "../../api/types.ts";
 import { ConfirmDialog, EmptyState, ErrorBox, fmt, Spinner, toast } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 
 export function DevMailboxPage() {
   const qc = useQueryClient();
@@ -22,15 +23,13 @@ export function DevMailboxPage() {
       <div className="mb-4 flex items-center justify-between gap-2">
         <div>
           <h1 className="flex items-center gap-2 text-xl font-semibold">
-            <Inbox className="size-5" /> Dev mailbox
+            <Inbox className="size-5" /> {t("route.devMailbox")}{" "}
           </h1>
-          <p className="muted text-sm">
-            Email delivery is mocked. Messages sent by the app are stored here instead of being delivered.
-          </p>
+          <p className="muted text-sm">{t("auth.emailDeliveryIsMockedMessagesSentByTheAppAreStor")} </p>
         </div>
         <div className="flex gap-2">
           <Link to="/login" search={{}} className="btn-secondary">
-            Sign in
+            {t("route.signIn")}{" "}
           </Link>
           <button
             type="button"
@@ -38,13 +37,13 @@ export function DevMailboxPage() {
             onClick={() => setConfirmClear(true)}
             disabled={!list.data?.emails.length}
           >
-            <Trash2 className="size-4" /> Clear
+            <Trash2 className="size-4" /> {t("auth.clear")}{" "}
           </button>
         </div>
       </div>
       {list.isLoading && <Spinner />}
-      <ErrorBox error={list.error} title="Mailbox unavailable" />
-      {list.data && !list.data.emails.length && <EmptyState title="No emails yet" />}
+      <ErrorBox error={list.error} title={t("auth.mailboxUnavailable")} />
+      {list.data && !list.data.emails.length && <EmptyState title={t("auth.noEmailsYet")} />}
       {list.data && list.data.emails.length > 0 && (
         <div className="grid gap-4 md:grid-cols-[320px_1fr]">
           <ul className="card divide-y divide-[var(--border)] overflow-hidden">
@@ -68,26 +67,26 @@ export function DevMailboxPage() {
               <>
                 <h2 className="font-semibold">{email.subject}</h2>
                 <div className="muted mb-3 text-xs">
-                  To {email.to} · {fmt.date(email.createdAt)}
+                  {t("auth.to")} {email.to} · {fmt.date(email.createdAt)}
                 </div>
                 <pre className="whitespace-pre-wrap break-words text-sm">{email.textBody}</pre>
                 {links.map((l) => (
                   <a key={l} href={l} className="btn-primary mt-3">
-                    Open link
+                    {t("auth.openLink")}{" "}
                   </a>
                 ))}
               </>
             ) : (
-              <p className="muted text-sm">Select an email.</p>
+              <p className="muted text-sm">{t("auth.selectAnEmail")}</p>
             )}
           </div>
         </div>
       )}
       <ConfirmDialog
         open={confirmClear}
-        title="Clear mailbox?"
+        title={t("auth.clearMailbox")}
         danger
-        confirmLabel="Clear"
+        confirmLabel={t("auth.clear")}
         onClose={() => setConfirmClear(false)}
         onConfirm={async () => {
           try {
@@ -100,7 +99,7 @@ export function DevMailboxPage() {
           setConfirmClear(false);
         }}
       >
-        All stored development emails will be deleted.
+        {t("auth.allStoredDevelopmentEmailsWillBeDeleted")}{" "}
       </ConfirmDialog>
     </div>
   );

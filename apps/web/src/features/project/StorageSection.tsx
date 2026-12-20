@@ -1,10 +1,12 @@
-import { RETENTION_KINDS, RETENTION_LABELS, type RetentionKind } from "@openmanga/domain/browser";
+import { RETENTION_KINDS, type RetentionKind } from "@openmanga/domain/browser";
 import type { ProjectStorage } from "@openmanga/schemas";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { get, post, put } from "../../api/client.ts";
 import { useAction } from "../../api/hooks.ts";
 import { Field, fmt } from "../../components/ui.tsx";
+import { currentLang, t } from "../../i18n/index.tsx";
+import { retentionLabel } from "../../i18n/labels.ts";
 
 type View = {
   policy: ProjectStorage;
@@ -46,42 +48,41 @@ function Form({
 }) {
   const [p, setP] = useState<ProjectStorage>(v.policy);
   const save = useAction(() => put<View>(`/projects/${projectId}/storage`, p), {
-    success: "Storage policy saved",
+    success: t("project.storagePolicySaved"),
     onSuccess: onSaved,
   });
   const apply = useAction(
     () => post<View & { deleted: number; bytes: number }>(`/projects/${projectId}/storage/apply`),
     {
-      success: (r) => `Deleted ${r.deleted} file(s), ${fmt.bytes(r.bytes)}`,
+      success: (r) => t("project.storageApplied", { count: r.deleted, size: fmt.bytes(r.bytes) }),
       onSuccess: onSaved,
     },
   );
   const days = (x: string) => (x === "" ? null : Math.max(1, Math.round(Number(x))));
   return (
-    <section className="card space-y-3 p-4" aria-label="Storage">
+    <section className="card space-y-3 p-4" aria-label={t("project.storage")}>
       <div>
-        <h2 className="font-medium">Storage</h2>
+        <h2 className="font-medium">{t("project.storage")}</h2>
         <p className="muted text-xs">
-          This project stores {fmt.bytes(v.use.bytes)}
+          {t("project.thisProjectStores")} {fmt.bytes(v.use.bytes)}
           {v.use.capBytes !== null ? ` of its ${fmt.bytes(v.use.capBytes)} cap` : ""}.
           {v.use.overCap && (
-            <strong className="text-red-600"> Over the cap: new AI work and exports wait until space is freed.</strong>
+            <strong className="text-red-600"> {t("project.overTheCapNewAIWorkAndExportsWaitUntilSpaceIsFre")}</strong>
           )}{" "}
-          A policy deletes only files that can be made again or are no longer used, at each hourly maintenance pass;
-          artwork a panel shows, approved art, references, uploads and narration in use are never touched.
+          {t("project.aPolicyDeletesOnlyFilesThatCanBeMadeAgainOrAreNo")}{" "}
         </p>
       </div>
       <fieldset
         disabled={!owner}
         className="space-y-3"
-        title={owner ? undefined : "Only the project's owner sets this"}
+        title={owner ? undefined : t("project.onlyTheProjectsOwnerSetsThis")}
       >
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={p.enabled} onChange={(e) => setP({ ...p, enabled: e.target.checked })} />
-          Use a storage policy for this project
+          {t("project.useAStoragePolicyForThisProject")}{" "}
         </label>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Delete expendable files older than (days)" hint="Empty: no age limit.">
+          <Field label={t("project.deleteExpendableFilesOlderThanDays")} hint={t("project.emptyNoAgeLimit")}>
             <input
               className="input"
               type="number"
@@ -90,7 +91,7 @@ function Form({
               onChange={(e) => setP({ ...p, maxAgeDays: days(e.target.value) })}
             />
           </Field>
-          <Field label="Storage cap (GB)" hint="The oldest expendable files go until the project is under it.">
+          <Field label={t("project.storageCapGB")} hint={t("project.theOldestExpendableFilesGoUntilTheProjectIsUnder")}>
             <input
               className="input"
               type="number"
@@ -109,19 +110,21 @@ function Form({
         />
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" className="btn-primary" disabled={save.isPending} onClick={() => save.mutate()}>
-            Save storage policy
+            {t("project.saveStoragePolicy")}{" "}
           </button>
           {v.preview && v.preview.files > 0 && (
             <>
               <span className="muted text-xs">
-                It would delete {v.preview.files} file(s), {fmt.bytes(v.preview.bytes)}, now.
+                {t("project.storageDeleteNow", { files: v.preview.files, size: fmt.bytes(v.preview.bytes) })}
               </span>
               <button type="button" className="btn-secondary" disabled={apply.isPending} onClick={() => apply.mutate()}>
-                Apply now
+                {t("project.applyNow")}{" "}
               </button>
             </>
           )}
-          {v.preview && v.preview.files === 0 && <span className="muted text-xs">Nothing to delete now.</span>}
+          {v.preview && v.preview.files === 0 && (
+            <span className="muted text-xs">{t("project.nothingToDeleteNow")}</span>
+          )}
         </div>
       </fieldset>
     </section>
@@ -147,22 +150,22 @@ export function KindAges({
     <table className="w-full text-sm">
       <thead className="muted text-left text-xs">
         <tr>
-          <th className="py-1 font-medium">Kind</th>
-          <th className="py-1 font-medium">Stored now</th>
-          <th className="py-1 font-medium">Keep for</th>
+          <th className="py-1 font-medium">{t("project.kind")}</th>
+          <th className="py-1 font-medium">{t("project.storedNow")}</th>
+          <th className="py-1 font-medium">{t("project.keepFor")}</th>
         </tr>
       </thead>
       <tbody>
         {RETENTION_KINDS.map((k) => (
           <tr key={k} className="border-t border-[var(--border)]">
-            <td className="py-1">{RETENTION_LABELS[k]}</td>
+            <td className="py-1">{retentionLabel(k, currentLang())}</td>
             <td className="muted py-1 text-xs">
               {expendable[k] ? `${expendable[k]!.files} · ${fmt.bytes(expendable[k]!.bytes)}` : "—"}
             </td>
             <td className="py-1">
               <select
                 className="input w-auto py-0.5 text-xs"
-                aria-label={`${RETENTION_LABELS[k]}: how long`}
+                aria-label={t("project.retentionHowLongAria", { kind: retentionLabel(k, currentLang()) })}
                 value={age(k) === undefined ? "default" : age(k) === null ? "never" : "days"}
                 onChange={(e) => {
                   const rest = { ...value };
@@ -171,16 +174,16 @@ export function KindAges({
                   onChange(rest);
                 }}
               >
-                <option value="default">Like the rest</option>
-                <option value="days">Its own age</option>
-                <option value="never">No age limit</option>
+                <option value="default">{t("project.likeTheRest")}</option>
+                <option value="days">{t("project.itsOwnAge")}</option>
+                <option value="never">{t("project.noAgeLimit")}</option>
               </select>
               {typeof age(k) === "number" && (
                 <input
                   className="input ml-1 w-20 py-0.5 text-xs"
                   type="number"
                   min={1}
-                  aria-label={`${RETENTION_LABELS[k]}: days`}
+                  aria-label={t("project.retentionDaysAria", { kind: retentionLabel(k, currentLang()) })}
                   value={age(k)!}
                   onChange={(e) => onChange({ ...value, [k]: Math.max(1, Math.round(Number(e.target.value) || 1)) })}
                 />

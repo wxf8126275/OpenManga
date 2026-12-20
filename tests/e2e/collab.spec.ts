@@ -169,7 +169,10 @@ test("review: a pinned, assigned thread on the artwork, and a guest's comment th
       chapterId: null,
       allowComments: true,
     });
-    const anon = await owner.page.context().browser()!.newContext({ baseURL: test.info().project.use.baseURL });
+    const anon = await owner.page
+      .context()
+      .browser()!
+      .newContext({ baseURL: test.info().project.use.baseURL, locale: "en-US" });
     const reader = await anon.newPage();
     await reader.goto(`/app/read/${share.token}`);
     await reader.getByRole("button", { name: "Comments" }).click();

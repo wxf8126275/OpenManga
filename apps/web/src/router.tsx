@@ -15,6 +15,8 @@ import { qk } from "./api/hooks.ts";
 import type { ProjectOverview, SessionUser } from "./api/types.ts";
 import { AppShell } from "./components/AppShell.tsx";
 import { Toaster } from "./components/ui.tsx";
+import type { MessageKey } from "./i18n/en.ts";
+import { t } from "./i18n/index.tsx";
 import { ActivityTracker } from "./lib/activity.ts";
 import { queryClient } from "./lib/query.ts";
 import { documentTitle } from "./lib/title.ts";
@@ -33,9 +35,9 @@ async function currentUser() {
  */
 function DocumentTitle() {
   const matches = useRouterState({ select: (s) => s.matches });
-  const label = [...matches]
+  const titleKey = [...matches]
     .reverse()
-    .map((m) => (m.staticData as { title?: string } | undefined)?.title)
+    .map((m) => (m.staticData as { titleKey?: MessageKey } | undefined)?.titleKey)
     .find(Boolean);
   const projectId = matches.map((m) => (m.params as { projectId?: string }).projectId).find(Boolean);
   // The same key and fetcher as useProject, so the two observers share one request. It must be a real queryFn:
@@ -48,6 +50,13 @@ function DocumentTitle() {
   });
   const title = data?.project?.title;
   const film = data?.project?.settings.format === "film";
+  const effectiveKey =
+    film && titleKey === "route.pages"
+      ? "route.shots"
+      : film && titleKey === "route.pageEditor"
+        ? "route.shotEditor"
+        : titleKey;
+  const label = effectiveKey ? t(effectiveKey) : undefined;
   useEffect(() => {
     document.title = documentTitle(label, title ? { title, film } : null);
   }, [label, film, title]);
@@ -70,26 +79,26 @@ const login = createRoute({
   getParentRoute: () => rootRoute,
   path: "/login",
   validateSearch: z.object({ next: z.string().optional() }),
-  staticData: { title: "Sign in" },
+  staticData: { titleKey: "route.signIn" as MessageKey },
   component: lazyRouteComponent(auth, "LoginPage"),
 });
 const register = createRoute({
   getParentRoute: () => rootRoute,
   path: "/register",
-  staticData: { title: "Create account" },
+  staticData: { titleKey: "route.createAccount" as MessageKey },
   component: lazyRouteComponent(auth, "RegisterPage"),
 });
 const forgot = createRoute({
   getParentRoute: () => rootRoute,
   path: "/forgot-password",
-  staticData: { title: "Reset password" },
+  staticData: { titleKey: "route.resetPassword" as MessageKey },
   component: lazyRouteComponent(auth, "ForgotPasswordPage"),
 });
 const reset = createRoute({
   getParentRoute: () => rootRoute,
   path: "/reset-password",
   validateSearch: z.object({ token: z.string().optional() }),
-  staticData: { title: "Set a new password" },
+  staticData: { titleKey: "route.setANewPassword" as MessageKey },
   component: lazyRouteComponent(auth, "ResetPasswordPage"),
 });
 // Public: an emailed invitation link works before its reader has an account.
@@ -97,13 +106,13 @@ const invite = createRoute({
   getParentRoute: () => rootRoute,
   path: "/invite",
   validateSearch: z.object({ token: z.string().optional() }),
-  staticData: { title: "Invitation" },
+  staticData: { titleKey: "route.invitation" as MessageKey },
   component: lazyRouteComponent(() => import("./features/auth/InvitePage.tsx"), "InvitePage"),
 });
 const mailbox = createRoute({
   getParentRoute: () => rootRoute,
   path: "/dev/mailbox",
-  staticData: { title: "Dev mailbox" },
+  staticData: { titleKey: "route.devMailbox" as MessageKey },
   component: lazyRouteComponent(() => import("./features/auth/DevMailboxPage.tsx"), "DevMailboxPage"),
 });
 
@@ -111,7 +120,7 @@ const mailbox = createRoute({
 const reader = createRoute({
   getParentRoute: () => rootRoute,
   path: "/read/$token",
-  staticData: { title: "Reader" },
+  staticData: { titleKey: "route.reader" as MessageKey },
   component: lazyRouteComponent(() => import("./features/reader/ReaderPage.tsx"), "ReaderPage"),
 });
 
@@ -119,7 +128,7 @@ const reader = createRoute({
 const seriesReader = createRoute({
   getParentRoute: () => rootRoute,
   path: "/s/$slug",
-  staticData: { title: "Series" },
+  staticData: { titleKey: "route.series" as MessageKey },
   validateSearch: z.object({ chapter: z.string().uuid().optional(), language: z.string().max(16).optional() }),
   component: lazyRouteComponent(() => import("./features/reader/SeriesReaderPage.tsx"), "SeriesReaderPage"),
 });
@@ -136,7 +145,7 @@ const shell = createRoute({
 const dashboard = createRoute({
   getParentRoute: () => shell,
   path: "/",
-  staticData: { title: "Projects" },
+  staticData: { titleKey: "route.projects" as MessageKey },
   component: lazyRouteComponent(() => import("./features/dashboard/DashboardPage.tsx"), "DashboardPage"),
 });
 const newProject = createRoute({
@@ -144,43 +153,43 @@ const newProject = createRoute({
   path: "/projects/new",
   /** `profile`: a channel profile to start from (Profiles → New project). */
   validateSearch: z.object({ profile: z.string().optional() }),
-  staticData: { title: "New project" },
+  staticData: { titleKey: "route.newProject" as MessageKey },
   component: lazyRouteComponent(() => import("./features/dashboard/NewProjectWizard.tsx"), "NewProjectWizard"),
 });
 const profiles = createRoute({
   getParentRoute: () => shell,
   path: "/profiles",
-  staticData: { title: "Channel profiles" },
+  staticData: { titleKey: "route.channelProfiles" as MessageKey },
   component: lazyRouteComponent(() => import("./features/profiles/ChannelProfilesPage.tsx"), "ChannelProfilesPage"),
 });
 const seriesList = createRoute({
   getParentRoute: () => shell,
   path: "/series",
-  staticData: { title: "Series" },
+  staticData: { titleKey: "route.series" as MessageKey },
   component: lazyRouteComponent(() => import("./features/series/SeriesPage.tsx"), "SeriesListPage"),
 });
 const seriesDetail = createRoute({
   getParentRoute: () => shell,
   path: "/series/$seriesId",
-  staticData: { title: "Series" },
+  staticData: { titleKey: "route.series" as MessageKey },
   component: lazyRouteComponent(() => import("./features/series/SeriesPage.tsx"), "SeriesDetailPage"),
 });
 const usage = createRoute({
   getParentRoute: () => shell,
   path: "/usage",
-  staticData: { title: "Usage" },
+  staticData: { titleKey: "route.usage" as MessageKey },
   component: lazyRouteComponent(() => import("./features/usage/UsagePage.tsx"), "UsagePage"),
 });
 const experts = createRoute({
   getParentRoute: () => shell,
   path: "/experts",
-  staticData: { title: "Experts" },
+  staticData: { titleKey: "route.experts" as MessageKey },
   component: lazyRouteComponent(() => import("./features/experts/ExpertsPage.tsx"), "ExpertsPage"),
 });
 const expertChat = createRoute({
   getParentRoute: () => shell,
   path: "/experts/$chatId",
-  staticData: { title: "Experts" },
+  staticData: { titleKey: "route.experts" as MessageKey },
   component: lazyRouteComponent(() => import("./features/experts/ExpertsPage.tsx"), "ExpertsPage"),
 });
 const agents = createRoute({
@@ -190,19 +199,19 @@ const agents = createRoute({
     tab: z.enum(["connections", "pending", "history", "rules"]).optional(),
     request: z.string().optional(),
   }),
-  staticData: { title: "Agent access" },
+  staticData: { titleKey: "route.agentAccess" as MessageKey },
   component: lazyRouteComponent(() => import("./features/agents/AgentsPage.tsx"), "AgentsPage"),
 });
 const connect = createRoute({
   getParentRoute: () => shell,
   path: "/connect/$requestId",
-  staticData: { title: "Connect an agent" },
+  staticData: { titleKey: "route.connectAnAgent" as MessageKey },
   component: lazyRouteComponent(() => import("./features/agents/ConnectPage.tsx"), "ConnectPage"),
 });
 const admin = createRoute({
   getParentRoute: () => shell,
   path: "/admin",
-  staticData: { title: "Admin" },
+  staticData: { titleKey: "route.admin" as MessageKey },
   validateSearch: z.object({
     tab: z.enum(["overview", "users", "jobs", "usage", "rates", "storage", "activity"]).optional(),
   }),
@@ -211,7 +220,7 @@ const admin = createRoute({
 const account = createRoute({
   getParentRoute: () => shell,
   path: "/account",
-  staticData: { title: "Account" },
+  staticData: { titleKey: "route.account" as MessageKey },
   component: lazyRouteComponent(() => import("./features/account/AccountPage.tsx"), "AccountPage"),
 });
 
@@ -226,86 +235,86 @@ const projectChildren = [
   createRoute({
     getParentRoute: P,
     path: "/",
-    staticData: { title: "Overview" },
+    staticData: { titleKey: "route.overview" as MessageKey },
     component: lazyRouteComponent(() => import("./features/project/OverviewPage.tsx"), "OverviewPage"),
   }),
   createRoute({
     getParentRoute: P,
     path: "/story",
-    staticData: { title: "Story" },
+    staticData: { titleKey: "route.story" as MessageKey },
     component: lazyRouteComponent(() => import("./features/story/StoryPage.tsx"), "StoryPage"),
   }),
   createRoute({
     getParentRoute: P,
     path: "/cast",
-    staticData: { title: "Cast" },
+    staticData: { titleKey: "route.cast" as MessageKey },
     component: lazyRouteComponent(() => import("./features/cast/CastPage.tsx"), "CastPage"),
   }),
   createRoute({
     getParentRoute: P,
     path: "/cast/$characterId",
-    staticData: { title: "Character" },
+    staticData: { titleKey: "route.character" as MessageKey },
     component: lazyRouteComponent(() => import("./features/cast/CharacterDetailPage.tsx"), "CharacterDetailPage"),
   }),
   createRoute({
     getParentRoute: P,
     path: "/world",
-    staticData: { title: "World" },
+    staticData: { titleKey: "route.world" as MessageKey },
     component: lazyRouteComponent(() => import("./features/world/WorldPage.tsx"), "WorldPage"),
   }),
   createRoute({
     getParentRoute: P,
     path: "/world/locations/$entityId",
-    staticData: { title: "Location" },
+    staticData: { titleKey: "route.location" as MessageKey },
     component: lazyRouteComponent(() => import("./features/world/EntityDetailPage.tsx"), "LocationDetailPage"),
   }),
   createRoute({
     getParentRoute: P,
     path: "/world/props/$entityId",
-    staticData: { title: "Prop" },
+    staticData: { titleKey: "route.prop" as MessageKey },
     component: lazyRouteComponent(() => import("./features/world/EntityDetailPage.tsx"), "PropDetailPage"),
   }),
   createRoute({
     getParentRoute: P,
     path: "/bible",
-    staticData: { title: "Story bible" },
+    staticData: { titleKey: "route.storyBible" as MessageKey },
     component: lazyRouteComponent(() => import("./features/bible/BiblePage.tsx"), "BiblePage"),
   }),
   createRoute({
     getParentRoute: P,
     path: "/prompts",
-    staticData: { title: "Prompt lab" },
+    staticData: { titleKey: "route.promptLab" as MessageKey },
     component: lazyRouteComponent(() => import("./features/project/PromptLabPage.tsx"), "PromptLabPage"),
   }),
   createRoute({
     getParentRoute: P,
     path: "/board",
-    staticData: { title: "Reference board" },
+    staticData: { titleKey: "route.referenceBoard" as MessageKey },
     component: lazyRouteComponent(() => import("./features/board/BoardPage.tsx"), "BoardPage"),
   }),
   createRoute({
     getParentRoute: P,
     path: "/timeline",
-    staticData: { title: "Story timeline" },
+    staticData: { titleKey: "route.storyTimeline" as MessageKey },
     component: lazyRouteComponent(() => import("./features/bible/TimelinePage.tsx"), "TimelinePage"),
   }),
   createRoute({
     getParentRoute: P,
     path: "/chapters",
-    staticData: { title: "Chapters" },
+    staticData: { titleKey: "route.chapters" as MessageKey },
     component: lazyRouteComponent(() => import("./features/chapters/ChaptersPage.tsx"), "ChaptersPage"),
   }),
   createRoute({
     getParentRoute: P,
     path: "/chapters/$chapterId",
-    staticData: { title: "Chapter" },
+    staticData: { titleKey: "route.chapter" as MessageKey },
     component: lazyRouteComponent(() => import("./features/chapters/ChapterDetailPage.tsx"), "ChapterDetailPage"),
   }),
   createRoute({
     getParentRoute: P,
     path: "/pages",
     validateSearch: chapterSearch,
-    staticData: { title: "Pages" },
+    staticData: { titleKey: "route.pages" as MessageKey },
     component: lazyRouteComponent(() => import("./features/pages/PagesPage.tsx"), "PagesPage"),
   }),
   createRoute({
@@ -314,115 +323,115 @@ const projectChildren = [
     validateSearch: chapterSearch.extend({
       filter: z.enum(["all", "noArt", "failed", "review", "mismatch", "unchecked", "repeated"]).optional(),
     }),
-    staticData: { title: "Storyboard" },
+    staticData: { titleKey: "route.storyboard" as MessageKey },
     component: lazyRouteComponent(() => import("./features/pages/StoryboardPage.tsx"), "StoryboardPage"),
   }),
   createRoute({
     getParentRoute: P,
     path: "/pages/$pageId",
     validateSearch: z.object({ panelId: z.string().optional(), tab: z.literal("comments").optional() }),
-    staticData: { title: "Page editor" },
+    staticData: { titleKey: "route.pageEditor" as MessageKey },
     component: lazyRouteComponent(() => import("./features/pages/PageEditorPage.tsx"), "PageEditorPage"),
   }),
   createRoute({
     getParentRoute: P,
     path: "/read",
     validateSearch: chapterSearch,
-    staticData: { title: "Read" },
+    staticData: { titleKey: "route.read" as MessageKey },
     component: lazyRouteComponent(() => import("./features/pages/StripReader.tsx"), "StripReaderPage"),
   }),
   createRoute({
     getParentRoute: P,
     path: "/agent",
     validateSearch: z.object({ run: z.string().uuid().optional() }),
-    staticData: { title: "Agent" },
+    staticData: { titleKey: "route.agent" as MessageKey },
     component: lazyRouteComponent(() => import("./features/agent/AgentPage.tsx"), "AgentPage"),
   }),
   createRoute({
     getParentRoute: P,
     path: "/comments",
-    staticData: { title: "Comments" },
+    staticData: { titleKey: "route.comments" as MessageKey },
     component: lazyRouteComponent(() => import("./features/comments/CommentsPage.tsx"), "CommentsPage"),
   }),
   createRoute({
     getParentRoute: P,
     path: "/health",
-    staticData: { title: "Health" },
+    staticData: { titleKey: "route.health" as MessageKey },
     component: lazyRouteComponent(() => import("./features/project/HealthPage.tsx"), "HealthPage"),
   }),
   createRoute({
     getParentRoute: P,
     path: "/generation",
-    staticData: { title: "Generation" },
+    staticData: { titleKey: "route.generation" as MessageKey },
     component: lazyRouteComponent(() => import("./features/generation/GenerationPage.tsx"), "GenerationPage"),
   }),
   createRoute({
     getParentRoute: P,
     path: "/generation/$jobId",
-    staticData: { title: "Job" },
+    staticData: { titleKey: "route.job" as MessageKey },
     component: lazyRouteComponent(() => import("./features/generation/JobDetailPage.tsx"), "JobDetailPage"),
   }),
   createRoute({
     getParentRoute: P,
     path: "/narration",
     validateSearch: chapterSearch,
-    staticData: { title: "Narration" },
+    staticData: { titleKey: "route.narration" as MessageKey },
     component: lazyRouteComponent(() => import("./features/narration/NarrationPage.tsx"), "NarrationPage"),
   }),
   createRoute({
     getParentRoute: P,
     path: "/narration/qa",
     validateSearch: chapterSearch,
-    staticData: { title: "Narration QA" },
+    staticData: { titleKey: "route.narrationQA" as MessageKey },
     component: lazyRouteComponent(() => import("./features/narration/NarrationQaPage.tsx"), "NarrationQaPage"),
   }),
   createRoute({
     getParentRoute: P,
     path: "/timing",
     validateSearch: chapterSearch,
-    staticData: { title: "Timing" },
+    staticData: { titleKey: "route.timing" as MessageKey },
     component: lazyRouteComponent(() => import("./features/narration/TimingPage.tsx"), "TimingPage"),
   }),
   createRoute({
     getParentRoute: P,
     path: "/repurpose",
-    staticData: { title: "Repurpose" },
+    staticData: { titleKey: "route.repurpose" as MessageKey },
     component: lazyRouteComponent(() => import("./features/exports/RepurposePage.tsx"), "RepurposePage"),
   }),
   createRoute({
     getParentRoute: P,
     path: "/youtube",
-    staticData: { title: "YouTube stats" },
+    staticData: { titleKey: "route.youTubeStats" as MessageKey },
     component: lazyRouteComponent(() => import("./features/youtube/YoutubePage.tsx"), "YoutubePage"),
   }),
   createRoute({
     getParentRoute: P,
     path: "/describe",
-    staticData: { title: "Describe image" },
+    staticData: { titleKey: "route.describeImage" as MessageKey },
     component: lazyRouteComponent(() => import("./features/vision/DescribeImagePage.tsx"), "DescribeImagePage"),
   }),
   createRoute({
     getParentRoute: P,
     path: "/assets",
-    staticData: { title: "Assets" },
+    staticData: { titleKey: "route.assets" as MessageKey },
     component: lazyRouteComponent(() => import("./features/assets/AssetsPage.tsx"), "AssetsPage"),
   }),
   createRoute({
     getParentRoute: P,
     path: "/exports",
-    staticData: { title: "Exports" },
+    staticData: { titleKey: "route.exports" as MessageKey },
     component: lazyRouteComponent(() => import("./features/exports/ExportsPage.tsx"), "ExportsPage"),
   }),
   createRoute({
     getParentRoute: P,
     path: "/usage",
-    staticData: { title: "Usage" },
+    staticData: { titleKey: "route.usage" as MessageKey },
     component: lazyRouteComponent(() => import("./features/usage/UsagePage.tsx"), "ProjectUsagePage"),
   }),
   createRoute({
     getParentRoute: P,
     path: "/settings",
-    staticData: { title: "Settings" },
+    staticData: { titleKey: "route.settings" as MessageKey },
     component: lazyRouteComponent(() => import("./features/project/SettingsPage.tsx"), "SettingsPage"),
   }),
 ];

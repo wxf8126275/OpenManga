@@ -15,6 +15,7 @@ import { del, patch, post } from "../../../api/client.ts";
 import { qk, useAction } from "../../../api/hooks.ts";
 import type { PageDocument } from "../../../api/types.ts";
 import { ConfirmDialog, clsx, toast } from "../../../components/ui.tsx";
+import { t as tr } from "../../../i18n/index.tsx";
 import { CheckPanelsButton } from "../../generation/CheckPanels.tsx";
 import { useProject } from "../../project/ProjectLayout.tsx";
 import { type DocBubble, type DocSfx, useEditor } from "./store.ts";
@@ -130,31 +131,35 @@ function TailControls({
     <div className="col-span-2 space-y-1.5 rounded-md bg-[var(--panel-2)] p-1.5">
       <div className="flex items-center gap-2">
         <label className="flex items-center gap-1">
-          <input type="checkbox" checked={b.tail} onChange={(e) => onChange({ tail: e.target.checked })} /> Tail
+          <input type="checkbox" checked={b.tail} onChange={(e) => onChange({ tail: e.target.checked })} />{" "}
+          {tr("pages.tail")}{" "}
         </label>
         <button
           type="button"
           className={clsx("btn-ghost ml-auto py-0.5 text-xs", aiming && "bg-accent-500 text-white")}
           aria-pressed={aiming}
-          title="Then click the page where the speaker is"
+          title={tr("pages.thenClickThePageWhereTheSpeakerIs")}
           onClick={() => {
             const st = useEditor.getState();
             st.select({ type: "bubble", ids: [bubbleId] });
             st.setAimTail(aiming ? null : bubbleId);
           }}
         >
-          <Crosshair className="size-3.5" /> {aiming ? "Click the speaker on the page…" : "Aim at speaker"}
+          <Crosshair className="size-3.5" /> {aiming ? tr("pages.clickTheSpeakerOnThePage") : tr("pages.aimAtSpeaker")}
         </button>
       </div>
       <div className="flex items-center gap-2">
-        <fieldset className="grid shrink-0 grid-cols-[repeat(3,1.75rem)] gap-0.5" aria-label="Tail direction">
+        <fieldset
+          className="grid shrink-0 grid-cols-[repeat(3,1.75rem)] gap-0.5"
+          aria-label={tr("pages.tailDirection")}
+        >
           {TAIL_PAD.map((d, i) =>
             d ? (
               <button
                 key={d}
                 type="button"
                 className="flex size-7 items-center justify-center rounded text-sm leading-none hover:bg-[var(--border)] focus-visible:outline-2 focus-visible:outline-accent-500"
-                aria-label={`Point tail ${d.replace("-", " ")}`}
+                aria-label={tr("pages.pointTailAria", { direction: d.replace("-", " ") })}
                 onClick={() => onChange({ tail: true, tailTarget: tailTargetToward(b, d) })}
               >
                 {TAIL_ARROW[d]}
@@ -165,8 +170,7 @@ function TailControls({
           )}
         </fieldset>
         <p className="muted text-[11px] leading-tight">
-          Pick a direction, use "Aim at speaker", or drag the blue dot on the page. The tip stays put when you move the
-          bubble.
+          {tr("pages.pickADirectionUseAimAtSpeakerOrDragTheBlueDotOnT")}{" "}
         </p>
       </div>
     </div>
@@ -208,16 +212,16 @@ function BubbleEditor({ item, data, selected }: { item: DocBubble; data: PageDoc
     >
       {item.kind === "narration" ? (
         <p className="text-xs">
-          <span className="chip bg-amber-500/15">narration box</span> {item.text}{" "}
-          <span className="muted">(edit text in Narration)</span>
+          <span className="chip bg-amber-500/15">{tr("pages.narrationBox")}</span> {item.text}{" "}
+          <span className="muted">{tr("pages.editTextInNarration")}</span>
         </p>
       ) : (
-        <CommitInput label="Bubble text" value={item.text} onCommit={setText} multiline />
+        <CommitInput label={tr("pages.bubbleText")} value={item.text} onCommit={setText} multiline />
       )}
       <div className="grid grid-cols-2 gap-1.5 text-xs">
         <select
           className="input text-xs"
-          aria-label="Bubble type"
+          aria-label={tr("pages.bubbleType")}
           value={b.type}
           onChange={(e) =>
             update((bb, text) => {
@@ -239,11 +243,11 @@ function BubbleEditor({ item, data, selected }: { item: DocBubble; data: PageDoc
         {item.kind === "dialogue" && (
           <select
             className="input text-xs"
-            aria-label="Speaker"
+            aria-label={tr("pages.speaker")}
             value={line?.characterId ?? ""}
             onChange={(e) => speaker.mutate(e.target.value || null)}
           >
-            <option value="">No speaker</option>
+            <option value="">{tr("pages.noSpeaker")}</option>
             {data.cast.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
@@ -252,7 +256,7 @@ function BubbleEditor({ item, data, selected }: { item: DocBubble; data: PageDoc
           </select>
         )}
         <label className="flex items-center gap-1">
-          Size{" "}
+          {tr("project.size")}{" "}
           <input
             type="number"
             className="input text-xs"
@@ -265,7 +269,7 @@ function BubbleEditor({ item, data, selected }: { item: DocBubble; data: PageDoc
         <label className="flex items-center gap-1">
           <select
             className="input text-xs"
-            aria-label="Alignment"
+            aria-label={tr("pages.alignment")}
             value={b.align}
             onChange={(e) => setBubble({ align: e.target.value as Bubble["align"] })}
           >
@@ -275,35 +279,35 @@ function BubbleEditor({ item, data, selected }: { item: DocBubble; data: PageDoc
           </select>
         </label>
         <label className="flex items-center gap-1">
-          Fill{" "}
+          {tr("project.fill")}{" "}
           <input
             type="color"
             value={b.background}
             onChange={(e) => setBubble({ background: e.target.value })}
-            aria-label="Background color"
+            aria-label={tr("pages.backgroundColor")}
           />
         </label>
         <label className="flex items-center gap-1">
-          Text{" "}
+          {tr("project.text2")}{" "}
           <input
             type="color"
             value={b.textColor}
             onChange={(e) => setBubble({ textColor: e.target.value })}
-            aria-label="Text color"
+            aria-label={tr("pages.textColor")}
           />
         </label>
         <label className="flex items-center gap-1">
-          Border{" "}
+          {tr("project.border")}{" "}
           <input
             type="color"
             value={b.borderColor}
             onChange={(e) => setBubble({ borderColor: e.target.value })}
-            aria-label="Border color"
+            aria-label={tr("pages.borderColor")}
           />
         </label>
         <div />
         <label className="col-span-2 flex items-center gap-1">
-          Font{" "}
+          {tr("project.font")}{" "}
           <select className="input text-xs" value={b.font} onChange={(e) => setBubble({ font: e.target.value }, true)}>
             {LETTERING_FONTS.map((f) => (
               <option key={f}>{f}</option>
@@ -322,15 +326,15 @@ function BubbleEditor({ item, data, selected }: { item: DocBubble; data: PageDoc
         <button
           type="button"
           className="btn-ghost py-0.5 text-xs"
-          title="Shrink or grow the box to fit its text"
+          title={tr("pages.shrinkOrGrowTheBoxToFitItsText")}
           onClick={() => update((bb, text) => ({ bubble: fit(text, bb) }))}
         >
-          <Minimize2 className="size-3.5" /> Fit to text
+          <Minimize2 className="size-3.5" /> {tr("pages.fitToText")}{" "}
         </button>
         <button
           type="button"
           className="btn-ghost py-0.5 text-xs"
-          title={`Apply the project's default "${b.type}" style`}
+          title={tr("pages.applyDefaultStyleTitle", { type: b.type })}
           onClick={() =>
             update((bb, text) => {
               const next = applyTypeStyle(bb, lettering);
@@ -338,11 +342,11 @@ function BubbleEditor({ item, data, selected }: { item: DocBubble; data: PageDoc
             })
           }
         >
-          <Paintbrush className="size-3.5" /> Default style
+          <Paintbrush className="size-3.5" /> {tr("pages.defaultStyle")}{" "}
         </button>
         {item.kind === "dialogue" && (
           <button type="button" className="btn-ghost py-0.5 text-xs text-red-500" onClick={() => remove.mutate()}>
-            <Trash2 className="size-3.5" /> Delete bubble
+            <Trash2 className="size-3.5" /> {tr("pages.deleteBubble")}{" "}
           </button>
         )}
       </div>
@@ -367,13 +371,13 @@ function SfxEditor({ item, pageId, selected }: { item: DocSfx; pageId: string; s
       {...card}
     >
       <CommitInput
-        label="SFX text"
+        label={tr("pages.sFXText")}
         value={item.text}
         onCommit={(text) => commit((d) => ({ ...d, sfx: d.sfx.map((s) => (s.id === item.id ? { ...s, text } : s)) }))}
       />
       <div className="grid grid-cols-2 gap-1.5">
         <label className="flex items-center gap-1">
-          Size{" "}
+          {tr("project.size")}{" "}
           <input
             type="number"
             className="input text-xs"
@@ -384,7 +388,7 @@ function SfxEditor({ item, pageId, selected }: { item: DocSfx; pageId: string; s
           />
         </label>
         <label className="flex items-center gap-1">
-          Stroke w{" "}
+          {tr("pages.strokeW")}{" "}
           <input
             type="number"
             className="input text-xs"
@@ -395,20 +399,25 @@ function SfxEditor({ item, pageId, selected }: { item: DocSfx; pageId: string; s
           />
         </label>
         <label className="flex items-center gap-1">
-          Fill{" "}
-          <input type="color" value={st.fill} onChange={(e) => set({ fill: e.target.value })} aria-label="SFX fill" />
+          {tr("project.fill")}{" "}
+          <input
+            type="color"
+            value={st.fill}
+            onChange={(e) => set({ fill: e.target.value })}
+            aria-label={tr("pages.sFXFill")}
+          />
         </label>
         <label className="flex items-center gap-1">
-          Stroke{" "}
+          {tr("project.stroke")}{" "}
           <input
             type="color"
             value={st.stroke}
             onChange={(e) => set({ stroke: e.target.value })}
-            aria-label="SFX stroke"
+            aria-label={tr("pages.sFXStroke")}
           />
         </label>
         <label className="col-span-2 flex items-center gap-1">
-          Rotation{" "}
+          {tr("pages.rotation")}{" "}
           <input
             type="range"
             className="flex-1"
@@ -419,7 +428,7 @@ function SfxEditor({ item, pageId, selected }: { item: DocSfx; pageId: string; s
           />
         </label>
         <label className="col-span-2 flex items-center gap-1">
-          Scale{" "}
+          {tr("pages.scale")}{" "}
           <input
             type="range"
             className="flex-1"
@@ -431,7 +440,7 @@ function SfxEditor({ item, pageId, selected }: { item: DocSfx; pageId: string; s
           />
         </label>
         <label className="col-span-2 flex items-center gap-1">
-          Opacity{" "}
+          {tr("pages.opacity")}{" "}
           <input
             type="range"
             className="flex-1"
@@ -456,10 +465,10 @@ function SfxEditor({ item, pageId, selected }: { item: DocSfx; pageId: string; s
             }))
           }
         >
-          <Paintbrush className="size-3.5" /> Default style
+          <Paintbrush className="size-3.5" /> {tr("pages.defaultStyle")}{" "}
         </button>
         <button type="button" className="btn-ghost py-0.5 text-red-500" onClick={() => remove.mutate()}>
-          <Trash2 className="size-3.5" /> Delete SFX
+          <Trash2 className="size-3.5" /> {tr("pages.deleteSFX")}{" "}
         </button>
       </div>
     </div>
@@ -494,7 +503,12 @@ export function LetteringTab({ data, panelId }: { data: PageDocument; panelId: s
         { scope, restyle, fit: true },
       );
       toast.success(
-        `${restyle ? "Restyled" : "Fitted"} ${r.bubbles + r.narration} text boxes${restyle ? ` and ${r.sfx} SFX` : ""} on ${r.pages} page${r.pages === 1 ? "" : "s"}`,
+        tr("pages.letteringActionSummary", {
+          action: restyle ? tr("pages.restyled") : tr("pages.fitted"),
+          boxes: r.bubbles + r.narration,
+          sfx: restyle ? ` ${tr("pages.andSfx", { count: r.sfx })}` : "",
+          pages: tr("project.pageCount", { count: r.pages }),
+        }),
       );
       await qc.invalidateQueries({ queryKey: ["page"] });
     } catch (e) {
@@ -511,7 +525,10 @@ export function LetteringTab({ data, panelId }: { data: PageDocument; panelId: s
         { scope },
       );
       toast.success(
-        `Moved ${r.bubbles + r.captions} text boxes off faces in ${r.panels} panel${r.panels === 1 ? "" : "s"}` +
+        tr("pages.movedOffFaces", {
+          boxes: r.bubbles + r.captions,
+          panels: tr("cast.panelCount", { count: r.panels }),
+        }) +
           (r.withoutFaces
             ? `. ${r.withoutFaces} panel${r.withoutFaces === 1 ? " has" : "s have"} no face data yet: run the consistency check on ${r.withoutFaces === 1 ? "it" : "them"} first.`
             : ""),
@@ -532,7 +549,12 @@ export function LetteringTab({ data, panelId }: { data: PageDocument; panelId: s
         { scope },
       );
       toast.success(
-        `Removed ${r.bubbles} bubbles, ${r.captions} captions and ${r.sfx} SFX from ${r.pages} page${r.pages === 1 ? "" : "s"}`,
+        tr("pages.removedLettering", {
+          bubbles: r.bubbles,
+          captions: r.captions,
+          sfx: r.sfx,
+          pages: tr("project.pageCount", { count: r.pages }),
+        }),
       );
       useEditor.getState().select(null);
       await qc.invalidateQueries({ queryKey: ["page"] });
@@ -555,7 +577,7 @@ export function LetteringTab({ data, panelId }: { data: PageDocument; panelId: s
       await useEditor.getState().flush();
       return post<{ lines: number; sfx: number }>(`/pages/${data.page.id}/letter-from-plan`);
     },
-    { invalidate: [["page"]], success: (r) => `Placed ${r.lines} bubbles and ${r.sfx} SFX from the plan` },
+    { invalidate: [["page"]], success: (r) => tr("pages.placedFromPlan", { lines: r.lines, sfx: r.sfx }) },
   );
   const bubbles = doc.bubbles.filter((b) => !panelId || b.panelId === panelId);
   const sfx = doc.sfx.filter((s) => !panelId || s.panelId === panelId);
@@ -565,17 +587,16 @@ export function LetteringTab({ data, panelId }: { data: PageDocument; panelId: s
     <div className="space-y-4 text-sm">
       <p className="muted text-xs">
         {panelId
-          ? "Showing lettering for the selected panel."
-          : "Showing lettering for the whole page. Select a panel to attach new items to it."}{" "}
-        Lettering is vector — changes cost zero image calls. Click an item (here or on the page) to move and resize it;
-        drag the side handles to change width.
+          ? tr("pages.showingLetteringForTheSelectedPanel")
+          : tr("pages.showingLetteringForTheWholePageSelectAPanelToAtt")}{" "}
+        {tr("pages.letteringIsVectorChangesCostZeroImageCallsClickA")}{" "}
       </p>
       {planned.lines + planned.sfx > 0 && (
         <div className="rounded-lg border border-accent-500/40 bg-accent-600/10 p-2 text-xs">
-          <div className="font-medium">The chapter plan wrote text for this page</div>
+          <div className="font-medium">{tr("pages.theChapterPlanWroteTextForThisPage")}</div>
           <p className="muted mt-1">
-            {planned.lines} line{planned.lines === 1 ? "" : "s"} of dialogue and {planned.sfx} SFX, kept aside because
-            automatic lettering is off. Place them as bubbles where the plan left space; move or edit them after.
+            {planned.lines} line{planned.lines === 1 ? "" : "s"} of dialogue and {planned.sfx}{" "}
+            {tr("pages.sFXKeptAsideBecauseAutomaticLetteringIsOffPlaceT")}{" "}
           </p>
           <button
             type="button"
@@ -583,25 +604,23 @@ export function LetteringTab({ data, panelId }: { data: PageDocument; panelId: s
             disabled={letterFromPlan.isPending}
             onClick={() => letterFromPlan.mutate()}
           >
-            <MessageSquarePlus className="size-3.5" /> Letter from plan
+            <MessageSquarePlus className="size-3.5" /> {tr("pages.letterFromPlan")}{" "}
           </button>
         </div>
       )}
       <details className="rounded-lg border border-[var(--border)] p-2 text-xs">
-        <summary className="cursor-pointer font-medium">Default styles & bulk actions</summary>
+        <summary className="cursor-pointer font-medium">{tr("pages.defaultStylesBulkActions")}</summary>
         <div className="mt-2 space-y-2">
-          <p className="muted">
-            Per-type fonts, sizes and colors are set in Project settings → Lettering. Apply them to existing text:
-          </p>
+          <p className="muted">{tr("pages.perTypeFontsSizesAndColorsAreSetInProjectSetting")} </p>
           <select
             className="input text-xs"
-            aria-label="Apply to"
+            aria-label={tr("pages.applyTo")}
             value={scope}
             onChange={(e) => setScope(e.target.value as typeof scope)}
           >
-            <option value="page">This page</option>
-            <option value="chapter">Whole chapter</option>
-            <option value="project">Whole project</option>
+            <option value="page">{tr("pages.thisPage")}</option>
+            <option value="chapter">{tr("pages.wholeChapter")}</option>
+            <option value="project">{tr("pages.wholeProject")}</option>
           </select>
           <div className="flex gap-1">
             <button
@@ -610,7 +629,7 @@ export function LetteringTab({ data, panelId }: { data: PageDocument; panelId: s
               disabled={applying}
               onClick={() => applyDefaults(false)}
             >
-              <Minimize2 className="size-3.5" /> Fit boxes to text
+              <Minimize2 className="size-3.5" /> {tr("pages.fitBoxesToText")}{" "}
             </button>
             <button
               type="button"
@@ -618,7 +637,7 @@ export function LetteringTab({ data, panelId }: { data: PageDocument; panelId: s
               disabled={applying}
               onClick={() => applyDefaults(true)}
             >
-              <Paintbrush className="size-3.5" /> Apply styles + fit
+              <Paintbrush className="size-3.5" /> {tr("pages.applyStylesFit")}{" "}
             </button>
           </div>
           <button
@@ -626,9 +645,9 @@ export function LetteringTab({ data, panelId }: { data: PageDocument; panelId: s
             className="btn-secondary w-full text-xs"
             disabled={applying}
             onClick={fitFaces}
-            title="Uses the faces found by the consistency check; moves bubbles and captions off them and points tails at the speaker"
+            title={tr("pages.usesTheFacesFoundByTheConsistencyCheckMovesBubbl")}
           >
-            <ScanFace className="size-3.5" /> Move bubbles off faces
+            <ScanFace className="size-3.5" /> {tr("pages.moveBubblesOffFaces")}{" "}
           </button>
           <div className="flex flex-wrap items-center gap-1">
             <CheckPanelsButton
@@ -640,7 +659,14 @@ export function LetteringTab({ data, panelId }: { data: PageDocument; panelId: s
                     ? { chapterId: data.page.chapterId }
                     : {}
               }
-              label={`Check panels (${scope})`}
+              label={tr("pages.checkPanelsScope", {
+                scope:
+                  scope === "page"
+                    ? tr("pages.thisPage")
+                    : scope === "chapter"
+                      ? tr("pages.wholeChapter")
+                      : tr("pages.wholeProject"),
+              })}
               className="btn-secondary flex-1 text-xs"
             />
           </div>
@@ -650,7 +676,7 @@ export function LetteringTab({ data, panelId }: { data: PageDocument; panelId: s
             disabled={applying}
             onClick={() => setConfirmClear(true)}
           >
-            <Trash2 className="size-3.5" /> Remove all bubbles, captions & SFX
+            <Trash2 className="size-3.5" /> {tr("pages.removeAllBubblesCaptionsSFX")}{" "}
           </button>
         </div>
       </details>
@@ -658,12 +684,12 @@ export function LetteringTab({ data, panelId }: { data: PageDocument; panelId: s
         open={confirmClear}
         danger
         busy={applying}
-        title="Remove lettering?"
-        confirmLabel="Remove lettering"
+        title={tr("pages.removeLettering")}
+        confirmLabel={tr("pages.removeLettering2")}
         onClose={() => setConfirmClear(false)}
         onConfirm={clearLettering}
       >
-        Deletes every speech bubble and SFX and hides narration captions on{" "}
+        {tr("pages.deletesEverySpeechBubbleAndSFXAndHidesNarrationC")}{" "}
         {scope === "page"
           ? "this page"
           : scope === "chapter"
@@ -675,15 +701,15 @@ export function LetteringTab({ data, panelId }: { data: PageDocument; panelId: s
         <textarea
           className="input"
           rows={2}
-          placeholder="New dialogue…"
-          aria-label="New bubble text"
+          placeholder={tr("pages.newDialogue")}
+          aria-label={tr("pages.newBubbleText")}
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
         <div className="flex gap-1">
           <select
             className="input"
-            aria-label="New bubble type"
+            aria-label={tr("pages.newBubbleType")}
             value={type}
             onChange={(e) => setType(e.target.value as BubbleType)}
           >
@@ -695,11 +721,11 @@ export function LetteringTab({ data, panelId }: { data: PageDocument; panelId: s
           </select>
           <select
             className="input"
-            aria-label="New bubble speaker"
+            aria-label={tr("pages.newBubbleSpeaker")}
             value={speaker}
             onChange={(e) => setSpeaker(e.target.value)}
           >
-            <option value="">No speaker</option>
+            <option value="">{tr("pages.noSpeaker")}</option>
             {data.cast.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
@@ -713,14 +739,14 @@ export function LetteringTab({ data, panelId }: { data: PageDocument; panelId: s
           disabled={!text.trim() || addBubble.isPending}
           onClick={() => addBubble.mutate()}
         >
-          <MessageSquarePlus className="size-4" /> Add bubble
+          <MessageSquarePlus className="size-4" /> {tr("pages.addBubble")}{" "}
         </button>
       </div>
       <div className="flex gap-1">
         <input
           className="input"
-          placeholder="SFX (e.g. BAM)"
-          aria-label="New sound effect"
+          placeholder={tr("pages.sFXEGBAM")}
+          aria-label={tr("pages.newSoundEffect")}
           value={sfxText}
           onChange={(e) => setSfxText(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && sfxText.trim() && addSfx.mutate()}
@@ -731,7 +757,7 @@ export function LetteringTab({ data, panelId }: { data: PageDocument; panelId: s
           disabled={!sfxText.trim() || addSfx.isPending}
           onClick={() => addSfx.mutate()}
         >
-          <Zap className="size-4" /> Add
+          <Zap className="size-4" /> {tr("story.add")}{" "}
         </button>
       </div>
       {bubbles.map((b) => (
@@ -740,7 +766,7 @@ export function LetteringTab({ data, panelId }: { data: PageDocument; panelId: s
       {sfx.map((s) => (
         <SfxEditor key={s.id} item={s} pageId={data.page.id} selected={isSel("sfx", s.id)} />
       ))}
-      {!bubbles.length && !sfx.length && <p className="muted text-xs">No lettering yet.</p>}
+      {!bubbles.length && !sfx.length && <p className="muted text-xs">{tr("pages.noLetteringYet")}</p>}
     </div>
   );
 }

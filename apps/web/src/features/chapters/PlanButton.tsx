@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { ApiError, post } from "../../api/client.ts";
 import { onProjectEvent, qk } from "../../api/hooks.ts";
 import { ConfirmDialog, Spinner, toast } from "../../components/ui.tsx";
+import { currentLang, t } from "../../i18n/index.tsx";
+import { statusLabel } from "../../i18n/labels.ts";
 import { AiChip, useAiBody } from "../ai/AiPicker.tsx";
 
 /** Queue chapter planning; asks before replacing existing pages. Shows live planning state. */
@@ -11,7 +13,7 @@ export function PlanButton({
   projectId,
   chapterId,
   hasPages,
-  label = "Plan chapter",
+  label = t("chapters.planChapter"),
 }: {
   projectId: string;
   chapterId: string;
@@ -30,7 +32,7 @@ export function PlanButton({
       const s = String(e.status);
       if (s === "completed") {
         setJobStatus(null);
-        toast.success("Chapter plan applied");
+        toast.success(t("chapters.chapterPlanApplied"));
         qc.invalidateQueries({ queryKey: qk.chapter(chapterId) });
         qc.invalidateQueries({ queryKey: qk.chapters(projectId) });
       } else if (s === "failed" || s === "cancelled") setJobStatus(null);
@@ -73,19 +75,18 @@ export function PlanButton({
         onClick={() => (hasPages ? setConfirm(true) : run(false))}
       >
         {busy || planning ? <Spinner /> : <Sparkles className="size-4" />}
-        {planning ? `Planning (${jobStatus})…` : label}
+        {planning ? t("chapters.planningWithStatus", { status: statusLabel(jobStatus ?? "", currentLang()) }) : label}
       </button>
       <ConfirmDialog
         open={confirm}
-        title="Replace existing pages?"
+        title={t("chapters.replaceExistingPages")}
         danger
-        confirmLabel="Replan and replace"
+        confirmLabel={t("chapters.replanAndReplace")}
         busy={busy}
         onClose={() => setConfirm(false)}
         onConfirm={() => run(true)}
       >
-        This chapter already has pages. Replanning deletes its current scenes, pages, panels and page lettering.
-        Generated artwork stays in the asset library but will no longer be attached to panels.
+        {t("chapters.thisChapterAlreadyHasPagesReplanningDeletesItsCu")}{" "}
       </ConfirmDialog>
     </>
   );

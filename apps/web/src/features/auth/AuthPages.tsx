@@ -6,6 +6,7 @@ import { qk } from "../../api/hooks.ts";
 import type { SessionUser } from "../../api/types.ts";
 import { Logo } from "../../components/Logo.tsx";
 import { ErrorBox, Spinner } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 
 type AuthConfig = { registrationEnabled: boolean; devMailboxEnabled: boolean };
 const useAuthConfig = () =>
@@ -75,14 +76,14 @@ export function LoginPage() {
   };
   return (
     <AuthCard
-      title="Sign in"
-      subtitle="Use your username or email."
+      title={t("route.signIn")}
+      subtitle={t("auth.useUsernameOrEmail")}
       footer={
         cfg.data?.registrationEnabled && (
           <>
-            New here?{" "}
+            {t("auth.newHere")}{" "}
             <Link to="/register" className="text-accent-500 hover:underline">
-              Create an account
+              {t("auth.createAnAccount")}{" "}
             </Link>
           </>
         )
@@ -91,7 +92,7 @@ export function LoginPage() {
       <form onSubmit={submit} className="space-y-3">
         <div>
           <label htmlFor="identifier" className="label">
-            Username or email
+            {t("auth.usernameOrEmail")}{" "}
           </label>
           <input
             id="identifier"
@@ -105,7 +106,7 @@ export function LoginPage() {
         </div>
         <div>
           <label htmlFor="password" className="label">
-            Password
+            {t("auth.password")}{" "}
           </label>
           <input
             id="password"
@@ -117,17 +118,17 @@ export function LoginPage() {
             required
           />
         </div>
-        <ErrorBox error={error} title="Sign-in failed" />
+        <ErrorBox error={error} title={t("auth.signInFailed")} />
         <button type="submit" className="btn-primary w-full" disabled={busy}>
-          {busy && <Spinner />} Sign in
+          {busy && <Spinner />} {t("route.signIn")}{" "}
         </button>
         <div className="flex justify-between text-xs">
           <Link to="/forgot-password" className="muted hover:underline">
-            Forgot password?
+            {t("auth.forgotPassword")}{" "}
           </Link>
           {cfg.data?.devMailboxEnabled && (
             <Link to="/dev/mailbox" className="muted hover:underline">
-              Dev mailbox
+              {t("route.devMailbox")}{" "}
             </Link>
           )}
         </div>
@@ -147,7 +148,7 @@ export function RegisterPage() {
     setForm((f) => ({ ...f, [k]: e.target.value }));
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (form.password !== form.confirm) return setError(new Error("Passwords do not match"));
+    if (form.password !== form.confirm) return setError(new Error(t("auth.passwordsDoNotMatch")));
     setBusy(true);
     setError(null);
     try {
@@ -167,24 +168,24 @@ export function RegisterPage() {
   if (cfg.data && !cfg.data.registrationEnabled)
     return (
       <AuthCard
-        title="Registration disabled"
+        title={t("auth.registrationDisabled")}
         footer={
           <Link to="/login" search={{}} className="text-accent-500 hover:underline">
-            Back to sign in
+            {t("auth.backToSignIn")}{" "}
           </Link>
         }
       >
-        <p className="text-sm">Accounts on this server are created by an administrator.</p>
+        <p className="text-sm">{t("auth.accountsOnThisServerAreCreatedByAnAdministrator")}</p>
       </AuthCard>
     );
   return (
     <AuthCard
-      title="Create account"
+      title={t("route.createAccount")}
       footer={
         <>
-          Already have an account?{" "}
+          {t("auth.alreadyHaveAnAccount")}{" "}
           <Link to="/login" search={{}} className="text-accent-500 hover:underline">
-            Sign in
+            {t("route.signIn")}{" "}
           </Link>
         </>
       }
@@ -192,7 +193,7 @@ export function RegisterPage() {
       <form onSubmit={submit} className="space-y-3">
         <div>
           <label htmlFor="username" className="label">
-            Username
+            {t("auth.username")}{" "}
           </label>
           <input
             id="username"
@@ -204,12 +205,12 @@ export function RegisterPage() {
             minLength={3}
             maxLength={32}
             pattern="[A-Za-z0-9_][A-Za-z0-9_.\-]{2,31}"
-            title="3-32 letters, digits, _ . -"
+            title={t("auth.x332LettersDigits")}
           />
         </div>
         <div>
           <label htmlFor="email" className="label">
-            Email
+            {t("auth.email")}{" "}
           </label>
           <input
             id="email"
@@ -223,7 +224,7 @@ export function RegisterPage() {
         </div>
         <div>
           <label htmlFor="pw" className="label">
-            Password (min 10 characters)
+            {t("auth.passwordMin10Characters")}{" "}
           </label>
           <input
             id="pw"
@@ -238,7 +239,7 @@ export function RegisterPage() {
         </div>
         <div>
           <label htmlFor="pw2" className="label">
-            Confirm password
+            {t("auth.confirmPassword")}{" "}
           </label>
           <input
             id="pw2"
@@ -251,9 +252,9 @@ export function RegisterPage() {
             minLength={10}
           />
         </div>
-        <ErrorBox error={error} title="Could not create account" />
+        <ErrorBox error={error} title={t("auth.couldNotCreateAccount")} />
         <button type="submit" className="btn-primary w-full" disabled={busy}>
-          {busy && <Spinner />} Create account
+          {busy && <Spinner />} {t("route.createAccount")}{" "}
         </button>
       </form>
     </AuthCard>
@@ -281,24 +282,24 @@ export function ForgotPasswordPage() {
   };
   return (
     <AuthCard
-      title="Reset password"
-      subtitle="We'll send a one-time reset link."
+      title={t("route.resetPassword")}
+      subtitle={t("auth.resetLinkSubtitle")}
       footer={
         <Link to="/login" search={{}} className="text-accent-500 hover:underline">
-          Back to sign in
+          {t("auth.backToSignIn")}{" "}
         </Link>
       }
     >
       {sent ? (
         <div className="space-y-2 text-sm">
-          <p>If an account exists for that username or email, a reset link has been sent. It expires in one hour.</p>
+          <p>{t("auth.ifAnAccountExistsForThatUsernameOrEmailAResetLin")}</p>
           {cfg.data?.devMailboxEnabled && (
             <p className="muted">
-              Email delivery is mocked on this server. The message is stored in the{" "}
+              {t("auth.emailDeliveryIsMockedOnThisServerTheMessageIsSto")}{" "}
               <Link to="/dev/mailbox" className="text-accent-500 hover:underline">
                 dev mailbox
               </Link>{" "}
-              (administrators only in production).
+              {t("auth.administratorsOnlyInProduction")}{" "}
             </p>
           )}
         </div>
@@ -306,7 +307,7 @@ export function ForgotPasswordPage() {
         <form onSubmit={submit} className="space-y-3">
           <div>
             <label htmlFor="rid" className="label">
-              Username or email
+              {t("auth.usernameOrEmail")}{" "}
             </label>
             <input
               id="rid"
@@ -319,7 +320,7 @@ export function ForgotPasswordPage() {
           </div>
           <ErrorBox error={error} />
           <button type="submit" className="btn-primary w-full" disabled={busy}>
-            {busy && <Spinner />} Send reset link
+            {busy && <Spinner />} {t("auth.sendResetLink")}{" "}
           </button>
         </form>
       )}
@@ -337,7 +338,7 @@ export function ResetPasswordPage() {
   const [error, setError] = useState<unknown>(null);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (password !== confirm) return setError(new Error("Passwords do not match"));
+    if (password !== confirm) return setError(new Error(t("auth.passwordsDoNotMatch")));
     setBusy(true);
     setError(null);
     try {
@@ -353,25 +354,25 @@ export function ResetPasswordPage() {
   if (!token)
     return (
       <AuthCard
-        title="Invalid link"
+        title={t("auth.invalidLink")}
         footer={
           <Link to="/forgot-password" className="text-accent-500 hover:underline">
-            Request a new link
+            {t("auth.requestANewLink")}{" "}
           </Link>
         }
       >
-        <p className="text-sm">This reset link is missing its token.</p>
+        <p className="text-sm">{t("auth.thisResetLinkIsMissingItsToken")}</p>
       </AuthCard>
     );
   return (
-    <AuthCard title="Choose a new password" subtitle="All existing sessions will be signed out.">
+    <AuthCard title={t("auth.chooseANewPassword")} subtitle="All existing sessions will be signed out.">
       {done ? (
-        <p className="text-sm">Password updated. Redirecting to sign in…</p>
+        <p className="text-sm">{t("auth.passwordUpdatedRedirectingToSignIn")}</p>
       ) : (
         <form onSubmit={submit} className="space-y-3">
           <div>
             <label htmlFor="np" className="label">
-              New password (min 10 characters)
+              {t("auth.newPasswordMin10Characters")}{" "}
             </label>
             <input
               id="np"
@@ -387,7 +388,7 @@ export function ResetPasswordPage() {
           </div>
           <div>
             <label htmlFor="np2" className="label">
-              Confirm password
+              {t("auth.confirmPassword")}{" "}
             </label>
             <input
               id="np2"
@@ -402,7 +403,7 @@ export function ResetPasswordPage() {
           </div>
           <ErrorBox error={error} />
           <button type="submit" className="btn-primary w-full" disabled={busy}>
-            {busy && <Spinner />} Update password
+            {busy && <Spinner />} {t("auth.updatePassword")}{" "}
           </button>
         </form>
       )}

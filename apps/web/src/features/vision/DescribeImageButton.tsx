@@ -2,6 +2,7 @@ import type { ImageAspectKey, ImageDescription } from "@openmanga/schemas";
 import { ScanEye } from "lucide-react";
 import { useState } from "react";
 import { Modal } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 import { DescribeImage } from "./DescribeImage.tsx";
 
 /**
@@ -11,7 +12,7 @@ import { DescribeImage } from "./DescribeImage.tsx";
 export function DescribeImageButton({
   projectId,
   aspect,
-  label = "From image",
+  label = t("vision.fromImage"),
   title,
   onUse,
   className,

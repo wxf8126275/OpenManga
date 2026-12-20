@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, assetUrl, post } from "../../../api/client.ts";
 import { qk } from "../../../api/hooks.ts";
 import { Modal, Spinner, toast } from "../../../components/ui.tsx";
+import { t as tr } from "../../../i18n/index.tsx";
 import { AiChip, useAiBody } from "../../ai/AiPicker.tsx";
 
 type Stroke = { size: number; erase: boolean; points: [number, number][] };
@@ -49,7 +50,7 @@ export function MaskEditor({
       }
       setReady(true);
     };
-    img.onerror = () => toast.error("Could not load artwork");
+    img.onerror = () => toast.error(tr("pages.couldNotLoadArtwork"));
     img.src = assetUrl(artworkId);
   }, [artworkId]);
 
@@ -109,7 +110,7 @@ export function MaskEditor({
     setBusy(true);
     try {
       const blob = await new Promise<Blob | null>((res) => mask.toBlob(res, "image/png"));
-      if (!blob) throw new Error("Could not encode mask");
+      if (!blob) throw new Error(tr("pages.maskEncodeFailed"));
       const form = new FormData();
       form.set("file", new File([blob], "mask.png", { type: "image/png" }));
       const m = await api<{ asset: { id: string } }>(`/panels/${panelId}/mask`, { method: "POST", body: form });
@@ -119,7 +120,7 @@ export function MaskEditor({
         instruction,
         sourceAssetId: artworkId,
       });
-      toast.success("Masked edit queued");
+      toast.success(tr("pages.maskedEditQueued"));
       await qc.invalidateQueries({ queryKey: qk.page(pageId) });
       onClose();
     } catch (e) {
@@ -133,13 +134,13 @@ export function MaskEditor({
     <Modal
       open
       onClose={onClose}
-      title="Masked edit"
+      title={tr("pages.maskedEdit")}
       wide="xl"
       footer={
         <>
           <AiChip cap="image" className="mr-auto" />
           <button type="button" className="btn-secondary" onClick={onClose}>
-            Cancel
+            {tr("common.cancel")}{" "}
           </button>
           <button
             type="button"
@@ -147,7 +148,7 @@ export function MaskEditor({
             disabled={busy || !strokes.some((s) => !s.erase) || instruction.trim().length < 3}
             onClick={() => void submit()}
           >
-            {busy && <Spinner />} Submit edit
+            {busy && <Spinner />} {tr("pages.submitEdit")}{" "}
           </button>
         </>
       }
@@ -159,7 +160,7 @@ export function MaskEditor({
           aria-pressed={!erase}
           onClick={() => setErase(false)}
         >
-          <Paintbrush className="size-4" /> Brush
+          <Paintbrush className="size-4" /> {tr("pages.brush")}{" "}
         </button>
         <button
           type="button"
@@ -167,17 +168,17 @@ export function MaskEditor({
           aria-pressed={erase}
           onClick={() => setErase(true)}
         >
-          <Eraser className="size-4" /> Eraser
+          <Eraser className="size-4" /> {tr("pages.eraser")}{" "}
         </button>
         <label className="flex items-center gap-2">
-          Size{" "}
+          {tr("project.size")}{" "}
           <input
             type="range"
             min={5}
             max={300}
             value={size}
             onChange={(e) => setSize(Number(e.target.value))}
-            aria-label="Brush size"
+            aria-label={tr("pages.brushSize")}
           />{" "}
           <span className="w-8 tabular-nums">{size}</span>
         </label>
@@ -187,10 +188,10 @@ export function MaskEditor({
           disabled={!strokes.length}
           onClick={() => setStrokes((s) => s.slice(0, -1))}
         >
-          <Undo2 className="size-4" /> Undo stroke
+          <Undo2 className="size-4" /> {tr("pages.undoStroke")}{" "}
         </button>
         <button type="button" className="btn-ghost" disabled={!strokes.length} onClick={() => setStrokes([])}>
-          <Trash2 className="size-4" /> Clear
+          <Trash2 className="size-4" /> {tr("auth.clear")}{" "}
         </button>
       </div>
       {!ready && <Spinner />}
@@ -198,7 +199,7 @@ export function MaskEditor({
         ref={view}
         className="mx-auto block max-h-[55vh] max-w-full cursor-crosshair touch-none rounded-lg bg-[var(--panel-2)]"
         style={{ display: ready ? "block" : "none" }}
-        aria-label="Paint the region to edit"
+        aria-label={tr("pages.paintTheRegionToEdit")}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
           drawing.current = { size, erase, points: [point(e)] };
@@ -215,19 +216,16 @@ export function MaskEditor({
         }}
       />
       <label className="label mt-3" htmlFor="edit-instruction">
-        Edit instruction
+        {tr("pages.editInstruction")}{" "}
       </label>
       <input
         id="edit-instruction"
         className="input"
-        placeholder="e.g. remove the umbrella and show rain instead"
+        placeholder={tr("pages.maskPromptPlaceholder")}
         value={instruction}
         onChange={(e) => setInstruction(e.target.value)}
       />
-      <p className="muted mt-2 text-xs">
-        The full-resolution panel and mask are sent; character references are sent as small derivatives. A new artwork
-        version is created — the current one is kept.
-      </p>
+      <p className="muted mt-2 text-xs">{tr("pages.theFullResolutionPanelAndMaskAreSentCharacterRef")} </p>
     </Modal>
   );
 }

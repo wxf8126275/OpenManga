@@ -5,6 +5,7 @@ import { get, post } from "../../api/client.ts";
 import { qk, useMe } from "../../api/hooks.ts";
 import type { SessionUser } from "../../api/types.ts";
 import { ErrorBox, Spinner } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 import { AuthCard } from "./AuthPages.tsx";
 
 type InvitePreview = {
@@ -55,7 +56,7 @@ export function InvitePage() {
     });
   const signup = (e: FormEvent) => {
     e.preventDefault();
-    if (form.password !== form.confirm) return setError(new Error("Passwords do not match"));
+    if (form.password !== form.confirm) return setError(new Error(t("auth.passwordsDoNotMatch")));
     void run(async () => {
       const r = await post<{ user: SessionUser; projectId: string }>("/auth/invite-signup", {
         token,
@@ -69,16 +70,13 @@ export function InvitePage() {
   };
   const home = (
     <Link to="/" className="text-accent-500 hover:underline">
-      Go to OpenManga
+      {t("auth.goToOpenManga")}{" "}
     </Link>
   );
   if (!token || preview.error)
     return (
-      <AuthCard title="Invitation not available" footer={home}>
-        <p className="text-sm">
-          This invitation link is invalid, already used, revoked or expired. Ask the project's owner to invite you
-          again.
-        </p>
+      <AuthCard title={t("auth.invitationNotAvailable")} footer={home}>
+        <p className="text-sm">{t("auth.thisInvitationLinkIsInvalidAlreadyUsedRevokedOrE")} </p>
       </AuthCard>
     );
   if (!preview.data || me.isLoading)
@@ -88,48 +86,53 @@ export function InvitePage() {
       </div>
     );
   const inv = preview.data.invite;
-  const subtitle = `${inv.invitedBy ? `@${inv.invitedBy}` : "Someone"} invited ${inv.email} to “${inv.projectTitle}” as ${inv.role === "editor" ? "an editor" : "a viewer"}.`;
+  const subtitle = t("auth.inviteSubtitle", {
+    inviter: inv.invitedBy ? `@${inv.invitedBy}` : t("auth.someone"),
+    email: inv.email,
+    project: inv.projectTitle,
+    role: t(inv.role === "editor" ? "auth.roleEditor" : "auth.roleViewer"),
+  });
   const signedIn = me.data;
   if (signedIn) {
     const other = signedIn.email !== inv.email;
     return (
-      <AuthCard title="Join project" subtitle={subtitle} footer={home}>
+      <AuthCard title={t("auth.joinProject")} subtitle={subtitle} footer={home}>
         {other && (
           <p className="mb-3 text-sm">
-            You are signed in as {signedIn.username} ({signedIn.email}). This invitation is for {inv.email}: sign in
-            with that account to accept it.
+            {t("auth.youAreSignedInAs")} {signedIn.username} ({signedIn.email}).{" "}
+            {t("auth.invitationForOther", { email: inv.email })}
           </p>
         )}
-        <ErrorBox error={error} title="Could not accept" />
+        <ErrorBox error={error} title={t("auth.couldNotAccept")} />
         <button type="button" className="btn-primary w-full" disabled={busy || other} onClick={accept}>
-          {busy && <Spinner />} Accept invitation
+          {busy && <Spinner />} {t("auth.acceptInvitation")}{" "}
         </button>
       </AuthCard>
     );
   }
   if (inv.accountExists)
     return (
-      <AuthCard title="Join project" subtitle={subtitle}>
-        <p className="mb-3 text-sm">An account for {inv.email} already exists. Sign in to accept the invitation.</p>
+      <AuthCard title={t("auth.joinProject")} subtitle={subtitle}>
+        <p className="mb-3 text-sm">{t("auth.accountExistsSignIn", { email: inv.email })}</p>
         <Link
           to="/login"
           search={{ next: `${window.location.pathname}${window.location.search}` }}
           className="btn-primary w-full justify-center"
         >
-          Sign in
+          {t("route.signIn")}{" "}
         </Link>
       </AuthCard>
     );
   return (
-    <AuthCard title="Create your account" subtitle={subtitle}>
+    <AuthCard title={t("auth.createYourAccount")} subtitle={subtitle}>
       <form onSubmit={signup} className="space-y-3">
         <div>
-          <span className="label">Email</span>
+          <span className="label">{t("auth.email")}</span>
           <div className="input muted truncate">{inv.email}</div>
         </div>
         <div>
           <label htmlFor="inv-username" className="label">
-            Username
+            {t("auth.username")}{" "}
           </label>
           <input
             id="inv-username"
@@ -141,12 +144,12 @@ export function InvitePage() {
             minLength={3}
             maxLength={32}
             pattern="[A-Za-z0-9_][A-Za-z0-9_.\-]{2,31}"
-            title="3-32 letters, digits, _ . -"
+            title={t("auth.x332LettersDigits")}
           />
         </div>
         <div>
           <label htmlFor="inv-name" className="label">
-            Display name (optional)
+            {t("auth.displayNameOptional")}{" "}
           </label>
           <input
             id="inv-name"
@@ -158,7 +161,7 @@ export function InvitePage() {
         </div>
         <div>
           <label htmlFor="inv-pw" className="label">
-            Password (min 10 characters)
+            {t("auth.passwordMin10Characters")}{" "}
           </label>
           <input
             id="inv-pw"
@@ -173,7 +176,7 @@ export function InvitePage() {
         </div>
         <div>
           <label htmlFor="inv-pw2" className="label">
-            Confirm password
+            {t("auth.confirmPassword")}{" "}
           </label>
           <input
             id="inv-pw2"
@@ -186,9 +189,9 @@ export function InvitePage() {
             minLength={10}
           />
         </div>
-        <ErrorBox error={error} title="Could not create account" />
+        <ErrorBox error={error} title={t("auth.couldNotCreateAccount")} />
         <button type="submit" className="btn-primary w-full" disabled={busy}>
-          {busy && <Spinner />} Create account and join
+          {busy && <Spinner />} {t("auth.createAccountAndJoin")}{" "}
         </button>
       </form>
     </AuthCard>

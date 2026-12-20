@@ -17,6 +17,7 @@ import { get, patch, post, put } from "../../../api/client.ts";
 import { qk, useAction } from "../../../api/hooks.ts";
 import type { EditorPanel, LocationCard, PageDocument, PropCard } from "../../../api/types.ts";
 import { clsx, Field, StatusChip, TagInput } from "../../../components/ui.tsx";
+import { t } from "../../../i18n/index.tsx";
 import { CommentBadge, useCommentCounts } from "../../comments/comments.tsx";
 import { useProject, useProjectId } from "../../project/ProjectLayout.tsx";
 import { EdgePicker } from "../EdgePicker.tsx";
@@ -59,7 +60,7 @@ export function PanelList({ data, onDelete }: { data: PageDocument; onDelete?: (
     reorder.mutate(ids);
   };
   return (
-    <ul className="space-y-1" aria-label="Panels in reading order">
+    <ul className="space-y-1" aria-label={t("pages.panelsInReadingOrder")}>
       {ordered.map((p, i) => {
         const server = data.panels.find((s) => s.id === p.id);
         const active = selection?.type === "panel" && selection.ids.includes(p.id);
@@ -84,7 +85,7 @@ export function PanelList({ data, onDelete }: { data: PageDocument; onDelete?: (
             <button
               type="button"
               className="btn-ghost p-0.5"
-              aria-label="Move panel earlier"
+              aria-label={t("pages.movePanelEarlier")}
               disabled={i === 0}
               onClick={() => move(i, -1)}
             >
@@ -93,7 +94,7 @@ export function PanelList({ data, onDelete }: { data: PageDocument; onDelete?: (
             <button
               type="button"
               className="btn-ghost p-0.5"
-              aria-label="Move panel later"
+              aria-label={t("pages.movePanelLater")}
               disabled={i === ordered.length - 1}
               onClick={() => move(i, 1)}
             >
@@ -103,7 +104,7 @@ export function PanelList({ data, onDelete }: { data: PageDocument; onDelete?: (
               <button
                 type="button"
                 className="btn-ghost p-0.5 text-red-500"
-                aria-label="Delete panel"
+                aria-label={t("pages.deletePanel2")}
                 onClick={() => onDelete(p.id)}
               >
                 <Trash2 className="size-3.5" />
@@ -128,7 +129,7 @@ function AdjustImageButton({ panelId, disabled }: { panelId: string; disabled: b
       aria-pressed={active}
       onClick={() => useEditor.getState().setAdjustImage(active ? null : panelId)}
     >
-      <Move className="size-3.5" /> {active ? "Done moving image" : "Move / zoom image on page"}
+      <Move className="size-3.5" /> {active ? t("pages.doneMovingImage") : t("pages.moveZoomImageOnPage")}
     </button>
   );
 }
@@ -149,11 +150,11 @@ function ImageZoom({ panelId }: { panelId: string }) {
   return (
     <div className="w-full space-y-1">
       <label className="flex items-center gap-2 text-xs">
-        <span className="label w-10">Zoom</span>
+        <span className="label w-10">{t("pages.zoom")}</span>
         <input
           type="range"
           className="flex-1"
-          aria-label="Image zoom"
+          aria-label={t("pages.imageZoom")}
           min={1}
           max={4}
           step={0.05}
@@ -162,10 +163,7 @@ function ImageZoom({ panelId }: { panelId: string }) {
         />
         <span className="w-10 text-right tabular-nums">{Math.round(scale * 100)}%</span>
       </label>
-      <p className="muted text-xs">
-        Drag the image on the page to move it. At 100% it just covers the panel and moves only along the side that
-        overflows; zoom in (here or with the mouse wheel over it) to move it freely. Enter or Esc when done.
-      </p>
+      <p className="muted text-xs">{t("pages.dragTheImageOnThePageToMoveItAt100ItJustCoversTh")} </p>
     </div>
   );
 }
@@ -190,7 +188,7 @@ function PanelShape({ panelId, disabled }: { panelId: string; disabled: boolean 
     }));
   return (
     <div className="space-y-2 rounded-lg border border-[var(--border)] p-2">
-      <div className="label">Panel shape and border</div>
+      <div className="label">{t("pages.panelShapeAndBorder")}</div>
       <div className="flex flex-wrap gap-1">
         <button
           type="button"
@@ -199,7 +197,7 @@ function PanelShape({ panelId, disabled }: { panelId: string; disabled: boolean 
           aria-pressed={active}
           onClick={() => useEditor.getState().setShapeEdit(active ? null : panelId)}
         >
-          <Spline className="size-3.5" /> {active ? "Done editing shape" : "Edit shape"}
+          <Spline className="size-3.5" /> {active ? t("pages.doneEditingShape") : t("pages.editShape")}
         </button>
         {shaped && (
           <button
@@ -217,23 +215,18 @@ function PanelShape({ panelId, disabled }: { panelId: string; disabled: boolean 
               }))
             }
           >
-            Reset to rectangle
+            {t("pages.resetToRectangle")}{" "}
           </button>
         )}
       </div>
       <EdgePicker
-        label="Panel border"
-        inheritLabel="Project default"
+        label={t("pages.panelBorder")}
+        inheritLabel={t("pages.projectDefault")}
         value={edge}
         disabled={disabled}
         onChange={setEdge}
       />
-      {active && (
-        <p className="muted text-xs">
-          Drag a point to move it. Click a dashed circle on an edge to add a point there; double-click a point to remove
-          it. Enter or Esc when done.
-        </p>
-      )}
+      {active && <p className="muted text-xs">{t("pages.dragAPointToMoveItClickADashedCircleOnAnEdgeToAd")} </p>}
     </div>
   );
 }
@@ -250,10 +243,10 @@ export function PanelTab({
   const projectId = useProjectId();
   const locked = panel.approvalStatus === "locked";
   const [spec, setSpec] = useState<StoredPanelSpec>(
-    () => panel.spec ?? PanelSpec.parse({ beat: panel.storyBeat || "New panel" }),
+    () => panel.spec ?? PanelSpec.parse({ beat: panel.storyBeat || t("pages.newPanel") }),
   );
   useEffect(
-    () => setSpec(panel.spec ?? PanelSpec.parse({ beat: panel.storyBeat || "New panel" })),
+    () => setSpec(panel.spec ?? PanelSpec.parse({ beat: panel.storyBeat || t("pages.newPanel") })),
     [panel.id, panel.specVersion],
   );
   const detail = useQuery({ queryKey: qk.panel(panel.id), queryFn: () => get<PanelDetail>(`/panels/${panel.id}`) });
@@ -275,18 +268,18 @@ export function PanelTab({
 
   const saveSpec = useAction(() => put(`/panels/${panel.id}/spec`, { spec }), {
     invalidate: inv,
-    success: "Panel spec saved",
+    success: t("pages.panelSpecSaved"),
   });
   const patchPanel = useAction((body: Record<string, unknown>) => patch(`/panels/${panel.id}`, body), {
     invalidate: inv,
   });
   const duplicate = useAction(() => post(`/pages/${data.page.id}/panels`, { duplicateOf: panel.id }), {
     invalidate: [qk.page(data.page.id)],
-    success: "Panel duplicated",
+    success: t("pages.panelDuplicated"),
   });
   const split = useAction((direction: "horizontal" | "vertical") => post(`/panels/${panel.id}/split`, { direction }), {
     invalidate: [qk.page(data.page.id)],
-    success: "Panel split",
+    success: t("pages.panelSplit"),
   });
 
   const attached = detail.data?.characters ?? [];
@@ -335,8 +328,8 @@ export function PanelTab({
           <button
             type="button"
             className="btn-ghost p-1.5"
-            title="Duplicate (Ctrl+D)"
-            aria-label="Duplicate panel"
+            title={t("pages.duplicateCtrlD")}
+            aria-label={t("pages.duplicatePanel")}
             disabled={locked}
             onClick={() => duplicate.mutate()}
           >
@@ -345,8 +338,8 @@ export function PanelTab({
           <button
             type="button"
             className="btn-ghost p-1.5"
-            title="Split horizontally"
-            aria-label="Split horizontally"
+            title={t("pages.splitHorizontally")}
+            aria-label={t("pages.splitHorizontally")}
             disabled={locked}
             onClick={() => split.mutate("horizontal")}
           >
@@ -355,8 +348,8 @@ export function PanelTab({
           <button
             type="button"
             className="btn-ghost p-1.5"
-            title="Split vertically"
-            aria-label="Split vertically"
+            title={t("pages.splitVertically")}
+            aria-label={t("pages.splitVertically")}
             disabled={locked}
             onClick={() => split.mutate("vertical")}
           >
@@ -366,7 +359,7 @@ export function PanelTab({
             <button
               type="button"
               className="btn-ghost p-1.5 text-red-500"
-              aria-label="Delete panel"
+              aria-label={t("pages.deletePanel2")}
               disabled={locked}
               onClick={() => onDelete(panel.id)}
             >
@@ -378,7 +371,7 @@ export function PanelTab({
 
       {panel.sourceSpan && (
         <details className="rounded-lg border border-[var(--border)] p-2">
-          <summary className="cursor-pointer text-xs font-medium">From the story</summary>
+          <summary className="cursor-pointer text-xs font-medium">{t("pages.fromTheStory")}</summary>
           <p className="muted mt-1 max-h-40 overflow-auto whitespace-pre-wrap text-xs">{panel.sourceSpan.text}</p>
           <Link
             to="/projects/$projectId/chapters/$chapterId"
@@ -386,7 +379,7 @@ export function PanelTab({
             hash="source"
             className="text-xs underline"
           >
-            See it in the chapter
+            {t("pages.seeItInTheChapter")}{" "}
           </Link>
         </details>
       )}
@@ -398,7 +391,7 @@ export function PanelTab({
             className="btn-secondary flex-1"
             onClick={() => patchPanel.mutate({ approvalStatus: "approved" })}
           >
-            Approve
+            {t("cast.approve")}{" "}
           </button>
         )}
         {panel.approvalStatus === "approved" && (
@@ -407,7 +400,7 @@ export function PanelTab({
             className="btn-secondary flex-1"
             onClick={() => patchPanel.mutate({ approvalStatus: "draft" })}
           >
-            Unapprove
+            {t("cast.unapprove")}{" "}
           </button>
         )}
         {panel.approvalStatus === "approved" && (
@@ -416,19 +409,20 @@ export function PanelTab({
             className="btn-secondary flex-1"
             onClick={() => patchPanel.mutate({ approvalStatus: "locked" })}
           >
-            <Lock className="size-3.5" /> Lock
+            <Lock className="size-3.5" /> {t("cast.lock")}{" "}
           </button>
         )}
-        {locked && <p className="muted text-xs">Locked panels are read-only.</p>}
+        {locked && <p className="muted text-xs">{t("pages.lockedPanelsAreReadOnly")}</p>}
       </div>
 
       {draftFields.length > 0 && (
         <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2 text-xs">
-          <div className="font-medium">Prepared prompt text is in use</div>
+          <div className="font-medium">{t("pages.preparedPromptTextIsInUse")}</div>
           <p className="mt-1">
-            "Prepare page prompts" wrote {draftFields.join(", ")} for this panel, and the compiled prompt uses that text
-            instead of the matching fields below{draftHasContinuity ? " (continuity is added to yours)" : ""}. Discard
-            it to go back to what you type here.
+            {t("pages.preparePagePromptsWrote")} {draftFields.join(", ")} for this panel, and the compiled prompt uses
+            that text instead of the matching fields below
+            {draftHasContinuity ? t("pages.continuityIsAddedToYours") : ""}. Discard it to go back to what you type
+            here.
           </p>
           <button
             type="button"
@@ -436,7 +430,7 @@ export function PanelTab({
             disabled={locked || patchPanel.isPending}
             onClick={() => patchPanel.mutate({ promptDraft: null })}
           >
-            Discard prepared text
+            {t("pages.discardPreparedText")}{" "}
           </button>
         </div>
       )}
@@ -444,11 +438,11 @@ export function PanelTab({
       <AltText panelId={panel.id} pageId={data.page.id} value={panel.altText ?? null} />
 
       <fieldset disabled={locked} className="space-y-3">
-        <Field label="Story beat">
+        <Field label={t("pages.storyBeat")}>
           <textarea className="input" rows={2} value={spec.beat} onChange={(e) => setField("beat", e.target.value)} />
         </Field>
         <div className="grid grid-cols-2 gap-2">
-          <Field label="Shot type">
+          <Field label={t("pages.shotType")}>
             <select
               className="input"
               value={spec.shotType}
@@ -461,7 +455,7 @@ export function PanelTab({
               ))}
             </select>
           </Field>
-          <Field label="Camera angle">
+          <Field label={t("pages.cameraAngle")}>
             <select
               className="input"
               value={spec.cameraAngle}
@@ -477,7 +471,7 @@ export function PanelTab({
         </div>
 
         <div>
-          <div className="label">Characters in panel</div>
+          <div className="label">{t("pages.charactersInPanel")}</div>
           <div className="flex flex-wrap gap-1">
             {data.cast.map((c) => {
               const a = attached.find((x) => x.characterId === c.id);
@@ -489,23 +483,23 @@ export function PanelTab({
                   aria-pressed={Boolean(a)}
                   onClick={() => toggleCharacter(c)}
                   className={clsx("chip border", a ? "border-accent-500 bg-accent-600/15" : "border-[var(--border)]")}
-                  title={stale ? "An older appearance version is attached" : undefined}
+                  title={stale ? t("pages.anOlderAppearanceVersionIsAttached") : undefined}
                 >
                   {c.name}
                   {a && (
                     <span className="muted">
                       v{a.versionNumber}
-                      {stale ? " (old)" : ""}
+                      {stale ? t("pages.old") : ""}
                     </span>
                   )}
                 </button>
               );
             })}
-            {!data.cast.length && <span className="muted text-xs">No characters in this project yet.</span>}
+            {!data.cast.length && <span className="muted text-xs">{t("pages.noCharactersInThisProjectYet")}</span>}
           </div>
         </div>
         {spec.characters.map((pc, i) => {
-          const name = data.cast.find((c) => c.id === pc.characterId)?.name ?? "Character";
+          const name = data.cast.find((c) => c.id === pc.characterId)?.name ?? t("pages.characterFallback");
           // Planned specs name a character by its story key until it is edited here.
           const wearing = outfits.data?.characters.find(
             (c) => c.characterId === pc.characterId || c.analysisKey === pc.characterId,
@@ -543,7 +537,7 @@ export function PanelTab({
           );
         })}
 
-        <Field label="Location">
+        <Field label={t("project.checkLocation")}>
           <select
             className="input"
             value={
@@ -558,7 +552,7 @@ export function PanelTab({
               setField("locationId", loc?.id);
             }}
           >
-            <option value="">None</option>
+            <option value="">{t("series.none")}</option>
             {locations.data?.map((l) => (
               <option key={l.id} value={l.id}>
                 {l.name}
@@ -575,24 +569,24 @@ export function PanelTab({
           // Vertical strips only: the seam belongs to the panel that follows it, so a scene change is authored on
           // the panel that opens the new scene. The first panel of a strip ignores its own seam.
           <Field
-            label="Seam above this panel"
-            hint="How this panel meets the one before it in the scrolling strip. Size is in strip pixels; blank uses the project gap."
+            label={t("pages.seamAboveThisPanel")}
+            hint={t("pages.howThisPanelMeetsTheOneBeforeItInTheScrollingStr")}
           >
             <div className="grid grid-cols-2 gap-1.5">
               <select
                 className="input text-xs"
-                aria-label="Seam kind"
+                aria-label={t("pages.seamKind")}
                 value={seam?.kind ?? "gap"}
                 onChange={(e) => {
                   const kind = e.target.value as NonNullable<EditorPanel["seam"]>["kind"];
                   patchPanel.mutate({ seam: kind === "gap" && !seam?.size ? null : { ...seam, kind } });
                 }}
               >
-                <option value="gap">Gap — separate beats</option>
-                <option value="butt">No gap — continuous action</option>
-                <option value="bleed">Overlap — hard edge</option>
-                <option value="dissolve">Overlap — blended</option>
-                <option value="fade">Fade through a colour</option>
+                <option value="gap">{t("pages.gapSeparateBeats")}</option>
+                <option value="butt">{t("pages.noGapContinuousAction")}</option>
+                <option value="bleed">{t("pages.overlapHardEdge")}</option>
+                <option value="dissolve">{t("pages.overlapBlended")}</option>
+                <option value="fade">{t("pages.fadeThroughAColour")}</option>
               </select>
               <input
                 className="input text-xs"
@@ -600,8 +594,8 @@ export function PanelTab({
                 min={0}
                 max={2000}
                 step={10}
-                aria-label="Seam size in pixels"
-                placeholder="size (px)"
+                aria-label={t("pages.seamSizeInPixels")}
+                placeholder={t("pages.sizePxPlaceholder")}
                 value={seam?.size ?? ""}
                 onChange={(e) => {
                   const size = e.target.value === "" ? undefined : Math.max(0, Number(e.target.value));
@@ -612,7 +606,7 @@ export function PanelTab({
             {seam?.kind === "fade" && (
               <input
                 className="input mt-1.5 text-xs"
-                aria-label="Fade colour"
+                aria-label={t("pages.fadeColour")}
                 placeholder="#000000 (defaults to the strip background)"
                 value={seam.color ?? ""}
                 onChange={(e) => {
@@ -624,7 +618,7 @@ export function PanelTab({
           </Field>
         )}
 
-        <Field label="Props" hint="Attached props are described in the prompt and their references are sent.">
+        <Field label={t("project.checkProps")} hint={t("pages.attachedPropsAreDescribedInThePromptAndTheirRefe")}>
           <div className="flex flex-wrap gap-1">
             {props.data?.map((p) => {
               const attached = p.currentVersionId ? panel.propVersionIds.includes(p.currentVersionId) : false;
@@ -650,7 +644,7 @@ export function PanelTab({
                 </button>
               );
             })}
-            {!props.data?.length && <span className="muted text-xs">No props in this project yet.</span>}
+            {!props.data?.length && <span className="muted text-xs">{t("pages.noPropsInThisProjectYet")}</span>}
           </div>
         </Field>
 
@@ -661,15 +655,15 @@ export function PanelTab({
             </Field>
           ),
         )}
-        <Field label="Continuity requirements">
+        <Field label={t("pages.continuityRequirements")}>
           <TagInput
             value={spec.continuityRequirements}
             onChange={(v) => setField("continuityRequirements", v)}
-            placeholder="e.g. left sleeve torn"
+            placeholder={t("pages.continuityPlaceholderPanel")}
           />
         </Field>
         <div className="grid grid-cols-2 gap-2">
-          <Field label="Negative space">
+          <Field label={t("pages.negativeSpace")}>
             <select
               className="input"
               value={spec.negativeSpace?.area ?? ""}
@@ -682,7 +676,7 @@ export function PanelTab({
                 )
               }
             >
-              <option value="">None</option>
+              <option value="">{t("series.none")}</option>
               {areas.map((a) => (
                 <option key={a} value={a}>
                   {a}
@@ -690,7 +684,7 @@ export function PanelTab({
               ))}
             </select>
           </Field>
-          <Field label="For">
+          <Field label={t("pages.for")}>
             <select
               className="input"
               disabled={!spec.negativeSpace}
@@ -719,7 +713,7 @@ export function PanelTab({
           disabled={saveSpec.isPending}
           onClick={() => saveSpec.mutate()}
         >
-          Save panel spec
+          {t("pages.savePanelSpec")}{" "}
         </button>
       </fieldset>
 
@@ -752,7 +746,7 @@ export function PanelTab({
 
       {panel.artwork && (
         <div className="space-y-2 rounded-lg border border-[var(--border)] p-2">
-          <div className="label">Artwork crop (original is never modified)</div>
+          <div className="label">{t("pages.artworkCropOriginalIsNeverModified")}</div>
           <div className="flex flex-wrap gap-1">
             <AdjustImageButton panelId={panel.id} disabled={locked} />
             <button
@@ -768,19 +762,16 @@ export function PanelTab({
                 }))
               }
             >
-              Reset
+              {t("pages.reset")}{" "}
             </button>
           </div>
           <ImageZoom panelId={panel.id} />
-          <p className="muted text-xs">
-            Or double-click the panel on the page. Drag to move the image, scroll to zoom; the faded area shows what is
-            cropped out. Press Enter or Esc when done.
-          </p>
+          <p className="muted text-xs">{t("pages.orDoubleClickThePanelOnThePageDragToMoveTheImage")} </p>
           {(
             [
-              ["focalX", "Focal X", 0, 1, 0.01],
-              ["focalY", "Focal Y", 0, 1, 0.01],
-              ["scale", "Zoom", 1, 8, 0.05],
+              ["focalX", t("pages.focalX"), 0, 1, 0.01],
+              ["focalY", t("pages.focalY"), 0, 1, 0.01],
+              ["scale", t("pages.zoom"), 1, 8, 0.05],
             ] as const
           ).map(([k, label, min, max, step]) => (
             <label key={k} className="flex items-center gap-2 text-xs">

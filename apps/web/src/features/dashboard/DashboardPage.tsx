@@ -34,6 +34,7 @@ import {
   Tabs,
   toast,
 } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 
 type Filter = "active" | "archived" | "trash";
 
@@ -46,13 +47,13 @@ export function DashboardPage() {
   return (
     <div className="mx-auto max-w-7xl p-4 sm:p-6">
       <PageHeader
-        title="Projects"
-        subtitle="Structured story state, consistent characters, deterministic lettering."
+        title={t("route.projects")}
+        subtitle={t("dashboard.structuredStoryStateConsistentCharactersDetermin")}
         actions={
           <div className="flex gap-2">
             <ImportProjectButton />
             <Link to="/projects/new" className="btn-primary">
-              <Plus className="size-4" /> New project
+              <Plus className="size-4" /> {t("route.newProject")}{" "}
             </Link>
           </div>
         }
@@ -61,9 +62,9 @@ export function DashboardPage() {
         value={filter}
         onChange={setFilter}
         tabs={[
-          { value: "active", label: "Recent" },
-          { value: "archived", label: "Archived" },
-          { value: "trash", label: "Trash" },
+          { value: "active", label: t("dashboard.recent") },
+          { value: "archived", label: t("dashboard.archived") },
+          { value: "trash", label: t("dashboard.trash") },
         ]}
       />
       <PendingInvites />
@@ -71,11 +72,11 @@ export function DashboardPage() {
       <ErrorBox error={q.error} onRetry={() => q.refetch()} />
       {q.data && q.data.projects.length === 0 && (
         <EmptyState
-          title={filter === "active" ? "No projects yet" : `Nothing in ${filter}`}
+          title={filter === "active" ? t("dashboard.noProjectsYet") : `Nothing in ${filter}`}
           action={
             filter === "active" && (
               <Link to="/projects/new" className="btn-primary">
-                <Plus className="size-4" /> Create your first project
+                <Plus className="size-4" /> {t("dashboard.createYourFirstProject")}{" "}
               </Link>
             )
           }
@@ -118,9 +119,9 @@ function PendingInvites() {
   );
   if (!q.data?.invites.length) return null;
   return (
-    <section className="card mb-4 p-3" aria-label="Invitations">
+    <section className="card mb-4 p-3" aria-label={t("dashboard.invitations")}>
       <h2 className="mb-2 flex items-center gap-2 text-sm font-medium">
-        <MailOpen className="size-4" /> Invitations
+        <MailOpen className="size-4" /> {t("dashboard.invitations")}{" "}
       </h2>
       <ul className="divide-y divide-[var(--border)]">
         {q.data.invites.map((i) => (
@@ -128,8 +129,8 @@ function PendingInvites() {
             <div className="mr-auto min-w-0">
               <div className="truncate font-medium">{i.projectTitle}</div>
               <div className="muted text-xs">
-                {i.invitedBy ? `@${i.invitedBy}` : "Someone"} invited you as{" "}
-                {i.role === "editor" ? "an editor" : "a viewer"} · expires {fmt.date(i.expiresAt)}
+                {i.invitedBy ? `@${i.invitedBy}` : t("auth.someone")} invited you as{" "}
+                {i.role === "editor" ? t("auth.roleEditor") : t("auth.roleViewer")} · expires {fmt.date(i.expiresAt)}
               </div>
             </div>
             <button
@@ -138,7 +139,7 @@ function PendingInvites() {
               disabled={answer.isPending}
               onClick={() => answer.mutate({ id: i.id, accept: true })}
             >
-              <Check className="size-4" /> Accept
+              <Check className="size-4" /> {t("dashboard.accept")}{" "}
             </button>
             <button
               type="button"
@@ -146,7 +147,7 @@ function PendingInvites() {
               disabled={answer.isPending}
               onClick={() => answer.mutate({ id: i.id, accept: false })}
             >
-              <X className="size-4" /> Decline
+              <X className="size-4" /> {t("dashboard.decline")}{" "}
             </button>
           </li>
         ))}
@@ -164,7 +165,7 @@ function ImportProjectButton() {
     try {
       // Sent as a raw body: multipart would buffer the whole package, and a project export can be over a gigabyte.
       const r = await post<{ project: { id: string } }>(`/projects/import?name=${encodeURIComponent(file.name)}`, file);
-      toast.success("Import started");
+      toast.success(t("dashboard.importStarted"));
       await navigate({ to: "/projects/$projectId/exports", params: { projectId: r.project.id } });
     } catch (e) {
       toast.error(e);
@@ -186,7 +187,7 @@ function ImportProjectButton() {
         }}
       />
       <button type="button" className="btn-secondary" disabled={busy} onClick={() => input.current?.click()}>
-        {busy ? <Spinner /> : <Upload className="size-4" />} Import project
+        {busy ? <Spinner /> : <Upload className="size-4" />} {t("dashboard.importProject")}{" "}
       </button>
     </>
   );
@@ -244,7 +245,7 @@ function ProjectCard({ p, filter }: { p: ProjectListItem; filter: Filter }) {
                 title={`Shared with you by @${p.ownerUsername}`}
               >
                 <span className="chip bg-accent-600/15 text-[var(--text)]">
-                  <Users className="size-3" /> Shared
+                  <Users className="size-3" /> {t("dashboard.shared")}{" "}
                 </span>
                 <span className="truncate">
                   @{p.ownerUsername} · {p.role}
@@ -252,13 +253,16 @@ function ProjectCard({ p, filter }: { p: ProjectListItem; filter: Filter }) {
               </div>
             )}
           </div>
-          <StatusChip status={p.deletedAt ? "cancelled" : p.status} label={p.deletedAt ? "trash" : p.status} />
+          <StatusChip
+            status={p.deletedAt ? "cancelled" : p.status}
+            label={p.deletedAt ? t("dashboard.trash") : p.status}
+          />
           <div>
             <button
               ref={menuAnchor}
               type="button"
               className="btn-ghost p-1"
-              aria-label="Project actions"
+              aria-label={t("dashboard.projectActions")}
               onClick={() => setMenu((m) => !m)}
               disabled={busy}
             >
@@ -269,7 +273,7 @@ function ProjectCard({ p, filter }: { p: ProjectListItem; filter: Filter }) {
                 {filter !== "trash" && (
                   <>
                     <button type="button" className="btn-ghost w-full justify-start" onClick={open}>
-                      <FolderOpen className="size-4" /> Open
+                      <FolderOpen className="size-4" /> {t("common.open")}{" "}
                     </button>
                     {p.role !== "viewer" && (
                       <button
@@ -277,7 +281,7 @@ function ProjectCard({ p, filter }: { p: ProjectListItem; filter: Filter }) {
                         className="btn-ghost w-full justify-start"
                         onClick={() => run(() => post(`/projects/${p.id}/duplicate`), "Project duplicated")}
                       >
-                        <Copy className="size-4" /> Duplicate
+                        <Copy className="size-4" /> {t("dashboard.duplicate")}{" "}
                       </button>
                     )}
                     <button
@@ -285,7 +289,7 @@ function ProjectCard({ p, filter }: { p: ProjectListItem; filter: Filter }) {
                       className="btn-ghost w-full justify-start"
                       onClick={() => navigate({ to: "/projects/$projectId/exports", params: { projectId: p.id } })}
                     >
-                      <Download className="size-4" /> Export
+                      <Download className="size-4" /> {t("dashboard.export")}{" "}
                     </button>
                     {shared ? (
                       <button
@@ -294,7 +298,7 @@ function ProjectCard({ p, filter }: { p: ProjectListItem; filter: Filter }) {
                         disabled={!me}
                         onClick={() => run(() => del(`/projects/${p.id}/members/${me?.id}`), "You left the project")}
                       >
-                        <LogOut className="size-4" /> Leave project
+                        <LogOut className="size-4" /> {t("dashboard.leaveProject")}{" "}
                       </button>
                     ) : p.status === "active" ? (
                       <button
@@ -302,7 +306,7 @@ function ProjectCard({ p, filter }: { p: ProjectListItem; filter: Filter }) {
                         className="btn-ghost w-full justify-start"
                         onClick={() => run(() => post(`/projects/${p.id}/status`, { action: "archive" }), "Archived")}
                       >
-                        <Archive className="size-4" /> Archive
+                        <Archive className="size-4" /> {t("dashboard.archive")}{" "}
                       </button>
                     ) : (
                       <button
@@ -310,7 +314,7 @@ function ProjectCard({ p, filter }: { p: ProjectListItem; filter: Filter }) {
                         className="btn-ghost w-full justify-start"
                         onClick={() => run(() => post(`/projects/${p.id}/status`, { action: "unarchive" }), "Restored")}
                       >
-                        <ArchiveRestore className="size-4" /> Unarchive
+                        <ArchiveRestore className="size-4" /> {t("dashboard.unarchive")}{" "}
                       </button>
                     )}
                     {!shared && (
@@ -319,7 +323,7 @@ function ProjectCard({ p, filter }: { p: ProjectListItem; filter: Filter }) {
                         className="btn-ghost w-full justify-start text-red-500"
                         onClick={() => setConfirm("trash")}
                       >
-                        <Trash2 className="size-4" /> Move to trash
+                        <Trash2 className="size-4" /> {t("dashboard.moveToTrash")}{" "}
                       </button>
                     )}
                   </>
@@ -333,14 +337,14 @@ function ProjectCard({ p, filter }: { p: ProjectListItem; filter: Filter }) {
                         run(() => post(`/projects/${p.id}/status`, { action: "restore" }), "Restored from trash")
                       }
                     >
-                      <RotateCcw className="size-4" /> Restore
+                      <RotateCcw className="size-4" /> {t("dashboard.restore")}{" "}
                     </button>
                     <button
                       type="button"
                       className="btn-ghost w-full justify-start text-red-500"
                       onClick={() => setConfirm("delete")}
                     >
-                      <Trash2 className="size-4" /> Delete forever
+                      <Trash2 className="size-4" /> {t("dashboard.deleteForever")}{" "}
                     </button>
                   </>
                 )}
@@ -350,28 +354,28 @@ function ProjectCard({ p, filter }: { p: ProjectListItem; filter: Filter }) {
         </div>
         <dl className="muted mt-2 grid grid-cols-4 gap-1 text-center text-[11px]">
           <div>
-            <dt>Chapters</dt>
+            <dt>{t("route.chapters")}</dt>
             <dd className="text-sm text-[var(--text)]">{p.stats.chapters}</dd>
           </div>
           <div>
-            <dt>Panels</dt>
+            <dt>{t("dashboard.panels")}</dt>
             <dd className="text-sm text-[var(--text)]">{p.stats.panels}</dd>
           </div>
           <div>
-            <dt>Gens</dt>
+            <dt>{t("dashboard.gens")}</dt>
             <dd className="text-sm text-[var(--text)]">{p.stats.generations}</dd>
           </div>
           <div>
-            <dt>Spend</dt>
+            <dt>{t("dashboard.spend")}</dt>
             <dd className="text-sm text-[var(--text)]">{fmt.usd(p.stats.estimatedSpendUsd)}</dd>
           </div>
         </dl>
       </div>
       <ConfirmDialog
         open={confirm === "trash"}
-        title="Move to trash?"
+        title={t("dashboard.moveToTrash2")}
         danger
-        confirmLabel="Move to trash"
+        confirmLabel={t("dashboard.moveToTrash")}
         busy={busy}
         onClose={() => setConfirm(null)}
         onConfirm={() => run(() => post(`/projects/${p.id}/status`, { action: "trash" }), "Moved to trash")}
@@ -380,14 +384,14 @@ function ProjectCard({ p, filter }: { p: ProjectListItem; filter: Filter }) {
       </ConfirmDialog>
       <ConfirmDialog
         open={confirm === "delete"}
-        title="Delete permanently?"
+        title={t("dashboard.deletePermanently")}
         danger
-        confirmLabel="Delete forever"
+        confirmLabel={t("dashboard.deleteForever")}
         busy={busy}
         onClose={() => setConfirm(null)}
         onConfirm={() => run(() => del(`/projects/${p.id}`), "Project deleted")}
       >
-        This permanently deletes “{p.title}”, all structured data and every generated file. This cannot be undone.
+        {t("dashboard.deleteProjectConfirm", { title: p.title })}
       </ConfirmDialog>
     </div>
   );

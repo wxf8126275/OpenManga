@@ -5,6 +5,7 @@ import { del, get, patch, post } from "../../api/client.ts";
 import { qk, useAction, useMe } from "../../api/hooks.ts";
 import type { TtsStatus } from "../../api/types.ts";
 import { ErrorBox, Field, fmt, PageHeader, Spinner, toast } from "../../components/ui.tsx";
+import { t as tr } from "../../i18n/index.tsx";
 import { ProviderKeys } from "../ai/AiPicker.tsx";
 import { YoutubeChannels } from "../youtube/YoutubePage.tsx";
 import { MyActivity } from "./ActivityStats.tsx";
@@ -31,16 +32,16 @@ function NarrationDefaults() {
   const value = voice ?? saved;
   const save = useAction((narrationVoice: string) => patch("/auth/settings", { narrationVoice }), {
     invalidate: [qk.me],
-    success: "Default narration voice saved",
+    success: tr("account.defaultVoiceSaved"),
     onSuccess: () => setVoice(undefined),
   });
   const voices = tts.data?.voices ?? [];
   return (
     <section className="card space-y-3 p-4">
-      <h2 className="font-medium">Narration</h2>
+      <h2 className="font-medium">{tr("project.stageNarration")}</h2>
       <Field
-        label="Default voice for new projects"
-        hint="Projects created from now on start with this voice. Existing projects keep the voice they were created with."
+        label={tr("account.defaultVoiceForNewProjects")}
+        hint={tr("account.projectsCreatedFromNowOnStartWithThisVoiceExisti")}
       >
         <select
           className="input"
@@ -51,9 +52,13 @@ function NarrationDefaults() {
             save.mutate(e.target.value);
           }}
         >
-          <option value="">Server default</option>
+          <option value="">{tr("pages.serverDefault")}</option>
           {/* A saved voice the server no longer offers stays selectable rather than silently switching. */}
-          {saved && !voices.some((v) => v.id === saved) && <option value={saved}>{saved} (unavailable)</option>}
+          {saved && !voices.some((v) => v.id === saved) && (
+            <option value={saved}>
+              {saved} {tr("account.unavailable")}
+            </option>
+          )}
           {voices.map((v) => (
             <option key={v.id} value={v.id}>
               {v.name} {v.language ? `· ${v.language}` : ""}
@@ -61,7 +66,7 @@ function NarrationDefaults() {
           ))}
         </select>
       </Field>
-      {!tts.data?.enabled && <p className="muted text-xs">Speech synthesis is disabled on this server.</p>}
+      {!tts.data?.enabled && <p className="muted text-xs">{tr("account.speechSynthesisIsDisabledOnThisServer")}</p>}
     </section>
   );
 }
@@ -76,13 +81,13 @@ export function AccountPage() {
   const [error, setError] = useState<unknown>(null);
   const change = async (e: FormEvent) => {
     e.preventDefault();
-    if (pw.newPassword !== pw.confirm) return setError(new Error("Passwords do not match"));
+    if (pw.newPassword !== pw.confirm) return setError(new Error(tr("auth.passwordsDoNotMatch")));
     setBusy(true);
     setError(null);
     try {
       await post("/auth/password", { currentPassword: pw.currentPassword, newPassword: pw.newPassword });
       setPw({ currentPassword: "", newPassword: "", confirm: "" });
-      toast.success("Password changed. Other sessions were signed out.");
+      toast.success(tr("account.passwordChangedOtherSessionsWereSignedOut"));
       await sessions.refetch();
     } catch (err) {
       setError(err);
@@ -92,15 +97,15 @@ export function AccountPage() {
   };
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-4 sm:p-6">
-      <PageHeader title="Account" subtitle={me ? `${me.username} · ${me.email} · ${me.role}` : undefined} />
+      <PageHeader title={tr("route.account")} subtitle={me ? `${me.username} · ${me.email} · ${me.role}` : undefined} />
       <NarrationDefaults />
       <ProjectTemplates />
       <ProviderKeys />
       <YoutubeChannels returnTo="/account" />
       <MyActivity />
       <form onSubmit={change} className="card space-y-3 p-4">
-        <h2 className="font-medium">Change password</h2>
-        <Field label="Current password">
+        <h2 className="font-medium">{tr("account.changePassword")}</h2>
+        <Field label={tr("account.currentPassword")}>
           <input
             className="input"
             type="password"
@@ -110,7 +115,7 @@ export function AccountPage() {
             required
           />
         </Field>
-        <Field label="New password (min 10)">
+        <Field label={tr("account.newPasswordMin10")}>
           <input
             className="input"
             type="password"
@@ -121,7 +126,7 @@ export function AccountPage() {
             required
           />
         </Field>
-        <Field label="Confirm new password">
+        <Field label={tr("account.confirmNewPassword")}>
           <input
             className="input"
             type="password"
@@ -134,12 +139,12 @@ export function AccountPage() {
         </Field>
         <ErrorBox error={error} />
         <button type="submit" className="btn-primary" disabled={busy}>
-          {busy && <Spinner />} Update password
+          {busy && <Spinner />} {tr("auth.updatePassword")}{" "}
         </button>
       </form>
       <div className="card p-4">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="font-medium">Active sessions</h2>
+          <h2 className="font-medium">{tr("account.activeSessions")}</h2>
           <button
             type="button"
             className="btn-danger"
@@ -153,7 +158,7 @@ export function AccountPage() {
               }
             }}
           >
-            Sign out everywhere
+            {tr("account.signOutEverywhere")}{" "}
           </button>
         </div>
         {sessions.isLoading && <Spinner />}
@@ -161,11 +166,12 @@ export function AccountPage() {
           {sessions.data?.sessions.map((s) => (
             <li key={s.id} className="py-2">
               <div className="flex items-center gap-2">
-                <span className="truncate">{s.userAgent ?? "Unknown device"}</span>
-                {s.current && <span className="chip bg-accent-600/20">this device</span>}
+                <span className="truncate">{s.userAgent ?? tr("account.unknownDevice")}</span>
+                {s.current && <span className="chip bg-accent-600/20">{tr("account.thisDevice")}</span>}
               </div>
               <div className="muted text-xs">
-                IP {s.ip ?? "unknown"} · last used {fmt.ago(s.lastUsedAt)} · expires {fmt.date(s.expiresAt)}
+                {tr("account.iP")} {s.ip ?? tr("account.unknown")} · {tr("account.lastUsed")} {fmt.ago(s.lastUsedAt)} ·{" "}
+                {tr("account.expires")} {fmt.date(s.expiresAt)}
               </div>
             </li>
           ))}
@@ -184,13 +190,13 @@ function ProjectTemplates() {
       get<{ templates: { id: string; name: string; format: string; createdAt: string }[] }>("/production-presets"),
   });
   const remove = useAction((id: string) => del(`/auth/templates/${id}`), {
-    success: "Template deleted",
+    success: tr("account.templateDeleted"),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["production-presets"] }),
   });
   if (!list.data?.templates.length) return null;
   return (
     <section className="card space-y-2 p-4">
-      <h2 className="font-medium">Project templates</h2>
+      <h2 className="font-medium">{tr("account.projectTemplates")}</h2>
       <ul className="divide-y divide-[var(--border)] text-sm">
         {list.data.templates.map((t) => (
           <li key={t.id} className="flex items-center gap-2 py-2">
@@ -201,7 +207,7 @@ function ProjectTemplates() {
               </span>
             </span>
             <button type="button" className="btn-ghost text-xs text-red-500" onClick={() => remove.mutate(t.id)}>
-              Delete
+              {tr("series.delete")}{" "}
             </button>
           </li>
         ))}

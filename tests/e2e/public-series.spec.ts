@@ -39,7 +39,9 @@ test("reader page: turn it on, publish a chapter, read it signed out", async ({ 
   const link = await card.getByRole("link", { name: /\/s\// }).textContent();
   const slug = link!.split("/s/")[1]!;
 
-  const reader = await (await browser.newContext({ baseURL: test.info().project.use.baseURL })).newPage();
+  const reader = await (
+    await browser.newContext({ baseURL: test.info().project.use.baseURL, locale: "en-US" })
+  ).newPage();
   await reader.goto(`/app/s/${slug}`);
   await expect(reader.getByRole("heading", { name: "E2E Rain City", level: 2 })).toBeVisible();
   await reader.getByRole("button", { name: "Read" }).first().click();

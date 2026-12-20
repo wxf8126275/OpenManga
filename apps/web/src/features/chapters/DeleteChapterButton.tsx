@@ -4,6 +4,7 @@ import { useState } from "react";
 import { del } from "../../api/client.ts";
 import { qk, useAction } from "../../api/hooks.ts";
 import { ConfirmDialog } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 
 export function DeleteChapterButton({
   projectId,
@@ -19,7 +20,7 @@ export function DeleteChapterButton({
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const remove = useAction(() => del(`/chapters/${chapter.id}`), {
-    success: `Chapter "${chapter.title}" deleted`,
+    success: t("chapters.chapterDeleted", { title: chapter.title }),
     onSuccess: async () => {
       setOpen(false);
       qc.removeQueries({ queryKey: qk.chapter(chapter.id) });
@@ -33,8 +34,8 @@ export function DeleteChapterButton({
         type="button"
         className="btn-ghost text-red-500"
         onClick={() => setOpen(true)}
-        aria-label={`Delete chapter ${chapter.order}`}
-        title="Delete chapter"
+        aria-label={t("chapters.deleteChapterAria", { order: chapter.order })}
+        title={t("chapters.deleteChapter")}
       >
         <Trash2 className="size-4" />
       </button>
@@ -42,22 +43,19 @@ export function DeleteChapterButton({
         open={open}
         danger
         busy={remove.isPending}
-        title={`Delete chapter ${chapter.order}: ${chapter.title}?`}
-        confirmLabel="Delete chapter"
+        title={t("chapters.deleteChapterTitle", { order: chapter.order, title: chapter.title })}
+        confirmLabel={t("chapters.deleteChapter")}
         onClose={() => setOpen(false)}
         onConfirm={() => remove.mutate()}
       >
         <p>
-          This permanently removes the chapter with its scenes, pages, panels, lettering and narration
+          {t("chapters.thisPermanentlyRemovesTheChapterWithItsScenesPag")}{" "}
           {stats
             ? ` (${stats.pages} pages, ${stats.panels} panels${stats.narration !== undefined ? `, ${stats.narration} narration lines` : ""})`
             : ""}
           . Later chapters are renumbered.
         </p>
-        <p className="muted mt-2 text-sm">
-          Generated artwork and audio stay in the Assets library. Chapters with generations in progress can't be deleted
-          until those finish or are cancelled.
-        </p>
+        <p className="muted mt-2 text-sm">{t("chapters.generatedArtworkAndAudioStayInTheAssetsLibraryCh")} </p>
       </ConfirmDialog>
     </>
   );

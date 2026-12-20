@@ -5,6 +5,7 @@ import { assetUrl, del, put } from "../../../api/client.ts";
 import { useAction } from "../../../api/hooks.ts";
 import type { CharacterOutfitRow } from "../../../api/types.ts";
 import { clsx } from "../../../components/ui.tsx";
+import { t } from "../../../i18n/index.tsx";
 
 export type OutfitChange = {
   id: string;
@@ -38,7 +39,8 @@ export type PanelOutfits = {
 };
 
 /** "Ch.2 p.4 panel 1": where an outfit change was set, in reading order. */
-export const changePlace = (c: OutfitChange) => `Ch.${c.chapterOrder} p.${c.pageOrder} panel ${c.panelOrder}`;
+export const changePlace = (c: OutfitChange) =>
+  t("pages.outfitPlace", { chapter: c.chapterOrder, page: c.pageOrder, panel: c.panelOrder });
 
 /**
  * Picks what a character wears on a panel, like picking the character itself: one chip per outfit, with its reference
@@ -75,16 +77,16 @@ export function OutfitPicker({
     <div className="mt-2 space-y-1">
       <div className="flex items-center gap-1">
         <span className="label mb-0 mr-auto flex items-center gap-1">
-          <Shirt className="size-3.5" /> Outfit
+          <Shirt className="size-3.5" /> {t("project.checkOutfit")}{" "}
         </span>
         <fieldset
           className="flex overflow-hidden rounded-md border border-[var(--border)] text-[11px]"
-          aria-label="How long the pick holds"
+          aria-label={t("pages.howLongThePickHolds")}
         >
           {(
             [
-              ["onward", "From this panel on"],
-              ["panel", "Only this panel"],
+              ["onward", t("cast.fromHereOn")],
+              ["panel", t("cast.thisPanelOnly")],
             ] as const
           ).map(([k, label]) => (
             <button
@@ -132,17 +134,21 @@ export function OutfitPicker({
         <span className="mr-auto">
           {!w ? (
             entry.text ? (
-              "Wearing what the outfit text says"
+              t("pages.wearingOutfitText")
             ) : (
               "Wearing the wardrobe from the character's design"
             )
           ) : w.source === "panel" ? (
-            <>Wearing {wornName} on this panel only</>
+            <>
+              {t("pages.wearing")} {wornName} on this panel only
+            </>
           ) : w.source === "onward" && w.since?.panelId === panelId ? (
-            <>Wearing {wornName} from this panel on</>
+            <>
+              {t("pages.wearing")} {wornName} from this panel on
+            </>
           ) : w.source === "onward" && w.since ? (
             <>
-              Wearing {wornName} since{" "}
+              {t("pages.wearing")} {wornName} since{" "}
               <Link
                 to="/projects/$projectId/pages/$pageId"
                 params={{ projectId, pageId: w.since.pageId }}
@@ -153,11 +159,17 @@ export function OutfitPicker({
               </Link>
             </>
           ) : w.source === "text" ? (
-            <>Wearing {wornName}, named in the outfit text</>
+            <>
+              {t("pages.wearing")} {wornName}, named in the outfit text
+            </>
           ) : w.source === "bible" ? (
-            <>Wearing {wornName}, from the story bible</>
+            <>
+              {t("pages.wearing")} {wornName}, from the story bible
+            </>
           ) : (
-            <>Wearing {wornName}, the default outfit</>
+            <>
+              {t("pages.wearing")} {wornName}, the default outfit
+            </>
           )}
         </span>
         {entry.here.length > 0 && (
@@ -165,10 +177,10 @@ export function OutfitPicker({
             type="button"
             className="btn-ghost px-1 py-0 text-[11px]"
             disabled={locked || reset.isPending}
-            title="Remove the outfit change set on this panel; it goes back to what it inherits"
+            title={t("pages.removeTheOutfitChangeSetOnThisPanelItGoesBackToW")}
             onClick={() => reset.mutate()}
           >
-            <RotateCcw className="size-3" /> Reset
+            <RotateCcw className="size-3" /> {t("pages.reset")}{" "}
           </button>
         )}
       </div>

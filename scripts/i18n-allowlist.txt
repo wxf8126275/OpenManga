@@ -1,0 +1,11 @@
+# path glob | regex of non-translatable text to ignore
+** | ^OpenManga$
+** | ^https?://
+apps/web/src/features/narration/NarrationPage.tsx | ^timeline\.data$
+apps/web/src/features/pages/editor/shapes.tsx | KonvaEventObject
+apps/web/src/features/pages/editor/Canvas.tsx | KonvaEventObject
+apps/web/src/features/experts/ExpertActions.tsx | ZodType
+apps/web/src/features/ai/AiPicker.tsx | docker compose exec
+apps/web/src/features/admin/AdminPage.tsx | q\.data
+apps/web/src/features/youtube/YoutubePage.tsx | ^void; linked: Set$
+apps/web/src/features/narration/NarrationPage.tsx | timeline\.data

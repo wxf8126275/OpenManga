@@ -5,6 +5,7 @@ import { useState } from "react";
 import { get, post } from "../../api/client.ts";
 import { qk, useAction } from "../../api/hooks.ts";
 import { ErrorBox, Field, fmt, Modal, Spinner } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 
 export const useProfiles = () =>
   useQuery({
@@ -14,21 +15,21 @@ export const useProfiles = () =>
 
 type Change = { key: string; from: unknown; to: unknown };
 const LABELS: Record<string, string> = {
-  imageQuality: "Image quality",
-  referencePolicy: "References to generate",
-  batchPolicy: "Production runs spend",
-  targetRuntime: "Target runtime",
-  narrationVoice: "Narrator voice",
-  narrationSpeed: "Narration speed",
-  pronunciation: "Pronunciation dictionary",
-  lettering: "Lettering and card fonts",
-  thumbnailStyle: "Thumbnail style",
-  youtubeRules: "YouTube rules",
-  "video.fadeAtSceneBreaks": "Fade at scene breaks",
-  "video.watermark": "Logo watermark",
-  "video.intro": "Intro card",
-  "video.outro": "Outro card",
-  "video.output": "Export frame and resolution",
+  imageQuality: t("project.imageQualityLabel"),
+  referencePolicy: t("project.referencesToGenerateInBulk"),
+  batchPolicy: t("project.productionRunsSpend"),
+  targetRuntime: t("project.targetRuntime"),
+  narrationVoice: t("project.narrationVoice"),
+  narrationSpeed: t("account.narratorSpeed"),
+  pronunciation: t("project.pronunciation"),
+  lettering: t("project.lettering"),
+  thumbnailStyle: t("profiles.thumbnailStyle"),
+  youtubeRules: t("profiles.youtubeRules"),
+  "video.fadeAtSceneBreaks": t("project.fadeToBlackAtSceneBreaks"),
+  "video.watermark": t("project.logoWatermark"),
+  "video.intro": t("project.introCard"),
+  "video.outro": t("project.outroCard"),
+  "video.output": t("project.exportFrame"),
 };
 const show = (v: unknown) =>
   v === null || v === undefined ? "none" : typeof v === "object" ? JSON.stringify(v) : String(v);
@@ -41,18 +42,19 @@ export function ProfileCard({ projectId, from }: { projectId: string; from: Proj
   const [open, setOpen] = useState(false);
   return (
     <div className="card space-y-2 p-4">
-      <h3 className="text-sm font-medium">Channel profile</h3>
+      <h3 className="text-sm font-medium">{t("series.channelProfile")}</h3>
       <p className="muted text-xs">
         {from ? (
           <>
-            From profile <strong className="text-[var(--text)]">{from.name}</strong>, applied {fmt.ago(from.appliedAt)}.
+            {t("profiles.fromProfile")} <strong className="text-[var(--text)]">{from.name}</strong>, applied{" "}
+            {fmt.ago(from.appliedAt)}.
           </>
         ) : (
           "Not made from a profile."
         )}
       </p>
       <button type="button" className="btn-secondary w-full justify-center" onClick={() => setOpen(true)}>
-        {from ? "Re-apply profile" : "Apply a profile"}
+        {from ? t("profiles.reApplyProfile") : t("profiles.applyAProfile")}
       </button>
       {open && <ApplyDialog projectId={projectId} fromId={from?.id ?? null} onClose={() => setOpen(false)} />}
     </div>
@@ -80,7 +82,7 @@ function ApplyDialog({
   });
   const apply = useAction(() => post(`/projects/${projectId}/apply-profile`, { profileId, confirm: true }), {
     invalidate: [qk.project(projectId)],
-    success: "Profile applied",
+    success: t("profiles.profileApplied"),
     onSuccess: onClose,
   });
   const changes = diff.data?.changes ?? [];
@@ -88,11 +90,11 @@ function ApplyDialog({
     <Modal
       open
       onClose={onClose}
-      title="Apply a channel profile"
+      title={t("profiles.applyAChannelProfile")}
       footer={
         <>
           <button type="button" className="btn-secondary" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}{" "}
           </button>
           <button
             type="button"
@@ -100,7 +102,8 @@ function ApplyDialog({
             disabled={!changes.length || apply.isPending}
             onClick={() => apply.mutate()}
           >
-            {apply.isPending && <Spinner />} Apply {changes.length || ""} change{changes.length === 1 ? "" : "s"}
+            {apply.isPending && <Spinner />} {t("narration.apply")} {changes.length || ""} change
+            {changes.length === 1 ? "" : "s"}
           </button>
         </>
       }
@@ -109,20 +112,18 @@ function ApplyDialog({
         {profiles.isLoading && <Spinner />}
         {profiles.data && !list.length && (
           <p className="text-sm">
-            You have no channel profiles yet.{" "}
+            {t("profiles.youHaveNoChannelProfilesYet")}{" "}
             <Link to="/profiles" className="text-accent-500 hover:underline">
-              Create one
+              {t("profiles.createOne")}{" "}
             </Link>
             .
           </p>
         )}
         {fromId && profiles.data && !list.some((p) => p.id === fromId) && (
-          <p className="muted text-xs">
-            The profile this project came from is not one of yours (it was deleted, or the project is someone else's).
-          </p>
+          <p className="muted text-xs">{t("profiles.theProfileThisProjectCameFromIsNotOneOfYoursItWa")} </p>
         )}
         {list.length > 0 && (
-          <Field label="Profile">
+          <Field label={t("profiles.profile")}>
             <select className="input" value={profileId} onChange={(e) => setChosen(e.target.value)}>
               {list.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -147,11 +148,9 @@ function ApplyDialog({
               ))}
             </ul>
           ) : (
-            <p className="muted text-sm">This project already matches the profile: nothing would change.</p>
+            <p className="muted text-sm">{t("profiles.thisProjectAlreadyMatchesTheProfileNothingWouldC")}</p>
           ))}
-        <p className="muted text-xs">
-          Only the profile's settings are copied: format, type and style stay as they are, and nothing stays linked.
-        </p>
+        <p className="muted text-xs">{t("profiles.onlyTheProfilesSettingsAreCopiedFormatTypeAndSty")} </p>
       </div>
     </Modal>
   );

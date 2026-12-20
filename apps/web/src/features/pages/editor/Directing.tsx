@@ -9,6 +9,7 @@ import {
   SHOT_PURPOSES,
 } from "@openmanga/schemas";
 import { Field } from "../../../components/ui.tsx";
+import { t } from "../../../i18n/index.tsx";
 
 const label = (s: string) => s.replace(/-/g, " ");
 
@@ -67,37 +68,42 @@ export function Directing({
   const set2 = d.cameraHeight || d.lens || d.depthOfField || d.purpose || d.focus || d.figures.length;
   return (
     <details className="rounded-lg border border-[var(--border)] p-2" open={Boolean(set2)}>
-      <summary className="cursor-pointer text-sm font-medium">Directing</summary>
+      <summary className="cursor-pointer text-sm font-medium">{t("pages.directing")}</summary>
       <div className="mt-2 space-y-2">
         <div className="grid grid-cols-2 gap-2">
-          <Field label="Camera height">
+          <Field label={t("pages.cameraHeight")}>
             <Pick
-              name="Camera height"
+              name={t("pages.cameraHeight")}
               value={d.cameraHeight}
               options={CAMERA_HEIGHTS}
               onChange={(v) => set({ cameraHeight: v })}
             />
           </Field>
-          <Field label="Lens feel">
-            <Pick name="Lens feel" value={d.lens} options={LENS_FEELS} onChange={(v) => set({ lens: v })} />
+          <Field label={t("pages.lensFeel")}>
+            <Pick name={t("pages.lensFeel")} value={d.lens} options={LENS_FEELS} onChange={(v) => set({ lens: v })} />
           </Field>
-          <Field label="Depth of field">
+          <Field label={t("pages.depthOfField")}>
             <Pick
-              name="Depth of field"
+              name={t("pages.depthOfField")}
               value={d.depthOfField}
               options={["deep", "shallow"] as const}
               onChange={(v) => set({ depthOfField: v })}
             />
           </Field>
-          <Field label="Shot purpose">
-            <Pick name="Shot purpose" value={d.purpose} options={SHOT_PURPOSES} onChange={(v) => set({ purpose: v })} />
+          <Field label={t("pages.shotPurpose")}>
+            <Pick
+              name={t("pages.shotPurpose")}
+              value={d.purpose}
+              options={SHOT_PURPOSES}
+              onChange={(v) => set({ purpose: v })}
+            />
           </Field>
         </div>
-        <Field label="Focus subject">
+        <Field label={t("pages.focusSubject")}>
           <input
             className="input"
             maxLength={200}
-            placeholder="What the eye lands on first"
+            placeholder={t("pages.whatTheEyeLandsOnFirst")}
             value={d.focus ?? ""}
             onChange={(e) => set({ focus: e.target.value || undefined })}
           />
@@ -112,21 +118,21 @@ export function Directing({
                   name={`${c.name}: side shown`}
                   value={f.view}
                   options={FIGURE_VIEWS}
-                  empty="Side shown"
+                  empty={t("pages.directingSideShown")}
                   onChange={(v) => setFigure(c.id, { view: v })}
                 />
                 <Pick
                   name={`${c.name}: facing`}
                   value={f.facing}
                   options={FIGURE_FACINGS}
-                  empty="Facing"
+                  empty={t("pages.directingFacing")}
                   onChange={(v) => setFigure(c.id, { facing: v })}
                 />
                 <Pick
                   name={`${c.name}: depth`}
                   value={f.depth}
                   options={FIGURE_DEPTHS}
-                  empty="Depth"
+                  empty={t("pages.directingDepth")}
                   onChange={(v) => setFigure(c.id, { depth: v })}
                 />
               </div>
@@ -134,7 +140,7 @@ export function Directing({
                 <input
                   className="input text-xs"
                   aria-label={`${c.name}: looking`}
-                  placeholder="Looking: at Hana"
+                  placeholder={t("pages.lookingAtHana")}
                   maxLength={200}
                   value={f.eyeLine ?? ""}
                   onChange={(e) => setFigure(c.id, { eyeLine: e.target.value || undefined })}
@@ -142,7 +148,7 @@ export function Directing({
                 <input
                   className="input text-xs"
                   aria-label={`${c.name}: holding`}
-                  placeholder="Holding: sword in right hand"
+                  placeholder={t("pages.holdingSwordInRightHand")}
                   maxLength={200}
                   value={f.holding ?? ""}
                   onChange={(e) => setFigure(c.id, { holding: e.target.value || undefined })}

@@ -1,37 +1,38 @@
 import { Check, Copy } from "lucide-react";
 import { useState } from "react";
 import { toast } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 
 export const KIND_LABELS: Record<string, string> = {
-  story_analysis: "Story analysis",
-  story_rewrite: "Story rewrite",
-  chapter_plan: "Chapter planning",
-  page_prompts: "Prompt prep",
-  narration_text: "Narration text",
-  narration_lint: "Narration QA",
-  narration_fix: "Narration fixes",
-  audio_check: "Audio check",
-  narration_import: "Narration import",
-  story_coverage: "Story coverage",
-  narration_retime: "Narration timing",
-  social_copy: "Social copy",
-  character_reference: "Character ref",
-  location_reference: "Location ref",
-  prop_reference: "Prop ref",
-  style_reference: "Style ref",
-  panel_generation: "Panel",
-  panel_edit: "Panel edit",
-  cover: "Cover",
-  coverage_sheet: "Coverage sheet",
-  duplicate_scan: "Duplicate scan",
-  thumbnail: "Video thumbnail",
-  youtube_package: "YouTube package",
-  expert_extract: "Expert action",
-  bible_extract: "Bible extraction",
-  timeline_extract: "Timeline extraction",
-  lettering_translate: "Lettering translation",
-  video_edit: "Video edit",
-  continuity_check: "Continuity check",
+  story_analysis: t("jobKind.story_analysis"),
+  story_rewrite: t("jobKind.story_rewrite"),
+  chapter_plan: t("jobKind.chapter_plan"),
+  page_prompts: t("jobKind.page_prompts"),
+  narration_text: t("jobKind.narration_text"),
+  narration_lint: t("jobKind.narration_lint"),
+  narration_fix: t("jobKind.narration_fix"),
+  audio_check: t("jobKind.audio_check"),
+  narration_import: t("jobKind.narration_import"),
+  story_coverage: t("jobKind.story_coverage"),
+  narration_retime: t("jobKind.narration_retime"),
+  social_copy: t("jobKind.social_copy"),
+  character_reference: t("jobKind.character_reference"),
+  location_reference: t("jobKind.location_reference"),
+  prop_reference: t("jobKind.prop_reference"),
+  style_reference: t("jobKind.style_reference"),
+  panel_generation: t("jobKind.panel_generation"),
+  panel_edit: t("jobKind.panel_edit"),
+  cover: t("jobKind.cover"),
+  coverage_sheet: t("jobKind.coverage_sheet"),
+  duplicate_scan: t("jobKind.duplicate_scan"),
+  thumbnail: t("jobKind.thumbnail"),
+  youtube_package: t("jobKind.youtube_package"),
+  expert_extract: t("jobKind.expert_extract"),
+  bible_extract: t("jobKind.bible_extract"),
+  timeline_extract: t("jobKind.timeline_extract"),
+  lettering_translate: t("jobKind.lettering_translate"),
+  video_edit: t("jobKind.video_edit"),
+  continuity_check: t("jobKind.continuity_check"),
 };
 
 export const JOB_STATUSES = [
@@ -46,7 +47,7 @@ export const JOB_STATUSES = [
 
 export const kindLabel = (k: string) => KIND_LABELS[k] ?? k.replace(/_/g, " ");
 
-export function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) {
+export function CopyButton({ text, label = t("common.copy") }: { text: string; label?: string }) {
   const [done, setDone] = useState(false);
   return (
     <button
@@ -62,7 +63,7 @@ export function CopyButton({ text, label = "Copy" }: { text: string; label?: str
         }
       }}
     >
-      {done ? <Check className="size-4" /> : <Copy className="size-4" />} {done ? "Copied" : label}
+      {done ? <Check className="size-4" /> : <Copy className="size-4" />} {done ? t("generation.copied") : label}
     </button>
   );
 }
@@ -86,7 +87,7 @@ export function ProgressBar({ value, label }: { value: number; label?: string })
       aria-valuenow={pct}
       aria-valuemin={0}
       aria-valuemax={100}
-      aria-label={label ?? "Progress"}
+      aria-label={label ?? t("common.progress")}
       className="h-2 w-full overflow-hidden rounded-full bg-[var(--panel-2)]"
     >
       <div className="h-full bg-accent-500 transition-all" style={{ width: `${pct}%` }} />

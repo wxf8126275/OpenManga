@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { TriangleAlert } from "lucide-react";
 import { get } from "../../api/client.ts";
 import { fmt } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 import { storageKeys } from "./StorageTab.tsx";
 
 type Pending = { files: number; bytes: number; overLimitBytes: number } | null;
@@ -28,7 +29,7 @@ export function StorageAlert() {
       <span className="min-w-0 flex-1">
         {p.files > 0 ? (
           <>
-            Storage policy:{" "}
+            {t("admin.storagePolicy")}{" "}
             <strong>
               {p.files} file(s), {fmt.bytes(p.bytes)}
             </strong>{" "}
@@ -36,11 +37,14 @@ export function StorageAlert() {
           </>
         ) : null}
         {p.overLimitBytes > 0 && (
-          <> Storage is {fmt.bytes(p.overLimitBytes)} over the limit even without every expendable file.</>
+          <>
+            {" "}
+            {t("admin.storageIs")} {fmt.bytes(p.overLimitBytes)} over the limit even without every expendable file.
+          </>
         )}
       </span>
       <Link to="/admin" search={{ tab: "storage" }} className="btn-secondary px-2 py-0.5 text-xs">
-        Review
+        {t("dashboard.stepReview")}{" "}
       </Link>
     </div>
   );

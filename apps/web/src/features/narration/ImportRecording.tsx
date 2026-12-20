@@ -4,6 +4,8 @@ import { useState } from "react";
 import { api, get, post } from "../../api/client.ts";
 import { qk } from "../../api/hooks.ts";
 import { ConfirmDialog, fmt, Spinner, toast } from "../../components/ui.tsx";
+import { formatTime } from "../../i18n/format.ts";
+import { currentLang, t } from "../../i18n/index.tsx";
 
 type Result = {
   segments: number;
@@ -66,8 +68,8 @@ export function ImportRecording({
       if (j.status === "completed") {
         const r = j.result as Result;
         setResult(r);
-        toast.success(`Recording imported: ${r.attached} of ${r.segments} segments have its audio`);
-      } else if (j.status === "failed") toast.error(new Error(j.failureReason ?? "The import failed"));
+        toast.success(t("narration.recordingImported", { attached: r.attached, total: r.segments }));
+      } else if (j.status === "failed") toast.error(new Error(j.failureReason ?? t("narration.importFailed")));
       await qc.invalidateQueries({ queryKey: qk.narration(chapterId) });
       await qc.invalidateQueries({ queryKey: ["narration-progress", projectId] });
       return j.status;
@@ -90,37 +92,35 @@ export function ImportRecording({
         className="btn-secondary"
         onClick={() => setOpen(true)}
         disabled={Boolean(job)}
-        title="Use a narration recorded elsewhere: it is cut into the segments it reads"
+        title={t("narration.useANarrationRecordedElsewhereItIsCutIntoTheSegm")}
       >
-        <FileAudio className="size-4" /> Import recording
+        <FileAudio className="size-4" /> {t("narration.importRecording")}{" "}
       </button>
       {job && (
         <div className="flex w-full items-center gap-2 rounded-lg border border-[var(--border)] p-2 text-sm">
           <Spinner />
           <span>
-            Importing the recording (started {new Date(job.startedAt).toLocaleTimeString()}) — transcribing takes about
-            half its length.
+            {t("narration.importingTheRecordingStarted")} {formatTime(job.startedAt, currentLang())}) —{" "}
+            {t("narration.transcribingHint")}
           </span>
           <button type="button" className="btn-ghost ml-auto py-1" onClick={cancel}>
-            Cancel
+            {t("common.cancel")}{" "}
           </button>
         </div>
       )}
       {result && (
         <details className="w-full rounded-lg border border-[var(--border)] p-2 text-sm" open={result.missedCount > 0}>
           <summary className="cursor-pointer">
-            Imported {fmt.ms(result.recordingMs)} of audio: {result.attached} of {result.segments} segments
+            {t("narration.imported")} {fmt.ms(result.recordingMs)} of audio: {result.attached} of {result.segments}{" "}
+            segments
             {result.missedCount ? `, ${result.missedCount} not found in the recording` : ""}
             <button type="button" className="btn-ghost ml-2 py-0 text-xs" onClick={() => setResult(null)}>
-              Dismiss
+              {t("common.dismiss")}{" "}
             </button>
           </summary>
           {result.missedCount > 0 && (
             <>
-              <p className="muted my-1 text-xs">
-                These kept the audio they had. Fix their text to match the recording and import again, or upload their
-                take on the segment.
-              </p>
+              <p className="muted my-1 text-xs">{t("narration.theseKeptTheAudioTheyHadFixTheirTextToMatchTheRe")} </p>
               <ul className="space-y-1">
                 {result.missed.map((m) => (
                   <li key={m.segmentId} className="text-xs">
@@ -137,26 +137,22 @@ export function ImportRecording({
       )}
       <ConfirmDialog
         open={open}
-        title="Import a narration recording"
-        confirmLabel="Upload and import"
+        title={t("narration.importANarrationRecording")}
+        confirmLabel={t("narration.uploadAndImport")}
         busy={uploading}
         disabled={!file}
         onClose={() => setOpen(false)}
         onConfirm={send}
       >
         <div className="space-y-3 text-sm">
-          <p>
-            A recording of the narration exactly as written here, in order (any audio format). It is transcribed on this
-            server and cut at the pauses between segments; each segment found gets its part of the recording as its
-            audio. "Synthesize all missing" leaves imported audio alone.
-          </p>
+          <p>{t("narration.aRecordingOfTheNarrationExactlyAsWrittenHereInOr")} </p>
           <label className="flex items-center gap-2">
             <input type="radio" checked={scope === "chapter"} onChange={() => setScope("chapter")} />
-            This chapter's narration
+            {t("narration.thisChaptersNarration")}{" "}
           </label>
           <label className="flex items-center gap-2">
             <input type="radio" checked={scope === "project"} onChange={() => setScope("project")} />
-            The whole project: every chapter, in order
+            {t("narration.theWholeProjectEveryChapterInOrder")}{" "}
           </label>
           <input
             type="file"

@@ -1,12 +1,13 @@
 import { EDGE_STYLES, type EdgeStyle } from "@openmanga/schemas";
+import { t } from "../../i18n/index.tsx";
 
 const LABEL: Record<EdgeStyle["style"], string> = {
-  straight: "Straight",
-  wavy: "Wavy",
-  torn: "Torn paper",
-  rough: "Rough cut",
-  brush: "Brush stroke",
-  burnt: "Burnt",
+  straight: t("pages.edgeStraight"),
+  wavy: t("pages.edgeWavy"),
+  torn: t("pages.edgeTorn"),
+  rough: t("pages.edgeRough"),
+  brush: t("pages.edgeBrush"),
+  burnt: t("pages.edgeBurnt"),
 };
 
 /**
@@ -49,7 +50,7 @@ export function EdgePicker({
       </label>
       {value && value.style !== "straight" && (
         <label className="text-xs">
-          <span className="label">Depth</span>
+          <span className="label">{t("pages.depth")}</span>
           <input
             type="range"
             className="w-32"

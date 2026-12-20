@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { patch, post } from "../../api/client.ts";
 import { onProjectEvent, qk } from "../../api/hooks.ts";
 import { Field, Spinner, toast } from "../../components/ui.tsx";
+import { t as tr } from "../../i18n/index.tsx";
 import { AiChip, useAiBody } from "../ai/AiPicker.tsx";
 import { CopyButton } from "../generation/shared.tsx";
 import { useProject, useProjectId } from "../project/ProjectLayout.tsx";
@@ -52,8 +53,8 @@ export function YoutubePackageCard() {
         ) {
           setWriting(false);
           void qc.invalidateQueries({ queryKey: qk.project(projectId), exact: true });
-          if (e.status === "failed") toast.error("The YouTube package could not be written");
-          if (e.status === "awaiting_input") toast.info("Waiting for your pasted answer on the Generation page");
+          if (e.status === "failed") toast.error(tr("exports.theYouTubePackageCouldNotBeWritten"));
+          if (e.status === "awaiting_input") toast.info(tr("exports.waitingForYourPastedAnswerOnTheGenerationPage"));
         }
       }),
     [projectId, qc],
@@ -71,18 +72,18 @@ export function YoutubePackageCard() {
     try {
       await patch(`/projects/${projectId}`, { settings: { youtubePackage: next } });
       await qc.invalidateQueries({ queryKey: qk.project(projectId), exact: true });
-      toast.success("Saved");
+      toast.success(tr("common.saved"));
     } catch (e) {
       toast.error(e);
     }
   };
   const applyHeadline = async (h: string) => {
     const t = data?.project.settings.thumbnail;
-    if (!t) return toast.info("Generate a thumbnail on the overview first");
+    if (!t) return toast.info(tr("exports.generateAThumbnailOnTheOverviewFirst"));
     try {
       await patch(`/projects/${projectId}`, { settings: { thumbnail: { ...t, title: h } } });
       await qc.invalidateQueries({ queryKey: qk.project(projectId), exact: true });
-      toast.success("Thumbnail headline updated");
+      toast.success(tr("exports.thumbnailHeadlineUpdated"));
     } catch (e) {
       toast.error(e);
     }
@@ -111,54 +112,57 @@ export function YoutubePackageCard() {
       description: "a description of at most 4,500 characters",
       pinnedComment: "a pinned comment of at most 2,000 characters",
     };
-    return `YouTube allows ${LIMITS[String(r.error.issues[0]?.path[0])] ?? "less than this"}.`;
+    return tr("exports.youtubeLimit", {
+      limit: LIMITS[String(r.error.issues[0]?.path[0])] ?? tr("exports.lessThanThis"),
+    });
   })();
 
   return (
     <section className="card mb-4 space-y-3 p-4">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="mr-auto flex items-center gap-2 font-medium">
-          <Youtube className="size-4" /> YouTube package
+          <Youtube className="size-4" /> {tr("exports.youTubePackage")}{" "}
         </h2>
         <AiChip cap="text" />
         <button type="button" className="btn-secondary" disabled={writing} onClick={write}>
-          {writing ? <Spinner /> : <Sparkles className="size-4" />} {saved ? "Rewrite" : "Write"} with AI
+          {writing ? <Spinner /> : <Sparkles className="size-4" />}{" "}
+          {saved ? tr("narration.rewrite") : tr("exports.write")} with AI
         </button>
         {dirty && (
           <button type="button" className="btn-primary" disabled={Boolean(problem)} onClick={() => save(current)}>
-            Save
+            {tr("common.save")}{" "}
           </button>
         )}
       </div>
       <p className="muted text-xs">
-        Titles, description, tags, a pinned comment and thumbnail headlines, written by the text model and yours to
-        edit. The <strong>YouTube package</strong> export zips them with the newest rendered video of the same scope,
-        its subtitles and chapter timestamps (added to the description), and the thumbnail.
+        {tr("exports.titlesDescriptionTagsAPinnedCommentAndThumbnailH")} <strong>{tr("exports.youTubePackage")}</strong>{" "}
+        export zips them with the newest rendered video of the same scope, its subtitles and chapter timestamps (added
+        to the description), and the thumbnail.
       </p>
       {dirty && problem && <p className="text-xs text-red-600 dark:text-red-400">{problem}</p>}
       {saved || dirty ? (
         <div className="grid gap-3 md:grid-cols-2">
-          <Field label="Title options (one per line)">
+          <Field label={tr("exports.titleOptionsOnePerLine")}>
             <textarea className="input min-h-24" value={titlesText} onChange={(e) => setTitlesText(e.target.value)} />
           </Field>
-          <Field label="Description">
+          <Field label={tr("dashboard.description")}>
             <textarea
               className="input min-h-24"
               value={p.description}
               onChange={(e) => setP({ ...p, description: e.target.value })}
             />
           </Field>
-          <Field label="Tags (comma separated)">
+          <Field label={tr("exports.tagsCommaSeparated")}>
             <input className="input" value={tagsText} onChange={(e) => setTagsText(e.target.value)} />
           </Field>
-          <Field label="Pinned comment">
+          <Field label={tr("exports.pinnedComment")}>
             <input
               className="input"
               value={p.pinnedComment}
               onChange={(e) => setP({ ...p, pinnedComment: e.target.value })}
             />
           </Field>
-          <Field label="Thumbnail headlines (one per line)">
+          <Field label={tr("exports.thumbnailHeadlinesOnePerLine")}>
             <textarea
               className="input min-h-20"
               value={headlinesText}
@@ -168,19 +172,16 @@ export function YoutubePackageCard() {
           <div className="flex items-end">
             <CopyButton
               text={[current.titles[0] ?? "", "", p.description, "", current.tags.join(", ")].join("\n")}
-              label="Copy all"
+              label={tr("exports.copyAll")}
             />
           </div>
           <div className="md:col-span-2">
-            <span className="label">Thumbnail variants</span>
+            <span className="label">{tr("exports.thumbnailVariants")}</span>
             {!thumb ? (
-              <p className="muted text-xs">Generate a thumbnail on the overview to see each headline on it.</p>
+              <p className="muted text-xs">{tr("exports.generateAThumbnailOnTheOverviewToSeeEachHeadline")}</p>
             ) : (
               <>
-                <p className="muted mb-2 text-xs">
-                  Each headline on the same art, to compare side by side; nothing is generated. The YouTube package
-                  export includes them all as separate images, for YouTube's Test &amp; compare (three at a time).
-                </p>
+                <p className="muted mb-2 text-xs">{tr("exports.eachHeadlineOnTheSameArtToCompareSideBySideNothi")} </p>
                 <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                   {current.thumbnailHeadlines.map((h, i) => {
                     const url = (download: boolean) =>
@@ -200,23 +201,23 @@ export function YoutubePackageCard() {
                           </span>
                           {thumb.title === h ? (
                             <span className="chip flex items-center gap-1">
-                              <Check className="size-3" /> In use
+                              <Check className="size-3" /> {tr("exports.inUse")}{" "}
                             </span>
                           ) : (
                             <button
                               type="button"
                               className="btn-ghost px-1.5 py-0.5 text-xs"
-                              title="Use this as the thumbnail's headline"
+                              title={tr("exports.useThisAsTheThumbnailsHeadline")}
                               onClick={() => applyHeadline(h)}
                             >
-                              Use
+                              {tr("pages.use")}{" "}
                             </button>
                           )}
                           <a
                             className="btn-ghost px-1.5 py-0.5"
                             href={url(true)}
-                            aria-label={`Download the 1280×720 PNG: ${h}`}
-                            title="1280×720 PNG"
+                            aria-label={tr("exports.downloadThumbnailAria", { headline: h })}
+                            title={tr("exports.thumbnailSize")}
                           >
                             <Download className="size-3.5" />
                           </a>
@@ -230,7 +231,7 @@ export function YoutubePackageCard() {
           </div>
         </div>
       ) : (
-        <p className="muted text-sm">Nothing written yet.</p>
+        <p className="muted text-sm">{tr("exports.nothingWrittenYet")}</p>
       )}
     </section>
   );

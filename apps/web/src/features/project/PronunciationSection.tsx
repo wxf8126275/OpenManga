@@ -3,6 +3,7 @@ import { Plus, Trash2, Volume2 } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../api/client.ts";
 import { toast } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 import { AiChip, useAiBody } from "../ai/AiPicker.tsx";
 
 type Row = PronunciationEntry & { key: number };
@@ -65,13 +66,10 @@ export function PronunciationSection({
   return (
     <section className="card space-y-3 p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="mr-auto font-medium">Pronunciation</h2>
+        <h2 className="mr-auto font-medium">{t("project.pronunciation")}</h2>
         <AiChip cap="tts" />
       </div>
-      <p className="muted text-xs">
-        How the narrator says names and terms. Only the voice hears the spoken form: narration, subtitles and lettering
-        keep the written one. Changing an entry marks the audio of the lines it affects as out of date.
-      </p>
+      <p className="muted text-xs">{t("project.howTheNarratorSaysNamesAndTermsOnlyTheVoiceHears")} </p>
       {rows.length > 0 && (
         <ul className="space-y-2">
           {rows.map((r) => (
@@ -81,16 +79,16 @@ export function PronunciationSection({
             >
               <input
                 className="input"
-                aria-label="Written term"
-                placeholder="Written (e.g. Qi)"
+                aria-label={t("project.writtenTerm")}
+                placeholder={t("project.writtenEGQi")}
                 maxLength={100}
                 value={r.term}
                 onChange={(e) => edit(r.key, { term: e.target.value })}
               />
               <input
                 className="input"
-                aria-label="Spoken as"
-                placeholder="Spoken (e.g. chee)"
+                aria-label={t("project.spokenAs")}
+                placeholder={t("project.spokenEGChee")}
                 maxLength={200}
                 value={r.spoken}
                 onChange={(e) => edit(r.key, { spoken: e.target.value })}
@@ -102,7 +100,7 @@ export function PronunciationSection({
                     checked={r.caseSensitive}
                     onChange={(e) => edit(r.key, { caseSensitive: e.target.checked })}
                   />
-                  Match case
+                  {t("project.matchCase")}{" "}
                 </label>
                 <label className="flex items-center gap-1">
                   <input
@@ -110,13 +108,13 @@ export function PronunciationSection({
                     checked={r.wholeWord}
                     onChange={(e) => edit(r.key, { wholeWord: e.target.checked })}
                   />
-                  Whole word
+                  {t("project.wholeWord")}{" "}
                 </label>
                 <button
                   type="button"
                   className="btn-ghost p-1"
                   aria-label={`Preview ${r.term || "entry"}`}
-                  title="Hear the spoken form with the project's voice"
+                  title={t("project.hearTheSpokenFormWithTheProjectsVoice")}
                   disabled={!r.spoken.trim() || playing !== null}
                   onClick={() => preview(r)}
                 >
@@ -141,7 +139,7 @@ export function PronunciationSection({
         disabled={rows.length >= 500}
         onClick={() => setRows([...rows, row()])}
       >
-        <Plus className="size-4" /> Add entry
+        <Plus className="size-4" /> {t("project.addEntry")}{" "}
       </button>
     </section>
   );

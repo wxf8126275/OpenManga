@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Accessibility as Accessibility2, AlertTriangle, CheckCircle2, HeartPulse, Info } from "lucide-react";
 import { get } from "../../api/client.ts";
 import { ErrorBox, fmt, PageHeader, Spinner } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 import { useProjectId } from "./ProjectLayout.tsx";
 
 type Item = {
@@ -28,7 +29,7 @@ const useHealth = (projectId: string) =>
 function Verdict({ h }: { h: Health }) {
   return h.verdict.ready ? (
     <span className="flex items-center gap-1.5 font-medium text-emerald-700 dark:text-emerald-300">
-      <CheckCircle2 className="size-4" /> Ready to publish
+      <CheckCircle2 className="size-4" /> {t("project.readyToPublish")}{" "}
     </span>
   ) : (
     <span className="flex items-center gap-1.5 font-medium text-amber-700 dark:text-amber-300">
@@ -65,18 +66,22 @@ export function HealthPage() {
   const info = h.items.filter((i) => i.severity === "info");
   return (
     <div className="mx-auto max-w-4xl space-y-4 p-4 sm:p-6">
-      <PageHeader title="Health" subtitle="What stands between this project and publishing, and where to fix it." />
+      <PageHeader title={t("route.health")} subtitle={t("project.whatStandsBetweenThisProjectAndPublishingAndWher")} />
       <div className="card flex flex-wrap items-center gap-x-6 gap-y-2 p-4 text-sm">
         <Verdict h={h} />
         <span className="muted">
-          Spend {fmt.usd(h.spend.usd)}
-          {h.spend.budgetUsd != null ? ` of ${fmt.usd(h.spend.budgetUsd)} budget` : " (no budget cap)"}
+          {t("dashboard.spend")} {fmt.usd(h.spend.usd)}
+          {h.spend.budgetUsd != null
+            ? ` ${t("project.ofBudget", { budget: fmt.usd(h.spend.budgetUsd) })}`
+            : ` ${t("project.noBudgetCap")}`}
         </span>
-        <span className="muted">On disk {fmt.bytes(h.disk.totalBytes)}</span>
+        <span className="muted">
+          {t("project.onDisk")} {fmt.bytes(h.disk.totalBytes)}
+        </span>
       </div>
       {[
-        { title: "Blocking", items: blocking, Icon: AlertTriangle, tone: "text-amber-600" },
-        { title: "Worth knowing", items: info, Icon: Info, tone: "muted" },
+        { title: t("project.blocking"), items: blocking, Icon: AlertTriangle, tone: "text-amber-600" },
+        { title: t("project.worthKnowing"), items: info, Icon: Info, tone: "muted" },
       ].map(
         (g) =>
           g.items.length > 0 && (
@@ -93,7 +98,7 @@ export function HealthPage() {
             </section>
           ),
       )}
-      {!h.items.length && <p className="muted text-sm">Nothing to report: everything is current.</p>}
+      {!h.items.length && <p className="muted text-sm">{t("project.nothingToReportEverythingIsCurrent")}</p>}
       <Accessibility projectId={projectId} />
     </div>
   );
@@ -134,23 +139,22 @@ function Accessibility({ projectId }: { projectId: string }) {
     </Link>
   );
   return (
-    <section className="card space-y-3 p-4" aria-label="Accessibility">
+    <section className="card space-y-3 p-4" aria-label={t("project.accessibility")}>
       <h2 className="flex items-center gap-1.5 text-sm font-medium">
-        <Accessibility2 className="size-4" /> Accessibility
+        <Accessibility2 className="size-4" /> {t("project.accessibility")}{" "}
       </h2>
       <p className="text-sm">
-        Alt text: {a.altText.written} of {a.altText.panels} panels written by hand; the rest are described from their
-        story beat, dialogue and sound effects (EPUBs and readers use it).
+        {t("project.altTextSummary", { written: a.altText.written, panels: a.altText.panels })}
         {a.altText.empty.length > 0 && (
-          <span className="text-amber-600"> {a.altText.empty.length} panel(s) have nothing to describe them by.</span>
+          <span className="text-amber-600"> {t("project.altTextEmpty", { count: a.altText.empty.length })}</span>
         )}{" "}
         <a className="text-accent-500 hover:underline" href={`/api/projects/${projectId}/transcript?download=1`}>
-          Narration transcript
+          {t("project.narrationTranscript")}{" "}
         </a>
       </p>
       {a.readingOrder.length > 0 && (
         <div className="text-sm">
-          <h3 className="font-medium">Reading order</h3>
+          <h3 className="font-medium">{t("project.readingOrder")}</h3>
           <ul className="space-y-0.5">
             {a.readingOrder.map((r) => (
               <li key={r.pageId}>
@@ -163,7 +167,7 @@ function Accessibility({ projectId }: { projectId: string }) {
       )}
       {a.lettering.length > 0 && (
         <div className="text-sm">
-          <h3 className="font-medium">Lettering</h3>
+          <h3 className="font-medium">{t("project.lettering")}</h3>
           <ul className="space-y-0.5">
             {a.lettering.slice(0, 50).map((l, i) => (
               <li key={`${l.pageId}-${i}`}>
@@ -178,7 +182,7 @@ function Accessibility({ projectId }: { projectId: string }) {
         </div>
       )}
       {!a.readingOrder.length && !a.lettering.length && (
-        <p className="muted text-sm">Reading order and lettering contrast and size: nothing to fix.</p>
+        <p className="muted text-sm">{t("project.readingOrderAndLetteringContrastAndSizeNothingTo")}</p>
       )}
     </section>
   );
@@ -194,10 +198,10 @@ export function HealthCard({ projectId }: { projectId: string }) {
     <div className="card space-y-2 p-4 text-xs">
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="mr-auto flex items-center gap-2 text-sm font-medium">
-          <HeartPulse className="size-4" /> Health
+          <HeartPulse className="size-4" /> {t("route.health")}{" "}
         </h3>
         <Link to="/projects/$projectId/health" params={{ projectId }} className="text-accent-500 hover:underline">
-          Details →
+          {t("project.details")}{" "}
         </Link>
       </div>
       <div className="text-sm">

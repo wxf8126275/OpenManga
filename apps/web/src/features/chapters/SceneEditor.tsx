@@ -4,17 +4,18 @@ import { del, patch, put } from "../../api/client.ts";
 import { useAction } from "../../api/hooks.ts";
 import type { ChapterDetail } from "../../api/types.ts";
 import { ConfirmDialog, TagInput } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 import { BulkGenerateButton } from "../pages/BulkGenerate.tsx";
 import { useLocationStates } from "../world/LocationStates.tsx";
 
 type Scene = ChapterDetail["scenes"][number];
 type Option = { id: string; name: string };
 const TEXT_FIELDS = [
-  ["purpose", "Purpose"],
-  ["opening", "Opening"],
-  ["progression", "Progression"],
-  ["climax", "Climax"],
-  ["ending", "Ending"],
+  ["purpose", t("chapters.fieldPurpose")],
+  ["opening", t("chapters.fieldOpening")],
+  ["progression", t("chapters.fieldProgression")],
+  ["climax", t("chapters.fieldClimax")],
+  ["ending", t("chapters.fieldEnding")],
 ] as const;
 
 function StateRows({
@@ -38,21 +39,21 @@ function StateRows({
             <input
               className="input w-40"
               value={k}
-              placeholder="subject"
-              aria-label="State subject"
+              placeholder={t("chapters.subjectPlaceholder")}
+              aria-label={t("chapters.stateSubject")}
               onChange={(e) => setRow(i, e.target.value, v)}
             />
             <input
               className="input"
               value={v}
-              placeholder="state"
-              aria-label="State value"
+              placeholder={t("chapters.statePlaceholder")}
+              aria-label={t("chapters.stateValue")}
               onChange={(e) => setRow(i, k, e.target.value)}
             />
             <button
               type="button"
               className="btn-ghost"
-              aria-label="Remove state"
+              aria-label={t("chapters.removeState")}
               onClick={() => onChange(Object.fromEntries(rows.filter((_, j) => j !== i)))}
             >
               <X className="size-4" />
@@ -64,7 +65,7 @@ function StateRows({
           className="btn-ghost text-xs"
           onClick={() => onChange({ ...value, [`subject ${rows.length + 1}`]: "" })}
         >
-          <Plus className="size-3" /> Add state
+          <Plus className="size-3" /> {t("bible.addState")}{" "}
         </button>
       </div>
     </div>
@@ -94,9 +95,12 @@ export function SceneEditor({
       await patch(`/scenes/${id}`, body);
       await put(`/scenes/${id}/beats`, { beats: beats.filter((b) => b.trim()) });
     },
-    { success: "Scene saved", onSuccess: onChanged },
+    { success: t("chapters.sceneSaved"), onSuccess: onChanged },
   );
-  const remove = useAction(() => del(`/scenes/${scene.id}`), { success: "Scene deleted", onSuccess: onChanged });
+  const remove = useAction(() => del(`/scenes/${scene.id}`), {
+    success: t("chapters.sceneDeleted"),
+    onSuccess: onChanged,
+  });
   const text = (k: keyof Scene, label: string, multiline = false) => {
     const common = {
       value: String(s[k] ?? ""),
@@ -140,7 +144,7 @@ export function SceneEditor({
             <BulkGenerateButton
               projectId={projectId}
               scope={{ sceneId: scene.id }}
-              label="Generate scene"
+              label={t("chapters.generateScene")}
               className="btn-secondary px-2 py-1 text-xs"
             />
           </div>
@@ -151,13 +155,13 @@ export function SceneEditor({
           <div className="grid gap-3 sm:grid-cols-2">
             {text("title", "Title")}
             <label className="block">
-              <span className="label">Location</span>
+              <span className="label">{t("project.checkLocation")}</span>
               <select
                 className="input"
                 value={s.locationId ?? ""}
                 onChange={(e) => setS({ ...s, locationId: e.target.value || null, locationStateId: null })}
               >
-                <option value="">None</option>
+                <option value="">{t("series.none")}</option>
                 {locations.map((l) => (
                   <option key={l.id} value={l.id}>
                     {l.name}
@@ -177,7 +181,7 @@ export function SceneEditor({
           </div>
           {text("summary", "Summary", true)}
           <div>
-            <span className="label">Characters present</span>
+            <span className="label">{t("chapters.charactersPresent")}</span>
             <div className="flex flex-wrap gap-1">
               {cast.map((c) => {
                 const on = s.characterIds.includes(c.id);
@@ -206,23 +210,31 @@ export function SceneEditor({
             ))}
           </div>
           <div>
-            <span className="label">Continuity notes</span>
+            <span className="label">{t("chapters.continuityNotes")}</span>
             <TagInput
               value={s.continuityNotes}
               onChange={(v) => setS({ ...s, continuityNotes: v })}
-              placeholder="coat removed, rain started…"
+              placeholder={t("chapters.continuityPlaceholder")}
             />
           </div>
           <div className="grid gap-3 lg:grid-cols-2">
-            <StateRows label="Initial state" value={s.initialState} onChange={(v) => setS({ ...s, initialState: v })} />
-            <StateRows label="Final state" value={s.finalState} onChange={(v) => setS({ ...s, finalState: v })} />
+            <StateRows
+              label={t("chapters.initialState")}
+              value={s.initialState}
+              onChange={(v) => setS({ ...s, initialState: v })}
+            />
+            <StateRows
+              label={t("chapters.finalState")}
+              value={s.finalState}
+              onChange={(v) => setS({ ...s, finalState: v })}
+            />
           </div>
           <div>
-            <span className="label">Continuity deltas</span>
+            <span className="label">{t("chapters.continuityDeltas")}</span>
             <TagInput value={s.continuityDeltas} onChange={(v) => setS({ ...s, continuityDeltas: v })} />
           </div>
           <div>
-            <span className="label">Beats</span>
+            <span className="label">{t("chapters.beats")}</span>
             <div className="space-y-1">
               {beats.map((b, i) => (
                 <div key={i} className="flex gap-1">
@@ -230,13 +242,13 @@ export function SceneEditor({
                   <input
                     className="input"
                     value={b}
-                    aria-label={`Beat ${i + 1}`}
+                    aria-label={t("chapters.beatAria", { number: i + 1 })}
                     onChange={(e) => setBeats(beats.map((x, j) => (j === i ? e.target.value : x)))}
                   />
                   <button
                     type="button"
                     className="btn-ghost"
-                    aria-label="Remove beat"
+                    aria-label={t("chapters.removeBeat")}
                     onClick={() => setBeats(beats.filter((_, j) => j !== i))}
                   >
                     <X className="size-4" />
@@ -244,30 +256,30 @@ export function SceneEditor({
                 </div>
               ))}
               <button type="button" className="btn-ghost text-xs" onClick={() => setBeats([...beats, ""])}>
-                <Plus className="size-3" /> Add beat
+                <Plus className="size-3" /> {t("chapters.addBeat")}{" "}
               </button>
             </div>
           </div>
           <div className="flex gap-2">
             <button type="button" className="btn-primary" disabled={save.isPending} onClick={() => save.mutate()}>
-              Save scene
+              {t("chapters.saveScene")}{" "}
             </button>
             <button type="button" className="btn-ghost ml-auto text-red-500" onClick={() => setConfirmDelete(true)}>
-              <Trash2 className="size-4" /> Delete
+              <Trash2 className="size-4" /> {t("series.delete")}{" "}
             </button>
           </div>
         </div>
       )}
       <ConfirmDialog
         open={confirmDelete}
-        title="Delete scene?"
+        title={t("chapters.deleteScene")}
         danger
-        confirmLabel="Delete"
+        confirmLabel={t("series.delete")}
         busy={remove.isPending}
         onClose={() => setConfirmDelete(false)}
         onConfirm={() => remove.mutate()}
       >
-        Pages and panels keep existing but lose their scene link.
+        {t("chapters.pagesAndPanelsKeepExistingButLoseTheirSceneLink")}{" "}
       </ConfirmDialog>
     </div>
   );
@@ -287,9 +299,9 @@ function StatePick({
   if (!states.data?.length) return null;
   return (
     <label className="block">
-      <span className="label">Location state</span>
+      <span className="label">{t("chapters.locationState")}</span>
       <select className="input" value={value ?? ""} onChange={(e) => onChange(e.target.value || null)}>
-        <option value="">By time, weather and chapter</option>
+        <option value="">{t("chapters.byTimeWeatherAndChapter")}</option>
         {states.data.map((st) => (
           <option key={st.id} value={st.id}>
             {st.name}

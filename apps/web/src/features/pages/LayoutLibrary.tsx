@@ -4,6 +4,7 @@ import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { del, get, patch, post } from "../../api/client.ts";
 import { ConfirmDialog, Spinner, toast } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 import { LayoutThumb } from "./BulkGenerate.tsx";
 
 /**
@@ -42,14 +43,10 @@ export function LayoutLibrary({
   };
   return (
     <section className="card space-y-3 p-4">
-      <h2 className="font-medium">Page layouts</h2>
-      <p className="muted text-xs">
-        Your saved layouts (save one from any page: page editor → Page tab → Save as layout). Turn on the ones this
-        project uses: planning a chapter gives each new page one with its number of panels, in turn, and you can re-lay
-        existing pages with them here or on a chapter. Pages no layout fits keep the built-in templates.
-      </p>
+      <h2 className="font-medium">{t("pages.pageLayouts")}</h2>
+      <p className="muted text-xs">{t("pages.yourSavedLayoutsSaveOneFromAnyPagePageEditorPage")} </p>
       {q.isLoading && <Spinner />}
-      {q.data && !all.length && <p className="muted text-sm">No saved layouts yet.</p>}
+      {q.data && !all.length && <p className="muted text-sm">{t("pages.noSavedLayoutsYet")}</p>}
       <ul className="grid gap-2 sm:grid-cols-2">
         {all.map((l) => {
           const on = inProject.some((x) => x.id === l.id);
@@ -60,7 +57,7 @@ export function LayoutLibrary({
               <div className="min-w-0 flex-1 space-y-1">
                 <input
                   className="input py-1 text-sm"
-                  aria-label={`Name of ${l.name}`}
+                  aria-label={t("pages.nameAria", { name: l.name })}
                   defaultValue={l.name}
                   disabled={!inLibrary || disabled}
                   onBlur={(e) => {
@@ -82,14 +79,14 @@ export function LayoutLibrary({
                       onChange(e.target.checked ? [...inProject, l] : inProject.filter((x) => x.id !== l.id))
                     }
                   />
-                  Use in this project · {l.frames.length} panel{l.frames.length === 1 ? "" : "s"}
+                  {t("pages.useInThisProject")} {l.frames.length} panel{l.frames.length === 1 ? "" : "s"}
                 </label>
               </div>
               {inLibrary && (
                 <button
                   type="button"
                   className="btn-ghost p-1"
-                  aria-label={`Delete ${l.name}`}
+                  aria-label={t("pages.deleteAria", { name: l.name })}
                   disabled={busy || disabled}
                   onClick={() =>
                     void run(async () => {
@@ -111,12 +108,12 @@ export function LayoutLibrary({
         disabled={busy || disabled || !inProject.length}
         onClick={() => setConfirmApply(true)}
       >
-        Re-lay every page with these layouts
+        {t("pages.reLayEveryPageWithTheseLayouts")}{" "}
       </button>
       <ConfirmDialog
         open={confirmApply}
-        title="Re-lay every page of the project?"
-        confirmLabel="Re-lay pages"
+        title={t("pages.reLayEveryPageOfTheProject")}
+        confirmLabel={t("pages.reLayPages")}
         busy={busy}
         onClose={() => setConfirmApply(false)}
         onConfirm={() =>
@@ -127,9 +124,7 @@ export function LayoutLibrary({
           })
         }
       >
-        Each page takes one of the layouts on with its number of panels, in turn; the panels keep their art and text. If
-        you just turned layouts on, wait until the page says Saved. Locked pages and pages no layout fits stay as they
-        are.
+        {t("pages.eachPageTakesOneOfTheLayoutsOnWithItsNumberOfPan")}{" "}
       </ConfirmDialog>
     </section>
   );

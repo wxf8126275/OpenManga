@@ -32,6 +32,7 @@ import { API_BASE, ApiError, assetUrl, get, post } from "../../api/client.ts";
 import { qk } from "../../api/hooks.ts";
 import type { ProjectOverview } from "../../api/types.ts";
 import { ConfirmDialog, ErrorBox, Field, Modal, Spinner, toast } from "../../components/ui.tsx";
+import { t as tr } from "../../i18n/index.tsx";
 
 type Crop = { left: number; top: number; width: number; height: number };
 type PreviewSegment = {
@@ -185,7 +186,7 @@ export function buildTimeline(
     const c = branding?.[which];
     if (!c || !shots.length) return;
     const n = cardFrames(c.durationMs, FPS);
-    const label = which === "intro" ? "Intro card" : "Outro card";
+    const label = which === "intro" ? tr("project.introCard") : tr("project.outroCard");
     timed.push({
       key: which,
       label,
@@ -227,12 +228,12 @@ export function buildTimeline(
         : undefined;
     const intro = openingShots && g.first === openingShots ? branding?.intro : null;
     const cards = [
-      ...(intro ? [{ key: "intro", label: "Intro card", which: "intro", c: intro }] : []),
+      ...(intro ? [{ key: "intro", label: tr("project.introCard"), which: "intro", c: intro }] : []),
       ...(chapter
         ? [
             {
               key: `chapter-${chapter.chapterId}`,
-              label: "Chapter card",
+              label: tr("video.chapterCard"),
               which: `chapter-${chapter.chapterId}`,
               c: chapter,
             },
@@ -795,7 +796,7 @@ export function VideoPreview({
     setPosting(true);
     try {
       await post(`/panels/${notePanel.id}/comments`, { body: note.trim(), timecodeMs: Math.round(clock) });
-      toast.success(`Comment added to ${shot?.label} at ${mmss(clock)}`);
+      toast.success(tr("video.commentAdded", { shot: shot?.label ?? "", time: mmss(clock) }));
       setNote("");
       setNoting(false);
     } catch (e) {
@@ -863,7 +864,7 @@ export function VideoPreview({
         acknowledgeIssues,
       });
       setNotReady(false);
-      toast.success("Final render queued — follow it on the Exports page");
+      toast.success(tr("video.finalRenderQueuedFollowItOnTheExportsPage"));
     } catch (e) {
       if (e instanceof ApiError && e.code === "export_not_ready") setNotReady(true);
       else toast.error(e);
@@ -919,7 +920,7 @@ export function VideoPreview({
                   type="button"
                   className="relative block cursor-pointer overflow-hidden rounded-lg bg-black p-0"
                   style={{ width: stageW, height: (stageW * H) / W }}
-                  aria-label={playing ? "Pause" : "Play"}
+                  aria-label={playing ? tr("narration.pause") : tr("video.play")}
                   disabled={!timeline.totalMs}
                   onClick={togglePlay}
                 >
@@ -963,18 +964,19 @@ export function VideoPreview({
                 <button
                   type="button"
                   className="btn-ghost p-1.5"
-                  aria-label="Previous shot"
+                  aria-label={tr("video.previousShot")}
                   onClick={() => seek((timeline.timed[Math.max(0, current - 1)]?.startMs ?? 0) + 1)}
                 >
                   <SkipBack className="size-4" />
                 </button>
                 <button type="button" className="btn-primary" onClick={togglePlay} disabled={!timeline.totalMs}>
-                  {playing ? <Pause className="size-4" /> : <Play className="size-4" />} {playing ? "Pause" : "Play"}
+                  {playing ? <Pause className="size-4" /> : <Play className="size-4" />}{" "}
+                  {playing ? tr("narration.pause") : tr("video.play")}
                 </button>
                 <button
                   type="button"
                   className="btn-ghost p-1.5"
-                  aria-label="Next shot"
+                  aria-label={tr("video.nextShot")}
                   onClick={() => seek((timeline.timed[current + 1]?.startMs ?? timeline.totalMs) + 1)}
                 >
                   <SkipForward className="size-4" />
@@ -987,7 +989,7 @@ export function VideoPreview({
                   step={100}
                   value={clock}
                   onChange={(e) => seek(Number(e.target.value))}
-                  aria-label="Seek"
+                  aria-label={tr("video.seek")}
                 />
                 <span className="muted text-xs tabular-nums">
                   {mmss(clock)} / {mmss(timeline.totalMs)} · shot {current + 1}/{timeline.timed.length}
@@ -1010,48 +1012,51 @@ export function VideoPreview({
                     aria-pressed={noting}
                     disabled={!notePanel}
                     title={
-                      notePanel ? "Comment on this shot at this moment" : "Comments at a moment need the panel cut"
+                      notePanel
+                        ? tr("video.commentOnThisShotAtThisMoment")
+                        : tr("video.commentsAtAMomentNeedThePanelCut")
                     }
                     onClick={() => {
                       setPlaying(false);
                       setNoting((v) => !v);
                     }}
                   >
-                    <MessageSquarePlus className="size-4" /> <span className="hidden sm:inline">Comment</span>
+                    <MessageSquarePlus className="size-4" />{" "}
+                    <span className="hidden sm:inline">{tr("comments.comment")}</span>
                   </button>
                 )}
                 <button
                   type="button"
                   className={`btn-ghost p-1.5 ${showSubs ? "bg-[var(--panel-2)]" : ""}`}
                   aria-pressed={showSubs}
-                  title="Show or hide subtitles on the picture (C)"
+                  title={tr("video.showOrHideSubtitlesOnThePictureC")}
                   onClick={() => setShowSubs((v) => !v)}
                 >
-                  <Captions className="size-4" /> <span className="hidden sm:inline">Subtitles</span>
+                  <Captions className="size-4" /> <span className="hidden sm:inline">{tr("video.subtitles")}</span>
                 </button>
                 <button
                   type="button"
                   className={`btn-ghost p-1.5 ${showLines ? "bg-[var(--panel-2)]" : ""}`}
                   aria-pressed={showLines}
-                  title="Show or hide the shot list"
+                  title={tr("video.showOrHideTheShotList")}
                   onClick={() => setShowLines((v) => !v)}
                 >
-                  <ListVideo className="size-4" /> <span className="hidden sm:inline">Lines</span>
+                  <ListVideo className="size-4" /> <span className="hidden sm:inline">{tr("video.linesToggle")}</span>
                 </button>
                 <button
                   type="button"
                   className={`btn-ghost p-1.5 ${showOptions ? "bg-[var(--panel-2)]" : ""}`}
                   aria-pressed={showOptions}
-                  title="Show or hide the render settings"
+                  title={tr("video.showOrHideTheRenderSettings")}
                   onClick={() => setShowOptions((v) => !v)}
                 >
-                  <Settings2 className="size-4" /> <span className="hidden sm:inline">Settings</span>
+                  <Settings2 className="size-4" /> <span className="hidden sm:inline">{tr("route.settings")}</span>
                 </button>
                 <button
                   type="button"
                   className="btn-ghost p-1.5"
-                  aria-label={fullscreen ? "Exit full screen" : "Full screen"}
-                  title={fullscreen ? "Exit full screen (F)" : "Full screen (F)"}
+                  aria-label={fullscreen ? tr("video.exitFullScreen") : tr("video.fullScreen")}
+                  title={fullscreen ? tr("video.exitFullScreenF") : tr("video.fullScreenF")}
                   onClick={toggleFullscreen}
                 >
                   {fullscreen ? <Minimize className="size-4" /> : <Maximize className="size-4" />}
@@ -1071,14 +1076,14 @@ export function VideoPreview({
                   </span>
                   <input
                     className="input min-w-0 flex-1"
-                    aria-label="Comment at this moment"
-                    placeholder="What should change here?"
+                    aria-label={tr("video.commentAtThisMoment")}
+                    placeholder={tr("video.whatShouldChangeHere")}
                     maxLength={4000}
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
                   />
                   <button type="submit" className="btn-primary" disabled={posting || !note.trim()}>
-                    Comment
+                    {tr("comments.comment")}{" "}
                   </button>
                 </form>
               )}
@@ -1086,7 +1091,7 @@ export function VideoPreview({
               {showOptions && (
                 <div className="shrink-0 space-y-2">
                   <div className="grid gap-3 sm:grid-cols-4">
-                    <Field label="Shape">
+                    <Field label={tr("exports.shape")}>
                       <select
                         className="input"
                         value={o.aspect}
@@ -1098,13 +1103,13 @@ export function VideoPreview({
                           setO({ ...o, aspect, pageWidthRatio: aspect === "16:9" ? 0.6 : 1 });
                         }}
                       >
-                        <option value="16:9">16:9 landscape</option>
-                        <option value="9:16">9:16 vertical (Shorts)</option>
-                        <option value="1:1">1:1 square</option>
+                        <option value="16:9">{tr("project.videoAspectLandscape")}</option>
+                        <option value="9:16">{tr("video.aspectVerticalShorts")}</option>
+                        <option value="1:1">{tr("project.videoAspectSquare")}</option>
                       </select>
                     </Field>
                     {!scope.panelId && !scope.panelIds && (
-                      <Field label="Cut">
+                      <Field label={tr("video.cut")}>
                         <select
                           className="input"
                           value={o.cut}
@@ -1114,12 +1119,16 @@ export function VideoPreview({
                             setO({ ...o, cut: e.target.value as Options["cut"] });
                           }}
                         >
-                          <option value="panel">Panel cut (Ken Burns)</option>
-                          <option value="page">Page cut</option>
+                          <option value="panel">{tr("video.panelCutKenBurns")}</option>
+                          <option value="page">{tr("video.pageCut")}</option>
                         </select>
                       </Field>
                     )}
-                    <Field label={`Min seconds per ${o.cut === "panel" ? "panel" : "page"}`}>
+                    <Field
+                      label={tr("video.minSecondsPer", {
+                        kind: o.cut === "panel" ? tr("reader.panel") : tr("reader.page"),
+                      })}
+                    >
                       <input
                         className="input"
                         type="number"
@@ -1131,7 +1140,7 @@ export function VideoPreview({
                       />
                     </Field>
                     {o.cut === "panel" ? (
-                      <Field label={`Zoom ${Math.round(o.zoom * 100)}%`}>
+                      <Field label={tr("video.zoomPercent", { percent: Math.round(o.zoom * 100) })}>
                         <input
                           type="range"
                           className="w-full"
@@ -1143,22 +1152,22 @@ export function VideoPreview({
                         />
                       </Field>
                     ) : (
-                      <Field label="Page framing">
+                      <Field label={tr("exports.pageFraming")}>
                         <select
                           className="input"
                           value={o.framing}
                           onChange={(e) => setO({ ...o, framing: e.target.value as Options["framing"] })}
                         >
-                          <option value="width">3/5 width, slow scroll</option>
-                          <option value="scroll">3/5 width, scroll the whole page</option>
-                          <option value="height">Whole page visible</option>
+                          <option value="width">{tr("video.framingWidthSlow")}</option>
+                          <option value="scroll">{tr("video.framingWidthContinuous")}</option>
+                          <option value="height">{tr("video.wholePageVisible")}</option>
                         </select>
                       </Field>
                     )}
                     <div className="flex items-end">
                       {scope.chapterId && !shareToken && (
                         <button type="button" className="btn-secondary w-full" onClick={() => void render(false)}>
-                          <Clapperboard className="size-4" /> Render final video
+                          <Clapperboard className="size-4" /> {tr("video.renderFinalVideo")}{" "}
                         </button>
                       )}
                     </div>
@@ -1217,13 +1226,12 @@ export function VideoPreview({
           )}
           <ConfirmDialog
             open={notReady}
-            title="Render anyway?"
-            confirmLabel="Render anyway"
+            title={tr("video.renderAnyway")}
+            confirmLabel={tr("project.renderAnyway")}
             onClose={() => setNotReady(false)}
             onConfirm={() => void render(true)}
           >
-            The readiness check found missing artwork, narration or audio in this chapter. The Exports page lists the
-            details. Render anyway?
+            {tr("video.theReadinessCheckFoundMissingArtworkNarrationOrA")}{" "}
           </ConfirmDialog>
         </Modal>
       </Playing.Provider>
@@ -1235,7 +1243,7 @@ export function VideoPreview({
 export function PreviewVideoButton({
   projectId,
   scope,
-  label = "Preview video",
+  label = tr("video.previewVideoFallback"),
   title,
   className = "btn-secondary",
   defaultAspect,

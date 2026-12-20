@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { get } from "../../api/client.ts";
 import { clsx } from "../../components/ui.tsx";
+import { t as tr } from "../../i18n/index.tsx";
 import { ProgressBar } from "../generation/shared.tsx";
 
 type ChapterProgress = {
@@ -46,20 +47,22 @@ export function SynthesisProgress({ projectId, language }: { projectId: string; 
   const running = t.queued + t.processing;
   const shown = open ? d.chapters : d.chapters.filter((c) => c.queued + c.processing + c.failed > 0);
   return (
-    <section className="card mb-3 p-3" aria-label="Narration synthesis progress">
+    <section className="card mb-3 p-3" aria-label={tr("narration.narrationSynthesisProgress")}>
       <div className="flex flex-wrap items-baseline gap-2 text-sm">
-        <h2 className="font-medium">Speech across {t.chapters} chapters</h2>
+        <h2 className="font-medium">
+          {tr("narration.speechAcross")} {t.chapters} chapters
+        </h2>
         <span className="muted text-xs">
           {t.withAudio} / {t.segments} segments
           {running > 0 ? ` · ${t.processing} synthesising, ${t.queued} queued` : ""}
           {t.failed > 0 ? ` · ${t.failed} failed` : ""}
         </span>
         <button type="button" className="btn-ghost ml-auto text-xs" onClick={() => setOpen(!open)}>
-          {open ? "Show only active" : "Show all chapters"}
+          {open ? tr("narration.showOnlyActive") : tr("narration.showAllChapters")}
         </button>
       </div>
       <div className="mt-2">
-        <ProgressBar value={pct(t.withAudio, t.segments)} label="Segments with audio" />
+        <ProgressBar value={pct(t.withAudio, t.segments)} label={tr("narration.segmentsWithAudio")} />
       </div>
       {shown.length > 0 && (
         <ul className="mt-2 space-y-1 text-xs">
@@ -72,7 +75,7 @@ export function SynthesisProgress({ projectId, language }: { projectId: string; 
                 className="w-56 shrink-0 truncate hover:underline"
                 title={c.title}
               >
-                Ch. {c.order} — {c.title}
+                {tr("comments.chapterNumber", { order: c.order })} — {c.title}
               </Link>
               <span className="muted w-20 shrink-0 tabular-nums">
                 {c.withAudio}/{c.segments}

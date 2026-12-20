@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { API_BASE, get } from "../../api/client.ts";
 import { Field, Spinner } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 
 export const PRINT_SIZES = [
   ["kdp_5x8", 'KDP 5" × 8"'],
@@ -13,7 +14,7 @@ export const PRINT_SIZES = [
   ["A4", "A4"],
   ["A5", "A5"],
   ["B5", "B5"],
-  ["letter", "Letter"],
+  ["letter", t("exports.paperLetter")],
   ["tankobon", "Tankōbon"],
 ] as const;
 
@@ -73,18 +74,20 @@ export function CoverCheck(props: {
   return (
     <div className="space-y-2 rounded-lg border border-[var(--border)] p-2 text-xs" data-testid="cover-check">
       <dl className="grid grid-cols-2 gap-x-2 gap-y-0.5">
-        <dt className="muted">Pages</dt>
+        <dt className="muted">{t("project.statPages")}</dt>
         <dd>{pageCount}</dd>
-        <dt className="muted">Spine</dt>
+        <dt className="muted">{t("exports.spine")}</dt>
         <dd>{inches(layout.spineIn)}</dd>
-        <dt className="muted">Full cover with bleed</dt>
+        <dt className="muted">{t("exports.fullCoverWithBleed")}</dt>
         <dd>
           {inches(layout.widthIn)} × {inches(layout.heightIn)}
         </dd>
         {layout.artDpi !== null && (
           <>
-            <dt className="muted">Front art</dt>
-            <dd>{layout.artDpi} DPI</dd>
+            <dt className="muted">{t("exports.frontArt")}</dt>
+            <dd>
+              {layout.artDpi} {t("exports.dPI")}
+            </dd>
           </>
         )}
       </dl>
@@ -132,10 +135,14 @@ export function PreflightReport({ report, grey }: { report: PreflightReportData;
     <div className="mt-2 space-y-3 text-sm" data-testid="preflight-report">
       <div className="flex flex-wrap gap-1.5 text-xs">
         <span className="rounded bg-[var(--panel-2)] px-1.5 py-0.5">
-          {report.pageCount} pages{report.evenPageCount ? "" : " (odd)"}
+          {report.pageCount} pages{report.evenPageCount ? "" : ` ${t("exports.odd")}`}
         </span>
-        <span className="rounded bg-[var(--panel-2)] px-1.5 py-0.5">Lowest {report.lowestDpi} DPI</span>
-        <span className="rounded bg-[var(--panel-2)] px-1.5 py-0.5">Most ink {report.maxInkPct}%</span>
+        <span className="rounded bg-[var(--panel-2)] px-1.5 py-0.5">
+          {t("exports.lowest")} {report.lowestDpi} {t("exports.dPI")}
+        </span>
+        <span className="rounded bg-[var(--panel-2)] px-1.5 py-0.5">
+          {t("exports.mostInk")} {report.maxInkPct}%
+        </span>
         <span className="rounded bg-[var(--panel-2)] px-1.5 py-0.5">
           {report.fonts.length} font{report.fonts.length === 1 ? "" : "s"}
         </span>
@@ -143,7 +150,7 @@ export function PreflightReport({ report, grey }: { report: PreflightReportData;
       <PrintIssues issues={report.issues} ok="Preflight: nothing to fix." />
       {report.fonts.length > 0 && (
         <p className="muted text-xs">
-          Fonts:{" "}
+          {t("exports.fonts")}{" "}
           {report.fonts
             .map(
               (f) =>
@@ -153,15 +160,18 @@ export function PreflightReport({ report, grey }: { report: PreflightReportData;
         </p>
       )}
       <details className="text-xs">
-        <summary className="cursor-pointer">Every page ({report.pages.length})</summary>
+        <summary className="cursor-pointer">
+          {t("exports.everyPage")}
+          {report.pages.length})
+        </summary>
         <div className="mt-1 max-h-64 overflow-auto">
           <table className="w-full text-left">
             <thead className="muted">
               <tr>
-                <th className="pr-2 font-normal">Page</th>
-                <th className="pr-2 font-normal">DPI (page / art)</th>
-                <th className="pr-2 font-normal">Ink</th>
-                <th className="font-normal">Proof shift</th>
+                <th className="pr-2 font-normal">{t("reader.page")}</th>
+                <th className="pr-2 font-normal">{t("exports.dPIPageArt")}</th>
+                <th className="pr-2 font-normal">{t("exports.ink")}</th>
+                <th className="font-normal">{t("exports.proofShift")}</th>
               </tr>
             </thead>
             <tbody>
@@ -185,34 +195,40 @@ export function PreflightReport({ report, grey }: { report: PreflightReportData;
       {pageId && (
         <div className="space-y-2">
           <Field
-            label={grey ? "Soft proof (black ink only)" : "Soft proof (through CMYK)"}
+            label={grey ? t("exports.softProofBlackInkOnly") : t("exports.softProofThroughCMYK")}
             hint={
               grey
-                ? "The page as a greyscale interior prints it."
-                : "Colours a press cannot print shift as they will on paper. A generic press profile, not your printer's."
+                ? t("exports.thePageAsAGreyscaleInteriorPrintsIt")
+                : t("exports.coloursAPressCannotPrintShiftAsTheyWillOnPaperAG")
             }
           >
             <select className="input" value={pageId} onChange={(e) => setPageId(e.target.value)}>
               {pages.map((p) => (
                 <option key={p.pageId} value={p.pageId}>
-                  Page {p.page} (ch{p.chapter} p{p.order})
-                  {p.pageId === report.mostShiftedPage?.pageId ? " — shifts most" : ""}
+                  {t("reader.page")} {p.page} {t("exports.ch")}
+                  {p.chapter} p{p.order}){p.pageId === report.mostShiftedPage?.pageId ? " — shifts most" : ""}
                 </option>
               ))}
             </select>
           </Field>
           <div className="grid grid-cols-2 gap-2">
             <figure>
-              <img className="w-full rounded border border-[var(--border)]" src={src()} alt="Page as rendered (RGB)" />
-              <figcaption className="muted mt-0.5 text-xs">RGB</figcaption>
+              <img
+                className="w-full rounded border border-[var(--border)]"
+                src={src()}
+                alt={t("exports.pageAsRenderedRGB")}
+              />
+              <figcaption className="muted mt-0.5 text-xs">{t("exports.rGB")}</figcaption>
             </figure>
             <figure>
               <img
                 className="w-full rounded border border-[var(--border)]"
                 src={src(grey ? "grey" : "cmyk")}
-                alt="Page soft-proofed for print"
+                alt={t("exports.pageSoftProofedForPrint")}
               />
-              <figcaption className="muted mt-0.5 text-xs">{grey ? "Black ink" : "CMYK proof"}</figcaption>
+              <figcaption className="muted mt-0.5 text-xs">
+                {grey ? t("exports.blackInk") : t("exports.cMYKProof")}
+              </figcaption>
             </figure>
           </div>
         </div>

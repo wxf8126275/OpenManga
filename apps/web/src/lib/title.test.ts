@@ -10,10 +10,8 @@ test("outside a project only the page is named", () => {
   expect(documentTitle(undefined)).toBe("OpenManga");
 });
 
-test("film projects say Shots, matching the sidebar", () => {
+test("film projects keep the caller's already-localized label", () => {
   const film = { title: "Night Bus", film: true };
-  expect(documentTitle("Pages", film)).toBe("Shots · Night Bus · OpenManga");
-  expect(documentTitle("Page editor", film)).toBe("Shot editor · Night Bus · OpenManga");
-  // Only those two are renamed.
+  expect(documentTitle("Shots", film)).toBe("Shots · Night Bus · OpenManga");
   expect(documentTitle("Cast", film)).toBe("Cast · Night Bus · OpenManga");
 });

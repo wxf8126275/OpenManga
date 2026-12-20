@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { TagInput } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 
 /** Labeled text input/textarea bound to one key of a record. */
 export function TextRow<T extends Record<string, unknown>>({
@@ -59,7 +60,7 @@ export function ListRow<T extends Record<string, unknown>>({
       <TagInput
         value={(value[k] as string[] | undefined) ?? []}
         disabled={disabled}
-        placeholder="Type and press Enter"
+        placeholder={t("cast.typeAndPressEnter")}
         onChange={(list) => onChange({ ...value, [k]: list })}
       />
     </div>
@@ -77,14 +78,14 @@ export function FieldGroup({ title, children }: { title: string; children: React
 
 export const VERSION_ACTIONS: Record<string, { status: string; label: string }[]> = {
   draft: [
-    { status: "approved", label: "Approve" },
-    { status: "superseded", label: "Supersede" },
+    { status: "approved", label: t("cast.approve") },
+    { status: "superseded", label: t("cast.supersede") },
   ],
   approved: [
-    { status: "locked", label: "Lock" },
-    { status: "draft", label: "Back to draft" },
-    { status: "superseded", label: "Supersede" },
+    { status: "locked", label: t("cast.lock") },
+    { status: "draft", label: t("cast.backToDraft") },
+    { status: "superseded", label: t("cast.supersede") },
   ],
-  locked: [{ status: "superseded", label: "Supersede" }],
+  locked: [{ status: "superseded", label: t("cast.supersede") }],
   superseded: [],
 };

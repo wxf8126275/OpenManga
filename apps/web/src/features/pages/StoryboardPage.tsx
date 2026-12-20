@@ -1,4 +1,4 @@
-import { describeShotRun, repeatedShots } from "@openmanga/domain/browser";
+import { repeatedShots } from "@openmanga/domain/browser";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -6,6 +6,8 @@ import { get, post } from "../../api/client.ts";
 import { qk } from "../../api/hooks.ts";
 import type { ChapterListItem, PanelRow } from "../../api/types.ts";
 import { AssetImage, ConfirmDialog, EmptyState, ErrorBox, PageHeader, Spinner, toast } from "../../components/ui.tsx";
+import { currentLang, t as tr } from "../../i18n/index.tsx";
+import { describeShotRunLocalized } from "../../i18n/labels.ts";
 import { useAiBody } from "../ai/AiPicker.tsx";
 import { CheckPanelsButton } from "../generation/CheckPanels.tsx";
 import { useProjectId } from "../project/ProjectLayout.tsx";
@@ -17,25 +19,25 @@ type Qa = { verdict?: string; stale?: boolean; assetId?: string; problems?: stri
 type Ctx = { repeated: Map<string, string> };
 
 const FILTERS: Record<string, { label: string; test: (p: Panel, ctx: Ctx) => boolean }> = {
-  all: { label: "All", test: () => true },
-  noArt: { label: "No artwork", test: (p: Panel) => !p.activeArtworkAssetId },
-  failed: { label: "Failed", test: (p: Panel) => p.status === "failed" },
-  review: { label: "Needs review", test: (p: Panel) => Boolean(p.review) },
+  all: { label: tr("comments.all"), test: () => true },
+  noArt: { label: tr("pages.noArtwork"), test: (p: Panel) => !p.activeArtworkAssetId },
+  failed: { label: tr("pages.failed"), test: (p: Panel) => p.status === "failed" },
+  review: { label: tr("pages.needsReview"), test: (p: Panel) => Boolean(p.review) },
   mismatch: {
-    label: "Check mismatch",
+    label: tr("pages.checkMismatch"),
     test: (p: Panel) => {
       const qa = p.qa as Qa;
       return qa?.verdict === "mismatch" && !qa.stale && qa.assetId === p.activeArtworkAssetId;
     },
   },
   unchecked: {
-    label: "Not checked",
+    label: tr("pages.notChecked"),
     test: (p: Panel) => {
       const qa = p.qa as Qa;
       return Boolean(p.activeArtworkAssetId) && (!qa || qa.stale || qa.assetId !== p.activeArtworkAssetId);
     },
   },
-  repeated: { label: "Repeated shot", test: (p: Panel, ctx: Ctx) => ctx.repeated.has(p.id) },
+  repeated: { label: tr("pages.repeatedShot"), test: (p: Panel, ctx: Ctx) => ctx.repeated.has(p.id) },
 };
 type Filter = "all" | "noArt" | "failed" | "review" | "mismatch" | "unchecked" | "repeated";
 
@@ -64,7 +66,7 @@ export function StoryboardPage() {
   const ctx = useMemo<Ctx>(() => {
     const repeated = new Map<string, string>();
     for (const run of repeatedShots(list.data?.panels ?? []))
-      for (const id of run.panelIds) repeated.set(id, describeShotRun(run));
+      for (const id of run.panelIds) repeated.set(id, describeShotRunLocalized(run, currentLang()));
     return { repeated };
   }, [list.data]);
   const shown = useMemo(
@@ -114,7 +116,7 @@ export function StoryboardPage() {
     try {
       if (ask.kind === "check") await post(`/panels/${ask.panel.id}/check`, aiText());
       else await post(`/panels/${ask.panel.id}/generate`, aiImage());
-      toast.success(ask.kind === "check" ? "Check queued" : "Generation queued");
+      toast.success(ask.kind === "check" ? tr("pages.checkQueued") : tr("pages.generationQueued"));
       setAsk(null);
     } catch (e) {
       toast.error(e);
@@ -127,13 +129,13 @@ export function StoryboardPage() {
   return (
     <div className="p-6">
       <PageHeader
-        title="Storyboard"
-        subtitle="Every panel of a chapter. Arrows move, Enter opens, C checks, G regenerates."
+        title={tr("route.storyboard")}
+        subtitle={tr("pages.everyPanelOfAChapterArrowsMoveEnterOpensCChecksG")}
         actions={
           <>
             <select
               className="input w-56"
-              aria-label="Chapter"
+              aria-label={tr("qa.chapterFallback")}
               value={chapterId}
               onChange={(e) =>
                 navigate({
@@ -145,7 +147,7 @@ export function StoryboardPage() {
             >
               {chapters.data?.chapters.map((c) => (
                 <option key={c.id} value={c.id}>
-                  Ch. {c.order} — {c.title}
+                  {tr("comments.chapterNumber", { order: c.order })} — {c.title}
                 </option>
               ))}
             </select>
@@ -154,7 +156,7 @@ export function StoryboardPage() {
           </>
         }
       />
-      <div className="mb-4 flex flex-wrap gap-1" role="tablist" aria-label="Filter">
+      <div className="mb-4 flex flex-wrap gap-1" role="tablist" aria-label={tr("pages.filter")}>
         {(Object.keys(FILTERS) as Filter[]).map((f) => {
           const n = (list.data?.panels ?? []).filter((p) => FILTERS[f]!.test(p, ctx)).length;
           return (
@@ -173,7 +175,9 @@ export function StoryboardPage() {
       </div>
       <ErrorBox error={list.error} onRetry={() => list.refetch()} />
       {list.isLoading && <Spinner className="size-6" />}
-      {list.data && !shown.length && <EmptyState title="Nothing here">No panel matches this filter.</EmptyState>}
+      {list.data && !shown.length && (
+        <EmptyState title={tr("bible.nothingHere")}>{tr("pages.noPanelMatchesThisFilter")}</EmptyState>
+      )}
       <div ref={grid} className="grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-3">
         {shown.map((p, i) => {
           const qa = p.qa as Qa;
@@ -200,7 +204,7 @@ export function StoryboardPage() {
             >
               <AssetImage
                 assetId={p.activeArtworkAssetId}
-                alt={`Page ${p.pageOrder} panel ${p.order}`}
+                alt={tr("pages.panelAlt", { page: p.pageOrder, panel: p.order })}
                 className="aspect-video w-full"
               />
               <div className="space-y-1 p-2 text-xs">
@@ -230,15 +234,15 @@ export function StoryboardPage() {
       </div>
       <ConfirmDialog
         open={Boolean(ask)}
-        title={ask?.kind === "check" ? "Check this panel?" : "Regenerate this panel?"}
-        confirmLabel={ask?.kind === "check" ? "Check" : "Regenerate"}
+        title={ask?.kind === "check" ? tr("pages.checkThisPanel") : tr("pages.regenerateThisPanel")}
+        confirmLabel={ask?.kind === "check" ? tr("bible.check") : tr("project.regenerate")}
         busy={busy}
         onClose={() => setAsk(null)}
         onConfirm={confirm}
       >
         {ask?.kind === "check"
-          ? "Runs the vision consistency check on this panel's artwork (one paid vision call)."
-          : "Generates new artwork for this panel (one paid image). The current version is kept in its history."}
+          ? tr("pages.runsTheVisionConsistencyCheckOnThisPanelsArtwork")
+          : tr("pages.generatesNewArtworkForThisPanelOnePaidImageTheCu")}
       </ConfirmDialog>
     </div>
   );

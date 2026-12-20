@@ -4,6 +4,7 @@ import { useState } from "react";
 import { get, post } from "../../api/client.ts";
 import { qk, useAction } from "../../api/hooks.ts";
 import { clsx, Spinner } from "../../components/ui.tsx";
+import { t as tr } from "../../i18n/index.tsx";
 
 type Trace = {
   text: string;
@@ -34,7 +35,7 @@ export function SourceTrace({ projectId, chapterId }: { projectId: string; chapt
   const key = [...qk.chapter(chapterId), "source"];
   const q = useQuery({ queryKey: key, queryFn: () => get<Trace>(`/chapters/${chapterId}/source`), enabled: open });
   const retrace = useAction(() => post(`/chapters/${chapterId}/source/trace`), {
-    success: "Panels traced to the current text",
+    success: tr("chapters.panelsTraced"),
     onSuccess: () => void qc.invalidateQueries({ queryKey: key }),
   });
   const [hover, setHover] = useState<string | null>(null);
@@ -61,20 +62,17 @@ export function SourceTrace({ projectId, chapterId }: { projectId: string; chapt
       open={open}
       onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}
     >
-      <summary className="cursor-pointer font-semibold">Story source</summary>
-      <p className="muted mt-1 text-xs">
-        Which part of the chapter text each panel tells, traced without AI from the panels' beats and dialogue. Hover a
-        passage to see its panel, scene and narration; click a marker to open the panel.
-      </p>
+      <summary className="cursor-pointer font-semibold">{tr("chapters.storySource")}</summary>
+      <p className="muted mt-1 text-xs">{tr("chapters.whichPartOfTheChapterTextEachPanelTellsTracedWit")} </p>
       {q.isLoading && <Spinner />}
-      {t && !t.text && <p className="muted mt-2 text-sm">This chapter has no text.</p>}
+      {t && !t.text && <p className="muted mt-2 text-sm">{tr("chapters.thisChapterHasNoText")}</p>}
       {t?.text && (
         <div className="mt-3 space-y-3">
           <div className="flex flex-wrap items-center gap-2 text-xs">
             {t.revision && (
               <span className="muted">
-                Story revision {t.revision.number}
-                {t.revision.offset === null ? " (this chapter's text is not in it word for word)" : ""}
+                {tr("chapters.storyRevision")} {t.revision.number}
+                {t.revision.offset === null ? tr("chapters.thisChaptersTextIsNotInItWordForWord") : ""}
               </span>
             )}
             <button
@@ -83,7 +81,7 @@ export function SourceTrace({ projectId, chapterId }: { projectId: string; chapt
               disabled={retrace.isPending}
               onClick={() => retrace.mutate()}
             >
-              Trace again
+              {tr("chapters.traceAgain")}{" "}
             </button>
           </div>
           {t.changed > 0 && (
@@ -102,7 +100,7 @@ export function SourceTrace({ projectId, chapterId }: { projectId: string; chapt
                         search={{ panelId: p.panelId }}
                         className="font-medium underline"
                       >
-                        Page {p.page}, panel {p.panel}
+                        {tr("reader.page")} {p.page}, panel {p.panel}
                       </Link>
                       <span className="muted"> was planned from: “{p.was}”</span>
                     </li>
@@ -121,9 +119,9 @@ export function SourceTrace({ projectId, chapterId }: { projectId: string; chapt
                   title={pc.panels
                     .map((p) =>
                       [
-                        `Page ${p.page}, panel ${p.panel}`,
-                        sceneOf(p.sceneId) && `Scene: ${sceneOf(p.sceneId)}`,
-                        ...narrationOf(p.panelId).map((n) => `Narration: ${n}`),
+                        tr("chapters.pagePanelTrace", { page: p.page, panel: p.panel }),
+                        sceneOf(p.sceneId) && tr("chapters.sceneTrace", { scene: sceneOf(p.sceneId) ?? "" }),
+                        ...narrationOf(p.panelId).map((n) => tr("chapters.narrationTrace", { text: n })),
                       ]
                         .filter(Boolean)
                         .join("\n"),
@@ -142,7 +140,7 @@ export function SourceTrace({ projectId, chapterId }: { projectId: string; chapt
                       to="/projects/$projectId/pages/$pageId"
                       params={{ projectId, pageId: p.pageId }}
                       search={{ panelId: p.panelId }}
-                      aria-label={`Open page ${p.page}, panel ${p.panel}`}
+                      aria-label={tr("chapters.openPagePanelAria", { page: p.page, panel: p.panel })}
                       className="mr-1 rounded bg-[var(--panel-2)] px-1 align-super text-[10px] font-medium no-underline"
                     >
                       {label(p)}

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { post } from "../../../api/client.ts";
 import { useAction } from "../../../api/hooks.ts";
+import { t } from "../../../i18n/index.tsx";
 import { AiChip, useAiBody } from "../../ai/AiPicker.tsx";
 import { useBoard } from "../../board/BoardPage.tsx";
 import { useProjectId } from "../../project/ProjectLayout.tsx";
@@ -39,30 +40,30 @@ export function ImageTools({
   const btn = "btn-secondary px-2 py-1 text-xs";
   return (
     <details className="rounded-lg border border-[var(--border)] p-2">
-      <summary className="cursor-pointer text-sm font-medium">Image tools</summary>
+      <summary className="cursor-pointer text-sm font-medium">{t("pages.imageTools")}</summary>
       <div className="mt-2 space-y-2 text-xs">
-        {!hasArt && <p className="muted">Draw the panel first.</p>}
-        <div className="label mb-0">Quick (no AI, free)</div>
+        {!hasArt && <p className="muted">{t("pages.drawThePanelFirst")}</p>}
+        <div className="label mb-0">{t("pages.quickNoAIFree")}</div>
         <div className="flex flex-wrap gap-1">
           <button type="button" className={btn} disabled={off} onClick={() => run.mutate({ tool: "upscale" })}>
-            Upscale 2x
+            {t("pages.upscale2x")}{" "}
           </button>
           <button type="button" className={btn} disabled={off} onClick={() => run.mutate({ tool: "lineart" })}>
-            Line art
+            {t("pages.lineArt")}{" "}
           </button>
         </div>
         {Boolean(board.data?.length) && (
           <div className="flex gap-1">
             <select
               className="input py-1 text-xs"
-              aria-label="Palette from"
+              aria-label={t("pages.paletteFrom")}
               value={palette}
               onChange={(e) => setPalette(e.target.value)}
             >
-              <option value="">Palette from a board image…</option>
+              <option value="">{t("pages.paletteFromABoardImage")}</option>
               {board.data?.map((b, i) => (
                 <option key={b.id} value={b.assetId}>
-                  {b.note || `Board image ${i + 1}`}
+                  {b.note || t("pages.boardImage", { index: i + 1 })}
                 </option>
               ))}
             </select>
@@ -72,30 +73,30 @@ export function ImageTools({
               disabled={off || !palette}
               onClick={() => run.mutate({ tool: "palette", paletteAssetId: palette })}
             >
-              Apply palette
+              {t("pages.applyPalette")}{" "}
             </button>
           </div>
         )}
         <div className="flex items-center">
-          <span className="label mr-auto mb-0">With AI (a masked edit)</span>
+          <span className="label mr-auto mb-0">{t("pages.withAIAMaskedEdit")}</span>
           <AiChip cap="image" />
         </div>
         <div className="flex flex-wrap gap-1">
           <button type="button" className={btn} disabled={off} onClick={() => ai({ tool: "repair" })}>
-            Repair faces & details
+            {t("pages.repairFacesDetails")}{" "}
           </button>
           <button type="button" className={btn} disabled={off} onClick={() => ai({ tool: "background" })}>
-            Remove background
+            {t("pages.removeBackground")}{" "}
           </button>
           <button type="button" className={btn} disabled={off} onClick={() => ai({ tool: "colorize" })}>
-            Colourise
+            {t("pages.colourise")}{" "}
           </button>
         </div>
         <div className="flex gap-1">
           <input
             className="input py-1 text-xs"
-            placeholder="Light: warm sunset from the left"
-            aria-label="New light"
+            placeholder={t("pages.lightWarmSunsetFromTheLeft")}
+            aria-label={t("pages.newLight")}
             value={light}
             onChange={(e) => setLight(e.target.value)}
           />
@@ -105,18 +106,18 @@ export function ImageTools({
             disabled={off || light.trim().length < 3}
             onClick={() => ai({ tool: "relight", light })}
           >
-            Relight
+            {t("pages.relight")}{" "}
           </button>
         </div>
         {cast.length > 0 && (
           <div className="flex gap-1">
             <select
               className="input w-auto py-1 text-xs"
-              aria-label="Whose expression"
+              aria-label={t("pages.whoseExpression")}
               value={who}
               onChange={(e) => setWho(e.target.value)}
             >
-              <option value="">Who…</option>
+              <option value="">{t("pages.who")}</option>
               {cast.map((n) => (
                 <option key={n} value={n}>
                   {n}
@@ -125,8 +126,8 @@ export function ImageTools({
             </select>
             <input
               className="input py-1 text-xs"
-              placeholder="Expression: a tired smile"
-              aria-label="New expression"
+              placeholder={t("pages.expressionATiredSmile")}
+              aria-label={t("pages.newExpression")}
               value={expression}
               onChange={(e) => setExpression(e.target.value)}
             />
@@ -136,14 +137,14 @@ export function ImageTools({
               disabled={off || !who || expression.trim().length < 2}
               onClick={() => ai({ tool: "expression", character: who, expression })}
             >
-              Change
+              {t("pages.change")}{" "}
             </button>
           </div>
         )}
         <div className="flex gap-1">
           <select
             className="input w-auto py-1 text-xs"
-            aria-label="Outpaint to"
+            aria-label={t("pages.outpaintTo")}
             value={aspect}
             onChange={(e) => setAspect(e.target.value)}
           >
@@ -154,7 +155,7 @@ export function ImageTools({
             ))}
           </select>
           <button type="button" className={btn} disabled={off} onClick={() => ai({ tool: "outpaint", aspect })}>
-            Outpaint (widen instead of crop)
+            {t("pages.outpaintWidenInsteadOfCrop")}{" "}
           </button>
         </div>
       </div>

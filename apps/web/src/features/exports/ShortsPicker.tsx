@@ -12,6 +12,7 @@ import { Wand2 } from "lucide-react";
 import { useEffect } from "react";
 import { assetUrl, get } from "../../api/client.ts";
 import { clsx, ErrorBox, Field, Spinner } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 import { PreviewVideoButton } from "../video/VideoPreview.tsx";
 
 type Candidate = {
@@ -35,10 +36,10 @@ const secs = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
  */
 /** Captions drawn into a Shorts cut, from its narration. */
 const CAPTION_OPTIONS: { value: ShortsCaptions; label: string }[] = [
-  { value: "off", label: "Off (.srt file only)" },
-  { value: "bottom", label: "Clean, at the bottom" },
-  { value: "center", label: "Large, in the centre" },
-  { value: "two_line", label: "Two lines, at the bottom" },
+  { value: "off", label: t("exports.offSrtFileOnly") },
+  { value: "bottom", label: t("exports.cleanAtTheBottom") },
+  { value: "center", label: t("exports.largeInTheCentre") },
+  { value: "two_line", label: t("exports.twoLinesAtTheBottom") },
 ];
 
 /** The captions a Shorts cut gets; off, and not offered, for a narration language the render has no font for. */
@@ -54,8 +55,8 @@ export function CaptionsField({
   const ok = captionsSupported(language);
   return (
     <Field
-      label="Captions"
-      hint={ok ? undefined : "Not available for this narration language yet: the render has no font for its script."}
+      label={t("exports.captions")}
+      hint={ok ? undefined : t("exports.notAvailableForThisNarrationLanguageYetTheRender")}
     >
       <select
         className="input"
@@ -128,8 +129,8 @@ export function ShortsPicker({
   return (
     <div className="space-y-2">
       <Field
-        label="Length (seconds)"
-        hint={`The pick fills up to this; ${YOUTUBE_SHORTS_MAX_MS / 1000} s is YouTube's Shorts limit.`}
+        label={t("story.lengthSeconds")}
+        hint={t("exports.shortsMaxHint", { seconds: YOUTUBE_SHORTS_MAX_MS / 1000 })}
       >
         <input
           className="input"
@@ -157,13 +158,13 @@ export function ShortsPicker({
         </span>
         <span className="muted">
           {total > maxMs
-            ? `Over ${secs(maxMs)}: the render stops before the shot that passes it.`
+            ? t("exports.overMax", { limit: secs(maxMs) })
             : total < SHORTS_MIN_MS
               ? "Under 30 s: add a few shots."
-              : `Within 30 s – ${secs(maxMs)}.`}
+              : t("exports.withinRange", { limit: secs(maxMs) })}
         </span>
         <button type="button" className="btn-ghost ml-auto py-0.5 text-xs" onClick={auto}>
-          <Wand2 className="size-3.5" /> Auto-pick
+          <Wand2 className="size-3.5" /> {t("exports.autoPick")}{" "}
         </button>
       </div>
       <ul className="max-h-72 divide-y divide-[var(--border)] overflow-y-auto rounded-lg border border-[var(--border)] text-xs">
@@ -190,7 +191,7 @@ export function ShortsPicker({
                   {s.label} · {s.shotType}
                 </span>
                 <span className="muted block truncate" title={s.text || undefined}>
-                  {s.hasArt ? s.text || "— no narration —" : "No artwork"}
+                  {s.hasArt ? s.text || "— no narration —" : t("pages.noArtwork")}
                 </span>
               </span>
               <span className="muted shrink-0 tabular-nums">{secs(s.holdMs)}</span>
@@ -202,8 +203,8 @@ export function ShortsPicker({
         <PreviewVideoButton
           projectId={projectId}
           scope={{ panelIds: shots.filter((s) => chosen.has(s.id)).map((s) => s.id) }}
-          label="Preview the Short"
-          title="Preview — Shorts cut"
+          label={t("exports.previewTheShort")}
+          title={t("exports.previewShortsCut")}
           className="btn-secondary w-full"
           defaultAspect={aspect}
           defaultMinHoldMs={minHoldMs}

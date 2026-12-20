@@ -5,6 +5,7 @@ import { del, get, patch, post } from "../../api/client.ts";
 import { useAction } from "../../api/hooks.ts";
 import type { ChapterListItem } from "../../api/types.ts";
 import { ErrorBox, Field, fmt, Modal, Spinner } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 import { CopyButton } from "../generation/shared.tsx";
 
 type Share = {
@@ -37,42 +38,41 @@ export function ShareDialog({ projectId, open, onClose }: { projectId: string; o
     () => post(`/projects/${projectId}/shares`, { chapterId: chapterId || null, allowComments }),
     {
       invalidate: [key],
-      success: "Link created",
+      success: t("project.linkCreated"),
     },
   );
-  const revoke = useAction((id: string) => del(`/shares/${id}`), { invalidate: [key], success: "Link revoked" });
+  const revoke = useAction((id: string) => del(`/shares/${id}`), {
+    invalidate: [key],
+    success: t("project.linkRevoked"),
+  });
   const toggle = useAction((v: { id: string; allowComments: boolean }) => patch(`/shares/${v.id}`, v), {
     invalidate: [key],
   });
   return (
-    <Modal open={open} onClose={onClose} title="Share a reader link">
+    <Modal open={open} onClose={onClose} title={t("project.shareAReaderLink")}>
       <div className="space-y-4">
-        <p className="muted text-sm">
-          Anyone with a link can read the pages, lettered, without an account. They can't see anything else or change
-          anything, unless you let readers comment: then they can leave comments on panels under a name, and see only
-          the comments left through that link. Links aren't listed anywhere; revoke one to close it at once.
-        </p>
+        <p className="muted text-sm">{t("project.anyoneWithALinkCanReadThePagesLetteredWithoutAnA")} </p>
         <div className="flex flex-wrap items-end gap-2">
-          <Field label="What to share">
+          <Field label={t("project.whatToShare")}>
             <select className="input" value={chapterId} onChange={(e) => setChapterId(e.target.value)}>
-              <option value="">The whole project</option>
+              <option value="">{t("project.theWholeProject")}</option>
               {chapters.data?.chapters.map((ch) => (
                 <option key={ch.id} value={ch.id}>
-                  Chapter {ch.order}: {ch.title}
+                  {t("route.chapter")} {ch.order}: {ch.title}
                 </option>
               ))}
             </select>
           </Field>
           <label className="flex items-center gap-1.5 pb-2 text-sm">
             <input type="checkbox" checked={allowComments} onChange={(e) => setAllowComments(e.target.checked)} />
-            Readers may comment
+            {t("project.readersMayComment")}{" "}
           </label>
           <button type="button" className="btn-primary" disabled={create.isPending} onClick={() => create.mutate()}>
-            {create.isPending && <Spinner />} Create link
+            {create.isPending && <Spinner />} {t("project.createLink")}{" "}
           </button>
         </div>
         <ErrorBox error={shares.error} />
-        {shares.data && !shares.data.shares.length && <p className="muted text-sm">No links yet.</p>}
+        {shares.data && !shares.data.shares.length && <p className="muted text-sm">{t("project.noLinksYet")}</p>}
         <ul className="divide-y divide-[var(--border)]">
           {shares.data?.shares.map((s) => (
             <li key={s.id} className="flex flex-wrap items-center gap-2 py-2 text-sm">
@@ -88,18 +88,24 @@ export function ShareDialog({ projectId, open, onClose }: { projectId: string; o
                     disabled={toggle.isPending}
                     onChange={(e) => toggle.mutate({ id: s.id, allowComments: e.target.checked })}
                   />
-                  Readers may comment, under a name and without an account
+                  {t("project.readersMayCommentUnderANameAndWithoutAnAccount")}{" "}
                 </label>
               </div>
               <CopyButton text={readerUrl(s.token)} />
-              <a className="btn-secondary" href={readerUrl(s.token)} target="_blank" rel="noreferrer" title="Open">
+              <a
+                className="btn-secondary"
+                href={readerUrl(s.token)}
+                target="_blank"
+                rel="noreferrer"
+                title={t("common.open")}
+              >
                 <ExternalLink className="size-4" />
               </a>
               <button
                 type="button"
                 className="btn-secondary"
-                title="Revoke"
-                aria-label="Revoke link"
+                title={t("project.revoke")}
+                aria-label={t("project.revokeLink")}
                 disabled={revoke.isPending}
                 onClick={() => revoke.mutate(s.id)}
               >

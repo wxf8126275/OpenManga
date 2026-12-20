@@ -2,6 +2,7 @@ import { Eraser, Minus, Pen, PersonStanding, Redo2, Trash2, Undo2, UserPlus } fr
 import { useEffect, useRef, useState } from "react";
 import { api, assetUrl } from "../../../api/client.ts";
 import { clsx, Modal, Spinner, toast } from "../../../components/ui.tsx";
+import { t as tr } from "../../../i18n/index.tsx";
 import {
   bones,
   canvasSize,
@@ -26,9 +27,9 @@ import {
 
 type Tool = "pen" | "line" | "eraser" | "pose";
 const WIDTHS = [
-  ["Fine", 4],
-  ["Medium", 10],
-  ["Bold", 22],
+  [tr("pages.brushFine"), 4],
+  [tr("pages.brushMedium"), 10],
+  [tr("pages.brushBold"), 22],
 ] as const;
 const INK = "#111111";
 
@@ -36,7 +37,7 @@ const INK = "#111111";
 async function loadBitmap(assetId: string) {
   const url = assetUrl(assetId, "preview");
   const r = await fetch(`${url}${url.includes("?") ? "&" : "?"}proxy=1`, { credentials: "same-origin" });
-  if (!r.ok) throw new Error("Could not load the current guide");
+  if (!r.ok) throw new Error(tr("pages.guideLoadFailed"));
   return createImageBitmap(await r.blob());
 }
 
@@ -236,12 +237,12 @@ export function GuideDrawer({
       if (c) g.drawImage(c, 0, 0);
       paintFigures(g, doc.figures, false);
       const blob = await new Promise<Blob | null>((res) => out.toBlob(res, "image/png"));
-      if (!blob) throw new Error("Could not encode the drawing");
+      if (!blob) throw new Error(tr("pages.drawingEncodeFailed"));
       const form = new FormData();
       form.set("file", new File([blob], "guide.png", { type: "image/png" }));
       form.set("strength", guide?.strength ?? "loose");
       await api(`/panels/${panelId}/guide`, { method: "POST", body: form });
-      toast.success("Layout guide saved");
+      toast.success(tr("pages.layoutGuideSaved"));
       onSaved();
       onClose();
     } catch (e) {
@@ -266,7 +267,7 @@ export function GuideDrawer({
     <Modal
       open
       onClose={onClose}
-      title={guide ? "Edit layout guide" : "Draw layout guide"}
+      title={guide ? tr("pages.editLayoutGuide") : tr("pages.drawLayoutGuide")}
       wide="full"
       footer={
         <>
@@ -277,10 +278,10 @@ export function GuideDrawer({
               disabled={!traceId}
               onChange={(e) => setShowTrace(e.target.checked)}
             />
-            Show {artworkId ? "panel art" : "current guide"} underneath (not saved)
+            {tr("comments.show")} {artworkId ? "panel art" : "current guide"} underneath (not saved)
           </label>
           <button type="button" className="btn-secondary" onClick={onClose}>
-            Cancel
+            {tr("common.cancel")}{" "}
           </button>
           <button
             type="button"
@@ -288,7 +289,7 @@ export function GuideDrawer({
             disabled={saving || loading || isEmpty(doc)}
             onClick={() => void save()}
           >
-            {saving && <Spinner />} Save guide
+            {saving && <Spinner />} {tr("pages.saveGuide")}{" "}
           </button>
         </>
       }
@@ -296,12 +297,12 @@ export function GuideDrawer({
       <div className="flex h-full min-h-0 flex-col gap-2">
         <div className="flex flex-wrap items-center gap-1">
           {toolButton("pen", "Pen", Pen)}
-          {toolButton("line", "Line", Minus)}
-          {toolButton("eraser", "Eraser", Eraser)}
-          {toolButton("pose", "Pose", PersonStanding)}
+          {toolButton("line", tr("pages.toolLine"), Minus)}
+          {toolButton("eraser", tr("pages.toolEraser"), Eraser)}
+          {toolButton("pose", tr("pages.toolPose"), PersonStanding)}
           <select
             className="input w-auto py-1 text-xs"
-            aria-label="Line width"
+            aria-label={tr("pages.lineWidth")}
             value={width}
             onChange={(e) => setWidth(Number(e.target.value))}
           >
@@ -314,7 +315,7 @@ export function GuideDrawer({
           <button
             type="button"
             className="btn-secondary px-2 text-xs"
-            title="Add a stick figure; drag its joints with the Pose tool, or its body to move it"
+            title={tr("pages.addAStickFigureDragItsJointsWithThePoseToolOrIts")}
             onClick={() => {
               const n = doc.figures.length;
               setHist((h) =>
@@ -323,14 +324,14 @@ export function GuideDrawer({
               setTool("pose");
             }}
           >
-            <UserPlus className="size-4" /> Figure
+            <UserPlus className="size-4" /> {tr("pages.figure")}{" "}
           </button>
           <span className="ml-auto flex gap-1">
             <button
               type="button"
               className="btn-ghost p-1.5"
-              aria-label="Undo"
-              title="Undo"
+              aria-label={tr("pages.undo")}
+              title={tr("pages.undo")}
               disabled={hist.at === 0}
               onClick={() => setHist(undo)}
             >
@@ -339,8 +340,8 @@ export function GuideDrawer({
             <button
               type="button"
               className="btn-ghost p-1.5"
-              aria-label="Redo"
-              title="Redo"
+              aria-label={tr("pages.redo")}
+              title={tr("pages.redo")}
               disabled={hist.at === hist.stack.length - 1}
               onClick={() => setHist(redo)}
             >
@@ -349,8 +350,8 @@ export function GuideDrawer({
             <button
               type="button"
               className="btn-ghost p-1.5 text-red-500"
-              aria-label="Clear"
-              title="Clear everything"
+              aria-label={tr("auth.clear")}
+              title={tr("pages.clearEverything")}
               disabled={isEmpty(doc)}
               onClick={() => setHist((h) => commit(h, { marks: [], figures: [], base: false }))}
             >
@@ -369,17 +370,14 @@ export function GuideDrawer({
               "max-h-full max-w-full touch-none rounded border border-[var(--border)] bg-white",
               tool === "pose" ? "cursor-grab" : "cursor-crosshair",
             )}
-            aria-label="Drawing canvas for the layout guide"
+            aria-label={tr("pages.drawingCanvasForTheLayoutGuide")}
             onPointerDown={down}
             onPointerMove={move}
             onPointerUp={up}
             onPointerCancel={up}
           />
         </div>
-        <p className="muted text-xs">
-          Rough is fine: only the composition, framing and poses are used. Pose: drag a joint, or the dot in the middle
-          of the body to move the whole figure.
-        </p>
+        <p className="muted text-xs">{tr("pages.roughIsFineOnlyTheCompositionFramingAndPosesAreU")} </p>
       </div>
     </Modal>
   );

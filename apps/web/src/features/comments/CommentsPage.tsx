@@ -4,6 +4,7 @@ import { useState } from "react";
 import { get } from "../../api/client.ts";
 import type { ChapterListItem } from "../../api/types.ts";
 import { EmptyState, ErrorBox, Field, fmt, PageHeader, Spinner, Tabs } from "../../components/ui.tsx";
+import { t as tr } from "../../i18n/index.tsx";
 import { useProjectId } from "../project/ProjectLayout.tsx";
 import { type Comment, CommentText, commentKeys, Source } from "./comments.tsx";
 
@@ -38,37 +39,37 @@ export function CommentsPage() {
   });
   return (
     <div className="mx-auto max-w-4xl p-4 sm:p-6">
-      <PageHeader title="Comments" subtitle="What the project's members said about its panels." />
+      <PageHeader title={tr("route.comments")} subtitle="What the project's members said about its panels." />
       <div className="mb-3 flex flex-wrap items-end gap-3">
         <Tabs
           value={status}
           onChange={setStatus}
           tabs={[
-            { value: "open", label: "Open" },
-            { value: "resolved", label: "Resolved" },
-            { value: "all", label: "All" },
+            { value: "open", label: tr("comments.open") },
+            { value: "resolved", label: tr("comments.resolved") },
+            { value: "all", label: tr("comments.all") },
           ]}
         />
-        <Field label="Chapter">
+        <Field label={tr("route.chapter")}>
           <select className="input" value={chapterId} onChange={(e) => setChapterId(e.target.value)}>
-            <option value="">All chapters</option>
+            <option value="">{tr("comments.allChapters")}</option>
             {chapters.data?.chapters.map((ch) => (
               <option key={ch.id} value={ch.id}>
-                Chapter {ch.order}: {ch.title}
+                {tr("route.chapter")} {ch.order}: {ch.title}
               </option>
             ))}
           </select>
         </Field>
         <label className="flex items-center gap-1.5 pb-2 text-sm">
           <input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} />
-          Assigned to me
+          {tr("comments.assignedToMe")}{" "}
         </label>
       </div>
       {q.isLoading && <Spinner />}
       <ErrorBox error={q.error} onRetry={() => q.refetch()} />
       {q.data && !q.data.threads.length && (
-        <EmptyState title={status === "open" ? "No open comments" : "No comments"}>
-          Comment on a panel from the page editor's Comments tab.
+        <EmptyState title={status === "open" ? tr("comments.noOpenComments") : tr("comments.noComments")}>
+          {tr("comments.commentOnAPanelFromThePageEditorsCommentsTab")}{" "}
         </EmptyState>
       )}
       <ul className="space-y-2">
@@ -82,29 +83,37 @@ export function CommentsPage() {
             >
               <div className="muted flex flex-wrap gap-x-2 text-xs">
                 <span>
-                  Ch. {t.chapterOrder} · page {t.pageOrder} · panel {t.panelOrder}
+                  {tr("comments.position", { chapter: t.chapterOrder, page: t.pageOrder, panel: t.panelOrder })}
                 </span>
                 <span className="inline-flex flex-wrap items-center gap-1">
-                  {t.guestName ? `${t.guestName} (guest)` : t.authorName || t.author || "Former member"}{" "}
+                  {t.guestName
+                    ? `${t.guestName}${tr("comments.guestSuffix")}`
+                    : t.authorName || t.author || tr("comments.formerMember")}{" "}
                   {!t.guestName && <Source viaAgent={t.viaAgent} agentName={t.agentName} />} ·{" "}
                   {fmt.ago(t.lastActivityAt)}
                 </span>
-                {t.replies > 0 && (
+                {t.replies > 0 && <span>{tr("comments.replyCount", { count: t.replies })}</span>}
+                {t.resolvedAt && (
                   <span>
-                    {t.replies} repl{t.replies === 1 ? "y" : "ies"}
+                    {tr("comments.resolvedStatus")}
+                    {t.resolvedViaAgent ? tr("comments.viaMCPInline") : ""}
                   </span>
                 )}
-                {t.resolvedAt && <span>resolved{t.resolvedViaAgent ? " via MCP" : ""}</span>}
-                {t.assignee && <span>assigned to @{t.assignee}</span>}
-                {t.anchor && <span>pinned spot</span>}
+                {t.assignee && <span>{tr("comments.assignedToUser", { name: t.assignee })}</span>}
+                {t.anchor && <span>{tr("comments.pinnedSpot")}</span>}
                 {t.timecodeMs !== null && (
                   <span>
-                    at {Math.floor(t.timecodeMs / 60_000)}:
-                    {String(Math.floor(t.timecodeMs / 1000) % 60).padStart(2, "0")} in the video
+                    {tr("comments.videoTime", {
+                      time: `${Math.floor(t.timecodeMs / 60_000)}:${String(Math.floor(t.timecodeMs / 1000) % 60).padStart(2, "0")}`,
+                    })}
                   </span>
                 )}
               </div>
-              {t.deletedAt ? <p className="muted text-sm italic">Comment deleted</p> : <CommentText body={t.body} />}
+              {t.deletedAt ? (
+                <p className="muted text-sm italic">{tr("comments.commentDeleted")}</p>
+              ) : (
+                <CommentText body={t.body} />
+              )}
             </Link>
           </li>
         ))}

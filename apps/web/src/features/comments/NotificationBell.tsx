@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { get, post } from "../../api/client.ts";
 import { useAction } from "../../api/hooks.ts";
 import { fmt, Popover } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 
 type Notification = {
   id: string;
@@ -55,7 +56,7 @@ export function NotificationBell() {
         ref={anchor}
         type="button"
         className="btn-ghost relative"
-        aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
+        aria-label={unread ? `Notifications, ${unread} unread` : t("comments.notifications")}
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
       >
@@ -68,14 +69,14 @@ export function NotificationBell() {
       </button>
       <Popover anchor={anchor} open={open} onClose={() => setOpen(false)} className="w-80 max-w-[calc(100vw-1rem)] p-1">
         <div className="flex items-center justify-between px-2 py-1 text-sm">
-          <span className="font-medium">Notifications</span>
+          <span className="font-medium">{t("comments.notifications")}</span>
           {unread > 0 && (
             <button type="button" className="btn-ghost py-0.5 text-xs" onClick={() => markRead.mutate(undefined)}>
-              Mark all read
+              {t("comments.markAllRead")}{" "}
             </button>
           )}
         </div>
-        {!q.data?.notifications.length && <p className="muted px-2 py-3 text-sm">Nothing yet.</p>}
+        {!q.data?.notifications.length && <p className="muted px-2 py-3 text-sm">{t("comments.nothingYet")}</p>}
         <ul className="max-h-96 overflow-y-auto">
           {q.data?.notifications.map((n) => (
             <li key={n.id}>
@@ -85,19 +86,23 @@ export function NotificationBell() {
                 onClick={() => go(n)}
               >
                 <div className="flex items-center gap-1.5 text-xs">
-                  {!n.readAt && <span className="size-1.5 shrink-0 rounded-full bg-accent-500" title="Unread" />}
+                  {!n.readAt && (
+                    <span className="size-1.5 shrink-0 rounded-full bg-accent-500" title={t("comments.unread")} />
+                  )}
                   <span className="truncate">
-                    {n.kind === "guest" ? `${n.guestName ?? "A guest"} (guest)` : `@${n.actor ?? "someone"}`}
-                    {n.viaAgent ? " (via MCP)" : ""}{" "}
+                    {n.kind === "guest"
+                      ? `${n.guestName ?? t("comments.aGuest")}${t("comments.guestSuffix")}`
+                      : `@${n.actor ?? t("comments.someone")}`}
+                    {n.viaAgent ? t("comments.viaMCP") : ""}{" "}
                     {
                       {
-                        mention: "mentioned you",
-                        reply: "replied",
-                        assigned: "assigned you a thread",
-                        guest: "commented through a reader link",
+                        mention: t("comments.notifMentioned"),
+                        reply: t("comments.notifReplied"),
+                        assigned: t("comments.notifAssigned"),
+                        guest: t("comments.notifGuest"),
                       }[n.kind]
-                    }{" "}
-                    in {n.projectTitle}
+                    }
+                    {t("comments.notifInProject", { project: n.projectTitle })}
                   </span>
                   <span className="muted ml-auto shrink-0">{fmt.ago(n.createdAt)}</span>
                 </div>

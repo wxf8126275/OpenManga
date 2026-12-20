@@ -23,11 +23,14 @@ import {
 import { createPortal } from "react-dom";
 import { create } from "zustand";
 import { assetUrl, errorMessage } from "../api/client.ts";
+import { formatDateTime, formatNumber, formatRelative } from "../i18n/format.ts";
+import { currentLang, t as tr } from "../i18n/index.tsx";
+import { statusLabel } from "../i18n/labels.ts";
 
 export { clsx };
 
 export function Spinner({ className }: { className?: string }) {
-  return <Loader2 className={clsx("animate-spin", className ?? "size-4")} aria-label="Loading" />;
+  return <Loader2 className={clsx("animate-spin", className ?? "size-4")} aria-label={tr("common.loading")} />;
 }
 
 export function PageHeader({
@@ -80,7 +83,7 @@ export function Pager({
         className="btn-secondary"
         disabled={page <= 0}
         onClick={() => onPage(page - 1)}
-        aria-label="Previous page"
+        aria-label={tr("common.previousPage")}
       >
         <ChevronLeft className="size-4" />
       </button>
@@ -89,7 +92,7 @@ export function Pager({
         className="btn-secondary"
         disabled={page >= last}
         onClick={() => onPage(page + 1)}
-        aria-label="Next page"
+        aria-label={tr("common.nextPage")}
       >
         <ChevronRight className="size-4" />
       </button>
@@ -140,7 +143,7 @@ export function ErrorBox({
       </div>
       {onRetry && (
         <button type="button" className="btn-secondary" onClick={onRetry}>
-          Retry
+          {tr("common.retry")}{" "}
         </button>
       )}
     </div>
@@ -179,10 +182,10 @@ export function StatusChip({ status, label }: { status: string; label?: string }
   return (
     <span
       className={clsx("chip", STATUS_STYLE[status] ?? STATUS_STYLE.draft)}
-      title={status === "submitted" ? "Waiting in a provider batch — results arrive within 24h" : undefined}
+      title={status === "submitted" ? tr("common.waitingInAProviderBatchResultsArriveWithin24h") : undefined}
     >
       {spinning && <Loader2 className="size-3 animate-spin" />}
-      {label ?? (status === "submitted" ? "in batch" : status.replace(/_/g, " "))}
+      {label ?? (status === "submitted" ? tr("common.inBatch") : statusLabel(status, currentLang()))}
     </span>
   );
 }
@@ -246,7 +249,7 @@ export function Modal({
           <h2 id={id} className="font-semibold">
             {title}
           </h2>
-          <button type="button" className="btn-ghost p-1" onClick={onClose} aria-label="Close">
+          <button type="button" className="btn-ghost p-1" onClick={onClose} aria-label={tr("common.close")}>
             <X className="size-4" />
           </button>
         </div>
@@ -290,7 +293,7 @@ export function ConfirmDialog({
       footer={
         <>
           <button type="button" className="btn-secondary" onClick={onClose}>
-            Cancel
+            {tr("common.cancel")}{" "}
           </button>
           <button
             type="button"
@@ -363,7 +366,7 @@ export function Toaster() {
               </Link>
             )}
           </div>
-          <button type="button" className="muted" onClick={() => dismiss(t.id)} aria-label="Dismiss">
+          <button type="button" className="muted" onClick={() => dismiss(t.id)} aria-label={tr("common.dismiss")}>
             <X className="size-3.5" />
           </button>
         </div>
@@ -469,7 +472,7 @@ export function SaveIndicator({ state }: { state: "idle" | "saving" | "saved" | 
       aria-live="polite"
     >
       {state === "saving" && <Spinner className="size-3" />}
-      {state === "saving" ? "Saving…" : state === "saved" ? "Saved" : "Error saving"}
+      {state === "saving" ? tr("common.saving") : state === "saved" ? tr("common.saved") : tr("common.errorSaving")}
     </span>
   );
 }
@@ -595,15 +598,8 @@ export const fmt = {
     if (v < 1024 ** 3) return `${(v / 1024 ** 2).toFixed(1)} MB`;
     return `${(v / 1024 ** 3).toFixed(2)} GB`;
   },
-  date: (s: string | null | undefined) => (s ? new Date(s).toLocaleString() : "—"),
-  ago: (s: string | null | undefined) => {
-    if (!s) return "—";
-    const d = (Date.now() - new Date(s).getTime()) / 1000;
-    if (d < 60) return "just now";
-    if (d < 3600) return `${Math.floor(d / 60)}m ago`;
-    if (d < 86400) return `${Math.floor(d / 3600)}h ago`;
-    return `${Math.floor(d / 86400)}d ago`;
-  },
+  date: (s: string | null | undefined) => (s ? formatDateTime(s, currentLang()) : "—"),
+  ago: (s: string | null | undefined, lang = currentLang()) => (s ? formatRelative(s, lang) : "—"),
   ms: (n: number | null | undefined) => {
     const v = Number(n ?? 0);
     return v < 1000
@@ -612,7 +608,7 @@ export const fmt = {
         ? `${(v / 1000).toFixed(1)} s`
         : `${Math.floor(v / 60000)}m ${Math.round((v % 60000) / 1000)}s`;
   },
-  num: (n: number | null | undefined) => Number(n ?? 0).toLocaleString(),
+  num: (n: number | null | undefined) => formatNumber(Number(n ?? 0), currentLang()),
 };
 
 export function KeyValue({ items }: { items: [ReactNode, ReactNode][] }) {

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { get, post } from "../../api/client.ts";
 import { qk, useAction } from "../../api/hooks.ts";
 import { clsx, EmptyState, ErrorBox, Field, PageHeader, Spinner } from "../../components/ui.tsx";
+import { t as tr } from "../../i18n/index.tsx";
 import { AiChip, useAiBody } from "../ai/AiPicker.tsx";
 import { useProjectId } from "../project/ProjectLayout.tsx";
 import { PreviewVideoButton } from "../video/VideoPreview.tsx";
@@ -58,10 +59,10 @@ type RetimeJob = {
 const sec = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 const signed = (ms: number) => `${ms >= 0 ? "+" : "−"}${sec(Math.abs(ms))}`;
 const KIND: Record<Report["issues"][number]["kind"], { label: string; tone: string }> = {
-  long: { label: "Long", tone: "bg-amber-500/15 text-amber-700 dark:text-amber-300" },
-  still: { label: "Still", tone: "bg-red-500/15 text-red-700 dark:text-red-300" },
-  flash: { label: "Flash", tone: "bg-sky-500/15 text-sky-700 dark:text-sky-300" },
-  silence: { label: "Dead air", tone: "bg-violet-500/15 text-violet-700 dark:text-violet-300" },
+  long: { label: tr("narration.long"), tone: "bg-amber-500/15 text-amber-700 dark:text-amber-300" },
+  still: { label: tr("narration.still"), tone: "bg-red-500/15 text-red-700 dark:text-red-300" },
+  flash: { label: tr("narration.flash"), tone: "bg-sky-500/15 text-sky-700 dark:text-sky-300" },
+  silence: { label: tr("narration.deadAir"), tone: "bg-violet-500/15 text-violet-700 dark:text-violet-300" },
 };
 
 /**
@@ -81,14 +82,14 @@ export function TimingPage() {
   return (
     <div className="mx-auto max-w-6xl p-4 sm:p-6">
       <PageHeader
-        title="Timing"
-        subtitle="The real narration lengths against your shot lengths and target runtime. Fixes reuse existing art; nothing new is drawn."
+        title={tr("route.timing")}
+        subtitle={tr("narration.theRealNarrationLengthsAgainstYourShotLengthsAnd")}
       />
       {project.error && <ErrorBox error={project.error} onRetry={() => project.refetch()} />}
       {project.isLoading && <Spinner />}
       {project.data && !project.data.chapters.length && (
-        <EmptyState icon={<Timer className="size-8" />} title="No chapters yet">
-          Plan a chapter and voice its narration first.
+        <EmptyState icon={<Timer className="size-8" />} title={tr("chapters.noChaptersYet")}>
+          {tr("narration.planAChapterAndVoiceItsNarrationFirst")}{" "}
         </EmptyState>
       )}
       {project.data && project.data.chapters.length > 0 && <EditInWords projectId={projectId} />}
@@ -97,10 +98,10 @@ export function TimingPage() {
           <table className="mb-6 w-full min-w-[34rem] text-sm">
             <thead className="muted text-left text-xs">
               <tr>
-                <th className="py-1 pr-2 font-medium">Chapter</th>
-                <th className="py-1 pr-2 font-medium">Length</th>
-                <th className="py-1 pr-2 font-medium">Voiced</th>
-                <th className="py-1 font-medium">Off</th>
+                <th className="py-1 pr-2 font-medium">{tr("route.chapter")}</th>
+                <th className="py-1 pr-2 font-medium">{tr("narration.length")}</th>
+                <th className="py-1 pr-2 font-medium">{tr("narration.voiced")}</th>
+                <th className="py-1 font-medium">{tr("narration.offTarget")}</th>
               </tr>
             </thead>
             <tbody>
@@ -155,7 +156,7 @@ function ChapterTiming({ projectId, chapterId }: { projectId: string; chapterId:
   const invalidate = [key, ["timing", projectId], ["video-preview"]] as const;
   const apply = useAction((body: Record<string, unknown>) => post(`/chapters/${chapterId}/timing/apply`, body), {
     invalidate,
-    success: "Applied",
+    success: tr("common.applied"),
   });
   if (q.isLoading) return <Spinner />;
   if (q.error) return <ErrorBox error={q.error} onRetry={() => q.refetch()} />;
@@ -176,11 +177,12 @@ function ChapterTiming({ projectId, chapterId }: { projectId: string; chapterId:
             )}
           </div>
           <p className="muted text-xs">
-            Shots should hold {sec(r.settings.minShotMs)}–{sec(r.settings.maxShotMs)} (the target runtime's shot
-            lengths). {r.audio.voiced}/{r.audio.segments} narration segments voiced; unvoiced ones count as silent.
+            {tr("narration.shotsShouldHold")} {sec(r.settings.minShotMs)}–{sec(r.settings.maxShotMs)}{" "}
+            {tr("narration.theTargetRuntimesShotLengths")} {r.audio.voiced}/{r.audio.segments} narration segments
+            voiced; unvoiced ones count as silent.
           </p>
         </div>
-        <Field label="Minimum hold (s)">
+        <Field label={tr("narration.minimumHoldS")}>
           <input
             className="input w-28"
             type="number"
@@ -197,14 +199,14 @@ function ChapterTiming({ projectId, chapterId }: { projectId: string; chapterId:
         <PreviewVideoButton
           projectId={projectId}
           scope={{ chapterId }}
-          title="Preview — timing"
+          title={tr("narration.previewTiming")}
           defaultMinHoldMs={r.settings.minHoldMs}
         />
       </div>
 
       {/* Every shot's hold as a bar: the shot-length band is the shaded range. */}
       <div className="card space-y-1 p-3">
-        <h2 className="text-sm font-medium">Shots</h2>
+        <h2 className="text-sm font-medium">{tr("route.shots")}</h2>
         <ol className="max-h-80 space-y-0.5 overflow-y-auto text-xs">
           {r.shots.map((s) => (
             <li key={s.key} className="flex items-center gap-2">
@@ -236,7 +238,7 @@ function ChapterTiming({ projectId, chapterId }: { projectId: string; chapterId:
 
       {r.issues.length > 0 && (
         <div className="card space-y-1 p-3 text-sm">
-          <h2 className="font-medium">What is off</h2>
+          <h2 className="font-medium">{tr("narration.whatIsOff")}</h2>
           <ul className="space-y-0.5 text-xs">
             {r.issues.map((i, k) => (
               <li key={`${i.key}-${i.kind}-${k}`} className="flex flex-wrap items-center gap-2">
@@ -250,11 +252,14 @@ function ChapterTiming({ projectId, chapterId }: { projectId: string; chapterId:
       )}
 
       <FixList
-        title="Spread a long line over the next shots"
-        hint="The line keeps playing over the next pictures of its scene, so one picture is not on screen for all of it."
+        title={tr("narration.spreadALongLineOverTheNextShots")}
+        hint={tr("narration.theLineKeepsPlayingOverTheNextPicturesOfItsScene")}
         items={r.fixes.spread.map((f) => ({
           id: f.lineId,
-          label: `${r.shots.find((s) => s.key === f.fromKey)?.label} — over ${f.shots} shots`,
+          label: tr("narration.overShots", {
+            shot: r.shots.find((s) => s.key === f.fromKey)?.label ?? "",
+            count: f.shots,
+          }),
           effect: f,
           onApply: () => apply.mutate({ spread: { lineId: f.lineId, untilPanelId: f.untilPanelId } }),
         }))}
@@ -262,11 +267,15 @@ function ChapterTiming({ projectId, chapterId }: { projectId: string; chapterId:
         busy={apply.isPending}
       />
       <FixList
-        title="Rebalance holds"
-        hint="A shot's own minimum hold, within the shot-length settings and never below its narration."
+        title={tr("narration.rebalanceHolds")}
+        hint={tr("narration.aShotsOwnMinimumHoldWithinTheShotLengthSettingsA")}
         items={r.fixes.holds.map((f) => ({
           id: f.panelId,
-          label: `${r.shots.find((s) => s.key === f.key)?.label} — ${sec(f.holdMs)}, ${f.reason}`,
+          label: tr("narration.holdLabel", {
+            shot: r.shots.find((s) => s.key === f.key)?.label ?? "",
+            time: sec(f.holdMs),
+            reason: f.reason,
+          }),
           effect: f,
           onApply: () => apply.mutate({ hold: { panelId: f.panelId, holdMs: f.holdMs } }),
         }))}
@@ -306,16 +315,19 @@ function FixList({
               {/* The preview of the fix: every hold it changes, and the chapter's new length. */}
               <div className="muted">
                 {it.effect.holds
-                  .map(
-                    (h) =>
-                      `${shots.find((s) => s.key === h.key)?.label ?? h.key}: ${sec(h.beforeMs)} → ${sec(h.afterMs)}`,
+                  .map((h) =>
+                    tr("narration.holdChange", {
+                      shot: shots.find((s) => s.key === h.key)?.label ?? h.key,
+                      before: sec(h.beforeMs),
+                      after: sec(h.afterMs),
+                    }),
                   )
                   .join(" · ")}{" "}
-                · chapter {signed(it.effect.deltaMs)}
+                · {tr("narration.chapterDelta", { delta: signed(it.effect.deltaMs) })}
               </div>
             </div>
             <button type="button" className="btn-secondary py-1 text-xs" disabled={busy} onClick={it.onApply}>
-              <Check className="size-3.5" /> Apply
+              <Check className="size-3.5" /> {tr("narration.apply")}{" "}
             </button>
           </li>
         ))}
@@ -358,7 +370,7 @@ function Retime({
           .map((l) => ({ lineId: l.id, words: Math.max(3, budget(l.id, l.words)) })),
       }),
     {
-      success: "Rewrite queued",
+      success: tr("narration.rewriteQueued"),
       onSuccess: (r) => {
         setJobId(r.job.id);
         setKeep(new Set());
@@ -375,7 +387,7 @@ function Retime({
     },
     {
       invalidate: [...invalidate, qk.narration(chapterId)],
-      success: "Applied; the changed lines are being voiced again",
+      success: tr("narration.appliedRevoicing"),
       onSuccess: () => setJobId(null),
     },
   );
@@ -383,11 +395,11 @@ function Retime({
   return (
     <div className="card space-y-3 p-3">
       <div>
-        <h2 className="text-sm font-medium">Trim or expand narration</h2>
+        <h2 className="text-sm font-medium">{tr("narration.trimOrExpandNarration")}</h2>
         <p className="muted text-xs">
-          A text job rewrites only the lines you tick, each to its word budget
-          {report.targetMs != null ? " (pre-filled to land on the target)" : ""}. You read the rewrite before anything
-          changes, and only the lines you keep are voiced again.
+          {tr("narration.aTextJobRewritesOnlyTheLinesYouTickEachToItsWord")}{" "}
+          {report.targetMs != null ? tr("narration.preFilledToLandOnTheTarget") : ""}. You read the rewrite before
+          anything changes, and only the lines you keep are voiced again.
         </p>
       </div>
       {!jobId && (
@@ -398,7 +410,7 @@ function Retime({
                 <input
                   type="checkbox"
                   className="mt-1"
-                  aria-label="Rewrite this line"
+                  aria-label={tr("narration.rewriteThisLine")}
                   checked={picked.has(l.id)}
                   onChange={(e) => {
                     const next = new Set(picked);
@@ -414,7 +426,7 @@ function Retime({
                   type="number"
                   min={3}
                   max={400}
-                  aria-label="Word budget"
+                  aria-label={tr("narration.wordBudget")}
                   value={budget(l.id, l.words)}
                   onChange={(e) => setBudgets({ ...budgets, [l.id]: Number(e.target.value) })}
                 />
@@ -429,7 +441,7 @@ function Retime({
               disabled={!picked.size || start.isPending}
               onClick={() => start.mutate()}
             >
-              <Scissors className="size-4" /> Rewrite {picked.size} line(s)
+              <Scissors className="size-4" /> {tr("narration.rewrite")} {picked.size} line(s)
             </button>
           </div>
         </>
@@ -437,14 +449,17 @@ function Retime({
       {jobId && job.data?.job.status !== "completed" && (
         <p className="muted flex items-center gap-2 text-xs">
           {job.data?.job.status === "failed" ? (
-            <span className="text-red-500">The rewrite failed: {job.data.job.failureReason}</span>
+            <span className="text-red-500">
+              {tr("narration.theRewriteFailed")} {job.data.job.failureReason}
+            </span>
           ) : (
             <>
-              <Spinner /> Rewriting… ({job.data?.job.status ?? "queued"})
+              <Spinner /> {tr("narration.rewriting")}
+              {job.data?.job.status ?? "queued"})
             </>
           )}
           <button type="button" className="btn-ghost text-xs" onClick={() => setJobId(null)}>
-            Back
+            {tr("dashboard.back")}{" "}
           </button>
         </p>
       )}
@@ -476,7 +491,7 @@ function Retime({
                 </label>
               </li>
             ))}
-            {!proposals.length && <li className="muted">The model returned no changes.</li>}
+            {!proposals.length && <li className="muted">{tr("narration.theModelReturnedNoChanges")}</li>}
           </ul>
           <div className="flex flex-wrap gap-2">
             <button
@@ -485,10 +500,10 @@ function Retime({
               disabled={!keep.size || applyRetime.isPending}
               onClick={() => applyRetime.mutate()}
             >
-              <Wand2 className="size-4" /> Apply {keep.size} and re-voice
+              <Wand2 className="size-4" /> {tr("narration.apply")} {keep.size} and re-voice
             </button>
             <button type="button" className="btn-ghost" onClick={() => setJobId(null)}>
-              Discard
+              {tr("bible.discard")}{" "}
             </button>
           </div>
         </>

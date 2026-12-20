@@ -16,6 +16,7 @@ import { useState } from "react";
 import { assetUrl, del, get, patch, post } from "../../../api/client.ts";
 import { qk, useAction } from "../../../api/hooks.ts";
 import { Field, fmt, StatusChip } from "../../../components/ui.tsx";
+import { t as tr } from "../../../i18n/index.tsx";
 
 type Clip = {
   assetId: string;
@@ -128,13 +129,13 @@ export function ClipPanel({
       }),
     {
       onSuccess: done,
-      success: runs.length > 1 ? "Making a clip with each model" : "Making the clip",
+      success: runs.length > 1 ? tr("pages.makingClipEach") : tr("pages.makingClip"),
     },
   );
   const use = useAction((assetId: string | null) => post(`/panels/${panelId}/clips/use`, { assetId }), {
     onSuccess: done,
     success: (r) =>
-      (r as { activeAssetId: string | null }).activeAssetId ? "This shot plays that clip" : "Back to the still",
+      (r as { activeAssetId: string | null }).activeAssetId ? tr("pages.playsThatClip") : tr("pages.backToStill"),
   });
   const remove = useAction((assetId: string) => del(`/clips/${assetId}`), { onSuccess: done, success: "Clip trashed" });
   const setVideo = useAction((v: Partial<ShotVideo>) => patch(`/panels/${panelId}`, { video: v }), {
@@ -152,13 +153,11 @@ export function ClipPanel({
     <details className="rounded-lg border border-[var(--border)] p-2">
       <summary className="cursor-pointer text-sm font-medium">
         <Clapperboard className="mr-1 inline size-3.5" />
-        Video clip{active ? " · playing a clip" : ""}
+        {tr("pages.videoClip")}
+        {active ? " · playing a clip" : ""}
       </summary>
       <fieldset disabled={locked} className="mt-2 space-y-2 text-xs">
-        <p className="muted">
-          Turn this shot into a moving clip. Videos then play it in place of the still and its camera move. Still motion
-          is free; paid models run on your key for their provider and are priced before they start.
-        </p>
+        <p className="muted">{tr("pages.turnThisShotIntoAMovingClipVideosThenPlayItInPla")} </p>
         {active && (
           <video
             key={active.assetId}
@@ -168,15 +167,15 @@ export function ClipPanel({
             muted
             loop
             playsInline
-            aria-label="This shot's clip"
+            aria-label={tr("pages.thisShotsClip")}
           />
         )}
-        <Field label="Model">
+        <Field label={tr("project.model")}>
           <select
             className="input text-xs"
             value={model}
             onChange={(e) => setModel(e.target.value)}
-            aria-label="Video model"
+            aria-label={tr("pages.videoModel")}
           >
             {all.map((x) => (
               <option key={x.id} value={x.id} disabled={!x.usable}>
@@ -187,7 +186,7 @@ export function ClipPanel({
         </Field>
         {m && <p className="muted">{m.note}</p>}
         <div className="grid grid-cols-3 gap-1.5">
-          <Field label="Length (s)">
+          <Field label={tr("pages.lengthS")}>
             <input
               className="input text-xs"
               type="number"
@@ -197,7 +196,7 @@ export function ClipPanel({
               onChange={(e) => setSeconds(Math.max(1, Math.min(MAX_SHOT_SECONDS, Number(e.target.value) || 5)))}
             />
           </Field>
-          <Field label="Resolution">
+          <Field label={tr("chapters.resolution")}>
             <select
               className="input text-xs"
               value={resolution}
@@ -208,12 +207,12 @@ export function ClipPanel({
               <option value="1080p">1080p</option>
             </select>
           </Field>
-          <Field label="Compare with">
+          <Field label={tr("pages.compareWith")}>
             <select
               className="input text-xs"
               value={compareWith}
               onChange={(e) => setCompareWith(e.target.value)}
-              aria-label="Compare with model"
+              aria-label={tr("pages.compareWithModel")}
             >
               <option value="">—</option>
               {all
@@ -230,16 +229,19 @@ export function ClipPanel({
           <div className="space-y-1.5 rounded border border-[var(--border)] p-1.5">
             <div className="flex items-center gap-2">
               <span>
-                Made as <strong>{plan!.parts} parts</strong> of {plan!.part} s, each continuing from the last frame of
-                the one before
+                {tr("pages.madeAs")} <strong>{plan!.parts} parts</strong> of {plan!.part} s, each continuing from the
+                last frame of the one before
               </span>
               <select
                 className="input ml-auto w-auto py-0.5 text-xs"
-                aria-label="Part length"
+                aria-label={tr("pages.partLength")}
                 value={partSeconds ?? ""}
                 onChange={(e) => setPartSeconds(e.target.value ? Number(e.target.value) : null)}
               >
-                <option value="">Longest ({Math.max(...m.durations)} s)</option>
+                <option value="">
+                  {tr("pages.longest")}
+                  {Math.max(...m.durations)} s)
+                </option>
                 {m.durations.map((d) => (
                   <option key={d} value={d}>
                     {d} s parts
@@ -251,7 +253,7 @@ export function ClipPanel({
               <input
                 key={k}
                 className="input text-xs"
-                aria-label={`Part ${k + 1}`}
+                aria-label={tr("pages.partAria", { number: k + 1 })}
                 placeholder={`${k * plan!.part}–${(k + 1) * plan!.part} s: ${k === 0 ? "how it starts" : k === plan!.parts - 1 ? "how it ends" : "what happens next"} (blank carries the action on)`}
                 maxLength={600}
                 value={partNotes[k] ?? ""}
@@ -269,14 +271,14 @@ export function ClipPanel({
         {m?.audio && (
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={audio} onChange={(e) => setAudio(e.target.checked)} />
-            Generate sound with the picture (costs more)
+            {tr("pages.generateSoundWithThePictureCostsMore")}{" "}
           </label>
         )}
-        <Field label="What moves" hint="Blank: written from the shot's beat and directing.">
+        <Field label={tr("pages.whatMoves")} hint={tr("pages.blankWrittenFromTheShotsBeatAndDirecting")}>
           <textarea
             key={`${panelId}-${data?.clipPrompt ?? ""}`}
             className="input min-h-14 text-xs"
-            placeholder="e.g. she turns to the window; curtains drift; slow push in"
+            placeholder={tr("pages.clipPromptPlaceholder")}
             defaultValue={data?.clipPrompt ?? ""}
             onBlur={(e) => {
               const v = e.target.value.trim() || null;
@@ -295,13 +297,13 @@ export function ClipPanel({
             disabled={
               generate.isPending || !data?.hasArt || runs.some((r) => !all.find((x) => x.id === r.model)?.usable)
             }
-            title={data?.hasArt ? undefined : "Draw the shot first"}
+            title={data?.hasArt ? undefined : tr("pages.drawTheShotFirst")}
             onClick={() => generate.mutate()}
           >
-            {runs.length > 1 ? "Make both" : "Make clip"}
+            {runs.length > 1 ? tr("pages.makeBoth") : tr("pages.makeClip")}
           </button>
         </div>
-        {!data?.hasArt && <p className="text-amber-600">Draw the shot first: clips are made from its image.</p>}
+        {!data?.hasArt && <p className="text-amber-600">{tr("pages.drawTheShotFirstClipsAreMadeFromItsImage")}</p>}
         {data?.jobs
           .filter((j) => RUNNING.includes(j.status) || j.status === "failed")
           .slice(0, 4)
@@ -313,7 +315,7 @@ export function ClipPanel({
             </div>
           ))}
         {Boolean(data?.clips.length) && (
-          <ul className="space-y-1" aria-label="Clips">
+          <ul className="space-y-1" aria-label={tr("pages.clips")}>
             {data!.clips.map((c) => (
               <li key={c.assetId} className="flex items-center gap-1.5 rounded border border-[var(--border)] p-1">
                 <video
@@ -342,13 +344,13 @@ export function ClipPanel({
                     className="btn-secondary px-2 py-0.5 text-xs"
                     onClick={() => use.mutate(c.assetId)}
                   >
-                    Use
+                    {tr("pages.use")}{" "}
                   </button>
                 )}
                 <button
                   type="button"
                   className="btn-ghost p-1"
-                  aria-label="Trash clip"
+                  aria-label={tr("pages.trashClip")}
                   onClick={() => remove.mutate(c.assetId)}
                 >
                   <Trash2 className="size-3.5" />
@@ -360,28 +362,28 @@ export function ClipPanel({
         {active && (
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" className="btn-ghost px-2 py-1 text-xs" onClick={() => use.mutate(null)}>
-              Use the still instead
+              {tr("pages.useTheStillInstead")}{" "}
             </button>
             {active.audio && (
               <label className="flex items-center gap-1">
-                Clip sound
+                {tr("pages.clipSound")}{" "}
                 <select
                   className="input py-0.5 text-xs"
                   value={data!.clipAudio}
                   onChange={(e) => setVideo.mutate({ clipAudio: e.target.value as "mute" | "mix" })}
                 >
-                  <option value="mute">Off</option>
-                  <option value="mix">Under the narration</option>
+                  <option value="mute">{tr("series.off")}</option>
+                  <option value="mix">{tr("pages.underTheNarration")}</option>
                 </select>
               </label>
             )}
           </div>
         )}
-        <Field label="Text on screen" hint="Shown over this shot for its whole hold (an ad's offer or call to action).">
+        <Field label={tr("pages.textOnScreen")} hint={tr("pages.shownOverThisShotForItsWholeHoldAnAdsOfferOrCall")}>
           <input
             key={`${panelId}-${text?.text ?? ""}`}
             className="input text-xs"
-            placeholder="e.g. 30% OFF — TODAY ONLY"
+            placeholder={tr("pages.onScreenPlaceholder")}
             maxLength={200}
             defaultValue={text?.text ?? ""}
             onBlur={(e) => {
@@ -393,23 +395,23 @@ export function ClipPanel({
           <div className="grid grid-cols-2 gap-1.5">
             <select
               className="input text-xs"
-              aria-label="Text position"
+              aria-label={tr("pages.textPosition")}
               value={text.position}
               onChange={(e) => setText({ position: e.target.value as OnScreenText["position"] })}
             >
-              <option value="top">Top</option>
-              <option value="center">Middle</option>
-              <option value="bottom">Bottom</option>
+              <option value="top">{tr("pages.top")}</option>
+              <option value="center">{tr("pages.middle")}</option>
+              <option value="bottom">{tr("pages.bottom")}</option>
             </select>
             <select
               className="input text-xs"
-              aria-label="Text style"
+              aria-label={tr("pages.textStyle")}
               value={text.style}
               onChange={(e) => setText({ style: e.target.value as OnScreenText["style"] })}
             >
-              <option value="headline">Headline</option>
-              <option value="caption">Caption</option>
-              <option value="cta">Call to action (boxed)</option>
+              <option value="headline">{tr("project.headline")}</option>
+              <option value="caption">{tr("pages.caption")}</option>
+              <option value="cta">{tr("pages.callToActionBoxed")}</option>
             </select>
           </div>
         )}

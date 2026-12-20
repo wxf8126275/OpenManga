@@ -24,6 +24,7 @@ import {
   Spinner,
   StatusChip,
 } from "../../components/ui.tsx";
+import { t as tr } from "../../i18n/index.tsx";
 import { ProgressBar } from "../generation/shared.tsx";
 import { useProject, useProjectId } from "../project/ProjectLayout.tsx";
 import { PreviewVideoButton } from "../video/VideoPreview.tsx";
@@ -35,29 +36,29 @@ import { YoutubePackageCard } from "./YoutubePackage.tsx";
 import { ZernioPublishButton, ZernioResult } from "./ZernioPublish.tsx";
 
 const KINDS = [
-  { value: "png_pages", label: "PNG page sequence", chapter: true },
-  { value: "jpg_pages", label: "JPG page sequence", chapter: true },
-  { value: "pdf", label: "PDF", chapter: true },
-  { value: "cbz", label: "CBZ comic archive (Komga, Kavita, comic readers)", chapter: true },
-  { value: "epub", label: "EPUB e-book (Kindle, Apple Books, Kobo)", chapter: true },
-  { value: "webtoon", label: "Webtoon vertical strip", chapter: true },
-  { value: "print_cover", label: "Print cover: back, spine and front with bleed (PDF)", chapter: true },
-  { value: "print_preflight", label: "Print preflight: DPI, ink, fonts, soft proof", chapter: true },
-  { value: "psd_pages", label: "Layered PSD per page (Photoshop, Clip Studio)", chapter: true },
+  { value: "png_pages", label: tr("exports.pNGPageSequence"), chapter: true },
+  { value: "jpg_pages", label: tr("exports.jPGPageSequence"), chapter: true },
+  { value: "pdf", label: tr("exports.pDF"), chapter: true },
+  { value: "cbz", label: tr("exports.cBZComicArchiveKomgaKavitaComicReaders"), chapter: true },
+  { value: "epub", label: tr("exports.ePUBEBookKindleAppleBooksKobo"), chapter: true },
+  { value: "webtoon", label: tr("exports.webtoonVerticalStrip"), chapter: true },
+  { value: "print_cover", label: tr("exports.printCoverBackSpineAndFrontWithBleedPDF"), chapter: true },
+  { value: "print_preflight", label: tr("exports.printPreflightDPIInkFontsSoftProof"), chapter: true },
+  { value: "psd_pages", label: tr("exports.layeredPSDPerPagePhotoshopClipStudio"), chapter: true },
   {
     value: "layered_package",
-    label: "Separated art and lettering (ZIP: text-free pages, SVG, manifest)",
+    label: tr("exports.separatedArtAndLetteringZIPTextFreePagesSVGManif"),
     chapter: true,
   },
-  { value: "narration_audio", label: "Narration audio package", chapter: true },
-  { value: "timeline", label: "Timeline manifest (JSON)", chapter: true },
-  { value: "project_json", label: "Project JSON", chapter: false },
-  { value: "zip_package", label: "Full project ZIP package", chapter: false },
-  { value: "agent_package", label: "Agent hand-off package (everything linked)", chapter: false },
-  { value: "video_pages", label: "Narrated video — page cut (MP4)", chapter: false },
-  { value: "video_panels", label: "Narrated video — panel cut, Ken Burns (MP4)", chapter: false },
-  { value: "video_shorts", label: "Shorts — a trailer of key shots, up to 3 min (MP4)", chapter: false },
-  { value: "youtube_package", label: "YouTube package (newest video + thumbnail + text)", chapter: false },
+  { value: "narration_audio", label: tr("exports.narrationAudioPackage"), chapter: true },
+  { value: "timeline", label: tr("exports.timelineManifestJSON"), chapter: true },
+  { value: "project_json", label: tr("exports.projectJSON"), chapter: false },
+  { value: "zip_package", label: tr("exports.fullProjectZIPPackage"), chapter: false },
+  { value: "agent_package", label: tr("exports.agentHandOffPackageEverythingLinked"), chapter: false },
+  { value: "video_pages", label: tr("exports.narratedVideoPageCutMP4"), chapter: false },
+  { value: "video_panels", label: tr("exports.narratedVideoPanelCutKenBurnsMP4"), chapter: false },
+  { value: "video_shorts", label: tr("exports.shortsATrailerOfKeyShotsUpTo3MinMP4"), chapter: false },
+  { value: "youtube_package", label: tr("exports.youTubePackageNewestVideoThumbnailText"), chapter: false },
 ] as const;
 const AREAS: Record<string, ("art" | "narration")[]> = {
   png_pages: ["art"],
@@ -262,7 +263,7 @@ export function ExportsPage() {
       }),
     {
       invalidate: [qk.exports(projectId)],
-      success: "Export queued",
+      success: tr("exports.exportQueued"),
       onSuccess: () => setNotReady(null),
     },
   );
@@ -288,7 +289,7 @@ export function ExportsPage() {
   const relevant = (readiness.data?.issues ?? []).filter((i) => (AREAS[kind] ?? []).includes(i.area));
   const cancel = useAction((id: string) => post(`/exports/${id}/cancel`), {
     invalidate: [qk.exports(projectId)],
-    success: "Cancellation sent",
+    success: tr("exports.cancellationSent"),
   });
 
   // Deleting removes the files from disk now instead of at their 30-day expiry.
@@ -300,7 +301,7 @@ export function ExportsPage() {
         : del<{ exports: number; bytes: number }>(`/exports/${target}`),
     {
       invalidate: [qk.exports(projectId), qk.project(projectId)],
-      success: (r) => `Deleted ${r.exports} export(s), ${fmt.bytes(r.bytes)} freed`,
+      success: (r) => tr("exports.deletedExports", { count: r.exports, size: fmt.bytes(r.bytes) }),
       onSuccess: () => setDeleting(null),
     },
   );
@@ -310,12 +311,12 @@ export function ExportsPage() {
   return (
     <div className="mx-auto max-w-6xl p-6">
       <PageHeader
-        title="Exports"
-        subtitle="Deterministic composition from structured pages. No AI calls."
+        title={tr("project.diskExports")}
+        subtitle={tr("exports.deterministicCompositionFromStructuredPagesNoAIC")}
         actions={
           jobs.data?.jobs.some((j) => !running(j.status) && j.kind !== "project_import") ? (
             <button type="button" className="btn-ghost text-red-500" onClick={() => setDeleting("all")}>
-              <Trash2 className="size-4" /> Delete all exports
+              <Trash2 className="size-4" /> {tr("exports.deleteAllExports")}{" "}
             </button>
           ) : undefined
         }
@@ -323,17 +324,17 @@ export function ExportsPage() {
       <YoutubePackageCard />
       <ConfirmDialog
         open={deleting !== null}
-        title={deleting === "all" ? "Delete all exports?" : "Delete this export?"}
-        confirmLabel="Delete"
+        title={deleting === "all" ? tr("exports.deleteAllExports2") : tr("exports.deleteThisExport")}
+        confirmLabel={tr("series.delete")}
         danger
         busy={remove.isPending}
         onClose={() => setDeleting(null)}
         onConfirm={() => deleting && remove.mutate(deleting)}
       >
         {deleting === "all"
-          ? "Every finished export of this project and its files are deleted from disk now. Running exports are kept."
-          : "This export and its files are deleted from disk now."}{" "}
-        This cannot be undone; export again to get the files back.
+          ? tr("exports.everyFinishedExportOfThisProjectAndItsFilesAreDe")
+          : tr("exports.thisExportAndItsFilesAreDeletedFromDiskNow")}{" "}
+        {tr("exports.thisCannotBeUndoneExportAgainToGetTheFilesBack")}{" "}
       </ConfirmDialog>
       <div className="grid gap-4 lg:grid-cols-[22rem_1fr]">
         <form
@@ -364,7 +365,7 @@ export function ExportsPage() {
               if (o.jpgQuality) setJpgQuality(o.jpgQuality);
             }}
           />
-          <Field label="Format">
+          <Field label={tr("dashboard.format")}>
             <select className="input" value={kind} onChange={(e) => setKind(e.target.value as Kind)}>
               {KINDS.map((k) => (
                 <option key={k.value} value={k.value}>
@@ -374,16 +375,16 @@ export function ExportsPage() {
             </select>
           </Field>
           {needsChapter && (
-            <Field label="Chapter">
+            <Field label={tr("qa.chapterFallback")}>
               <select
                 className="input"
                 value={wholeProject ? "all" : selectedChapter}
                 onChange={(e) => setChapterId(e.target.value)}
               >
-                {WHOLE_PROJECT.has(kind) && <option value="all">Whole project (all chapters)</option>}
+                {WHOLE_PROJECT.has(kind) && <option value="all">{tr("exports.wholeProjectAllChapters")}</option>}
                 {chapters.data?.chapters.map((c) => (
                   <option key={c.id} value={c.id}>
-                    Ch. {c.order} — {c.title}
+                    {tr("comments.chapterNumber", { order: c.order })} — {c.title}
                   </option>
                 ))}
               </select>
@@ -391,24 +392,22 @@ export function ExportsPage() {
           )}
           {(kind === "agent_package" || isVideo(kind) || kind === "youtube_package") && (
             <>
-              <Field label="Chapters">
+              <Field label={tr("project.statChapters")}>
                 <select className="input" value={agentChapter} onChange={(e) => setAgentChapter(e.target.value)}>
                   <option value="">
-                    {isVideo(kind) || kind === "youtube_package" ? "Whole project (one video)" : "All chapters"}
+                    {isVideo(kind) || kind === "youtube_package"
+                      ? tr("exports.wholeProjectOneVideo")
+                      : tr("comments.allChapters")}
                   </option>
                   {chapters.data?.chapters.map((c) => (
                     <option key={c.id} value={c.id}>
-                      Ch. {c.order} — {c.title}
+                      {tr("comments.chapterNumber", { order: c.order })} — {c.title}
                     </option>
                   ))}
                 </select>
               </Field>
               {kind === "agent_package" && (
-                <p className="muted text-xs">
-                  ZIP with a README and manifest.json linking every page, panel (clean and lettered images), character
-                  and location reference, dialogue and narration segment with timings, so another agent or editor can
-                  stitch it together.
-                </p>
+                <p className="muted text-xs">{tr("exports.zIPWithAREADMEAndManifestJsonLinkingEveryPagePan")} </p>
               )}
             </>
           )}
@@ -420,7 +419,7 @@ export function ExportsPage() {
             kind === "psd_pages" ||
             kind === "layered_package" ||
             kind === "agent_package") && (
-            <Field label={`Scale ×${scale}`}>
+            <Field label={tr("exports.scaleLabel", { scale })}>
               <input
                 type="range"
                 min={0.25}
@@ -436,7 +435,7 @@ export function ExportsPage() {
             kind === "cbz" ||
             kind === "epub" ||
             (kind === "webtoon" && webtoon.format === "jpg")) && (
-            <Field label={`JPG quality ${jpgQuality}`}>
+            <Field label={tr("exports.jpgQualityLabel", { quality: jpgQuality })}>
               <input
                 type="range"
                 min={40}
@@ -450,13 +449,13 @@ export function ExportsPage() {
           {(kind === "psd_pages" || kind === "layered_package") && (
             <p className="muted text-xs">
               {kind === "psd_pages"
-                ? "One Photoshop file per page (zipped when there are several): a white background, a group per panel with its art, frame and hidden layout guide, then effects, captions and dialogue, each element its own named layer at its place on the page. Clip Studio Paint opens it too."
-                : "Per page: the lettered page, the page without lettering, the lettering as one vector SVG, and every panel's art, frame and guide and every bubble, caption and sound effect as its own transparent PNG. manifest.json gives each file's place on the page (x, y, width, height), its stacking order and its text."}
+                ? tr("exports.onePhotoshopFilePerPageZippedWhenThereAreSeveral")
+                : tr("exports.perPageTheLetteredPageThePageWithoutLetteringThe")}
             </p>
           )}
           {kind === "print_cover" && (
             <div className="grid grid-cols-2 gap-2">
-              <Field label="Print size">
+              <Field label={tr("exports.printSize")}>
                 <select
                   className="input"
                   value={pdf.pageSize === "source" ? "kdp_6x9" : pdf.pageSize}
@@ -469,29 +468,29 @@ export function ExportsPage() {
                   ))}
                 </select>
               </Field>
-              <Field label="Paper">
+              <Field label={tr("exports.paper")}>
                 <select
                   className="input"
                   value={print.paper}
                   onChange={(e) => setPrint({ ...print, paper: e.target.value })}
                 >
-                  <option value="white">White</option>
-                  <option value="cream">Cream</option>
-                  <option value="color">Colour</option>
+                  <option value="white">{tr("exports.white")}</option>
+                  <option value="cream">{tr("exports.cream")}</option>
+                  <option value="color">{tr("pages.colour")}</option>
                 </select>
               </Field>
-              <Field label="Page count" hint="Empty: the interior's">
+              <Field label={tr("exports.pageCount")} hint={tr("exports.emptyTheInteriors")}>
                 <input
                   type="number"
                   className="input"
                   min={1}
                   max={2000}
-                  placeholder="Interior"
+                  placeholder={tr("exports.interior")}
                   value={print.pageCount}
                   onChange={(e) => setPrint({ ...print, pageCount: e.target.value })}
                 />
               </Field>
-              <Field label="DPI">
+              <Field label={tr("exports.dPI")}>
                 <input
                   type="number"
                   className="input"
@@ -513,15 +512,13 @@ export function ExportsPage() {
                 />
               </div>
               <p className="muted col-span-2 text-xs">
-                One PDF of back, spine and front with 0.125" bleed: the project's cover art on the front with the title
-                and author, the title on the spine (79 pages or more), the description on the back above the barcode
-                area. The page count follows the interior with the contents and right-hand-start options below.
+                {tr("exports.onePDFOfBackSpineAndFrontWith0125BleedTheProject")}{" "}
               </p>
             </div>
           )}
           {PDF_OPTIONS.has(kind) && (
             <div className="grid grid-cols-2 gap-2">
-              <Field label="Page size">
+              <Field label={tr("project.pageSizeLabel")}>
                 <select
                   className="input"
                   value={pdf.pageSize}
@@ -530,7 +527,7 @@ export function ExportsPage() {
                   {["source", "A4", "A5", "B5", "letter", "tankobon"].map((s) => (
                     <option key={s}>{s}</option>
                   ))}
-                  <optgroup label="Amazon KDP print (full bleed)">
+                  <optgroup label={tr("exports.amazonKDPPrintFullBleed")}>
                     {[
                       ["kdp_5x8", '5" × 8"'],
                       ["kdp_5_5x8_5", '5.5" × 8.5"'],
@@ -539,7 +536,7 @@ export function ExportsPage() {
                       ["kdp_8_5x11", '8.5" × 11"'],
                     ].map(([v, l]) => (
                       <option key={v} value={v}>
-                        KDP {l}
+                        {tr("exports.kDP")} {l}
                       </option>
                     ))}
                   </optgroup>
@@ -547,12 +544,10 @@ export function ExportsPage() {
               </Field>
               {pdf.pageSize.startsWith("kdp_") && (
                 <p className="muted col-span-2 text-xs">
-                  Interior file for Amazon KDP with bleed: art fills each page edge to edge and is trimmed 0.125" at the
-                  outside edges, so keep lettering off the very edge. Upload the cover separately. KDP expects 300 DPI,
-                  so raise the scale if the pages are small, and a paperback needs at least 24 pages.
+                  {tr("exports.interiorFileForAmazonKDPWithBleedArtFillsEachPag")}{" "}
                 </p>
               )}
-              <Field label="DPI">
+              <Field label={tr("exports.dPI")}>
                 <input
                   type="number"
                   className="input"
@@ -562,7 +557,7 @@ export function ExportsPage() {
                   onChange={(e) => setPdf({ ...pdf, dpi: num(e.target.value) })}
                 />
               </Field>
-              <Field label="Margin (mm)">
+              <Field label={tr("exports.marginMm")}>
                 <input
                   type="number"
                   className="input"
@@ -572,7 +567,7 @@ export function ExportsPage() {
                   onChange={(e) => setPdf({ ...pdf, marginMm: num(e.target.value) })}
                 />
               </Field>
-              <Field label="Bleed (mm)">
+              <Field label={tr("exports.bleedMm")}>
                 <input
                   type="number"
                   className="input"
@@ -582,16 +577,19 @@ export function ExportsPage() {
                   onChange={(e) => setPdf({ ...pdf, bleedMm: num(e.target.value) })}
                 />
               </Field>
-              <Field label="Reading direction">
+              <Field label={tr("dashboard.readingDirection")}>
                 <select
                   className="input"
                   value={pdf.readingDirection}
                   onChange={(e) => setPdf({ ...pdf, readingDirection: e.target.value })}
                 >
-                  <option value="">Project default ({overview?.project.readingDirection})</option>
-                  <option value="ltr">LTR</option>
-                  <option value="rtl">RTL</option>
-                  <option value="vertical">Vertical</option>
+                  <option value="">
+                    {tr("exports.projectDefault")}
+                    {overview?.project.readingDirection})
+                  </option>
+                  <option value="ltr">{tr("project.readingLTR")}</option>
+                  <option value="rtl">{tr("project.readingRTL")}</option>
+                  <option value="vertical">{tr("project.readingVertical")}</option>
                 </select>
               </Field>
             </div>
@@ -604,20 +602,20 @@ export function ExportsPage() {
                   checked={pdf.rectoChapters}
                   onChange={(e) => setPdf({ ...pdf, rectoChapters: e.target.checked })}
                 />{" "}
-                Start chapters on a right-hand page (adds blank pages)
+                {tr("exports.startChaptersOnARightHandPageAddsBlankPages")}{" "}
               </label>
               <label className="flex items-center gap-2">
                 <input type="checkbox" checked={pdf.toc} onChange={(e) => setPdf({ ...pdf, toc: e.target.checked })} />{" "}
-                Contents page
+                {tr("exports.contentsPage")}{" "}
               </label>
             </div>
           )}
           {kind === "pdf" && (
             <details className="text-sm">
-              <summary className="cursor-pointer">Book metadata</summary>
+              <summary className="cursor-pointer">{tr("exports.bookMetadata")}</summary>
               <div className="mt-2 grid grid-cols-2 gap-2">
                 <div className="col-span-2">
-                  <Field label="Title">
+                  <Field label={tr("series.title")}>
                     <input
                       className="input"
                       placeholder={overview?.project.title}
@@ -626,15 +624,15 @@ export function ExportsPage() {
                     />
                   </Field>
                 </div>
-                <Field label="Author">
+                <Field label={tr("exports.author")}>
                   <input
                     className="input"
-                    placeholder={overview?.project.settings.author || "Project author"}
+                    placeholder={overview?.project.settings.author || tr("exports.projectAuthorPlaceholder")}
                     value={bookMeta.author}
                     onChange={(e) => setBookMeta({ ...bookMeta, author: e.target.value })}
                   />
                 </Field>
-                <Field label="Language">
+                <Field label={tr("project.languageLabel")}>
                   <input
                     className="input"
                     placeholder={overview?.project.language}
@@ -643,7 +641,7 @@ export function ExportsPage() {
                   />
                 </Field>
                 <div className="col-span-2">
-                  <Field label="Subject" hint="Empty: the project description">
+                  <Field label={tr("bible.subject")} hint={tr("exports.emptyTheProjectDescription")}>
                     <input
                       className="input"
                       value={bookMeta.subject}
@@ -652,7 +650,7 @@ export function ExportsPage() {
                   </Field>
                 </div>
                 <div className="col-span-2">
-                  <Field label="Keywords" hint="Comma-separated">
+                  <Field label={tr("exports.keywords")} hint={tr("exports.commaSeparated")}>
                     <input
                       className="input"
                       value={bookMeta.keywords}
@@ -665,7 +663,7 @@ export function ExportsPage() {
           )}
           {kind === "webtoon" && (
             <div className="grid grid-cols-2 gap-2">
-              <Field label="Width (px)">
+              <Field label={tr("exports.widthPx")}>
                 <input
                   type="number"
                   className="input"
@@ -675,7 +673,7 @@ export function ExportsPage() {
                   onChange={(e) => setWebtoon({ ...webtoon, width: num(e.target.value) })}
                 />
               </Field>
-              <Field label="Gap (px)">
+              <Field label={tr("exports.gapPx")}>
                 <input
                   type="number"
                   className="input"
@@ -685,17 +683,17 @@ export function ExportsPage() {
                   onChange={(e) => setWebtoon({ ...webtoon, gap: num(e.target.value) })}
                 />
               </Field>
-              <Field label="Format">
+              <Field label={tr("dashboard.format")}>
                 <select
                   className="input"
                   value={webtoon.format}
                   onChange={(e) => setWebtoon({ ...webtoon, format: e.target.value })}
                 >
-                  <option value="jpg">JPG</option>
-                  <option value="png">PNG</option>
+                  <option value="jpg">{tr("exports.jPG")}</option>
+                  <option value="png">{tr("exports.pNG")}</option>
                 </select>
               </Field>
-              <Field label="Max chunk height">
+              <Field label={tr("exports.maxChunkHeight")}>
                 <input
                   type="number"
                   className="input"
@@ -712,13 +710,13 @@ export function ExportsPage() {
                   checked={webtoon.split}
                   onChange={(e) => setWebtoon({ ...webtoon, split: e.target.checked })}
                 />{" "}
-                Split into platform-safe chunks
+                {tr("exports.splitIntoPlatformSafeChunks")}{" "}
               </label>
             </div>
           )}
           {kind === "narration_audio" && (
             <div className="grid grid-cols-2 items-end gap-2">
-              <Field label="Audio format">
+              <Field label={tr("exports.audioFormat")}>
                 <select
                   className="input"
                   value={audio.format}
@@ -735,17 +733,17 @@ export function ExportsPage() {
                   checked={audio.normalize}
                   onChange={(e) => setAudio({ ...audio, normalize: e.target.checked })}
                 />{" "}
-                Normalize loudness
+                {tr("exports.normalizeLoudness")}{" "}
               </label>
             </div>
           )}
           {LETTERED.has(kind) && (
             <Field
-              label="Lettering language"
-              hint="A translated edition: its translated bubbles and captions on the same art (Chapter → Translated lettering)."
+              label={tr("exports.letteringLanguage")}
+              hint={tr("exports.aTranslatedEditionItsTranslatedBubblesAndCaption")}
             >
               <select className="input" value={editionLanguage} onChange={(e) => setEditionLanguage(e.target.value)}>
-                <option value="">Original</option>
+                <option value="">{tr("chapters.original")}</option>
                 {NARRATION_LANGUAGES.filter((l) => l.code !== overview?.project.language).map((l) => (
                   <option key={l.code} value={l.code}>
                     {l.name}
@@ -755,7 +753,9 @@ export function ExportsPage() {
             </Field>
           )}
           {USES_LANGUAGE.has(kind) && (
-            <Field label={isVideo(kind) ? "Narration and lettering language" : "Narration language"}>
+            <Field
+              label={isVideo(kind) ? tr("exports.narrationAndLetteringLanguage") : tr("narration.narrationLanguage")}
+            >
               <select className="input" value={lang} onChange={(e) => setLanguage(e.target.value)}>
                 {NARRATION_LANGUAGES.map((l) => (
                   <option key={l.code} value={l.code}>
@@ -784,18 +784,18 @@ export function ExportsPage() {
                   <PreviewVideoButton
                     projectId={projectId}
                     scope={{ chapterId: agentChapter }}
-                    label="Preview in browser first"
-                    title="Preview before rendering"
+                    label={tr("exports.previewInBrowserFirst")}
+                    title={tr("exports.previewBeforeRendering")}
                     className="btn-secondary w-full"
                     defaultAspect={aspect}
                     defaultMinHoldMs={video.minHoldMs}
                     hookId={kind === "video_panels" ? hookId || undefined : undefined}
                   />
                 ) : (
-                  <p className="muted text-xs">Pick a chapter to preview it in the browser before rendering.</p>
+                  <p className="muted text-xs">{tr("exports.pickAChapterToPreviewItInTheBrowserBeforeRenderi")}</p>
                 )}
               </div>
-              <Field label="Resolution">
+              <Field label={tr("chapters.resolution")}>
                 <select
                   className="input"
                   value={video.height}
@@ -806,21 +806,24 @@ export function ExportsPage() {
                   <option value={1440}>1440p</option>
                 </select>
               </Field>
-              <Field label="Shape">
+              <Field label={tr("exports.shape")}>
                 <select className="input" value={aspect} onChange={(e) => setAspect(e.target.value as VideoAspect)}>
-                  <option value="16:9">16:9 landscape</option>
-                  <option value="9:16">9:16 vertical (Shorts, Reels)</option>
-                  <option value="1:1">1:1 square</option>
+                  <option value="16:9">{tr("project.videoAspectLandscape")}</option>
+                  <option value="9:16">{tr("exports.aspectVerticalShorts")}</option>
+                  <option value="1:1">{tr("project.videoAspectSquare")}</option>
                 </select>
               </Field>
               {shorts && <CaptionsField value={captions} onChange={setCaptions} language={lang} />}
               {kind === "video_panels" && (
-                <Field label="Opening" hint="A hook variant plays first, then the intro card and the film.">
+                <Field
+                  label={tr("chapters.fieldOpening")}
+                  hint={tr("exports.aHookVariantPlaysFirstThenTheIntroCardAndTheFilm")}
+                >
                   <select className="input" value={hookId} onChange={(e) => setHookId(e.target.value)}>
-                    <option value="">The film as it starts</option>
+                    <option value="">{tr("exports.theFilmAsItStarts")}</option>
                     {hooks.map((h) => (
                       <option key={h.id} value={h.id}>
-                        Hook: {h.label}
+                        {tr("exports.hook")} {h.label}
                       </option>
                     ))}
                   </select>
@@ -834,27 +837,27 @@ export function ExportsPage() {
                 />
               )}
               {!shorts && (
-                <Field label="Only the first … minutes (for a check)">
+                <Field label={tr("exports.onlyTheFirstMinutesForACheck")}>
                   <input
                     className="input"
                     type="number"
                     min={1}
                     step={1}
-                    placeholder="Whole video"
+                    placeholder={tr("exports.wholeVideo")}
                     value={maxMinutes}
                     onChange={(e) => setMaxMinutes(e.target.value)}
                   />
                 </Field>
               )}
               {agentChapter && !shorts && (
-                <Field label="Pages (from – to)">
+                <Field label={tr("exports.pagesFromTo")}>
                   <div className="flex items-center gap-1">
                     <input
                       className="input"
                       type="number"
                       min={1}
-                      placeholder="first"
-                      aria-label="From page"
+                      placeholder={tr("exports.pageFirstPlaceholder")}
+                      aria-label={tr("exports.fromPage")}
                       value={pageRange.from}
                       onChange={(e) => setPageRange({ ...pageRange, from: e.target.value })}
                     />
@@ -863,15 +866,17 @@ export function ExportsPage() {
                       className="input"
                       type="number"
                       min={1}
-                      placeholder="last"
-                      aria-label="To page"
+                      placeholder={tr("exports.pageLastPlaceholder")}
+                      aria-label={tr("exports.toPage")}
                       value={pageRange.to}
                       onChange={(e) => setPageRange({ ...pageRange, to: e.target.value })}
                     />
                   </div>
                 </Field>
               )}
-              <Field label={kind === "video_pages" ? "Min seconds per page" : "Min seconds per panel"}>
+              <Field
+                label={kind === "video_pages" ? tr("exports.minSecondsPerPage") : tr("exports.minSecondsPerPanel")}
+              >
                 <input
                   className="input"
                   type="number"
@@ -884,7 +889,7 @@ export function ExportsPage() {
               </Field>
               {kind !== "video_pages" ? (
                 <div className="col-span-2">
-                  <Field label={`Ken Burns zoom ${Math.round(video.zoom * 100)}%`}>
+                  <Field label={tr("exports.zoomLabel", { percent: Math.round(video.zoom * 100) })}>
                     <input
                       type="range"
                       min={0}
@@ -898,29 +903,28 @@ export function ExportsPage() {
                 </div>
               ) : (
                 <div className="col-span-2">
-                  <Field label="Page framing">
+                  <Field label={tr("exports.pageFraming")}>
                     <select
                       className="input"
                       value={video.framing}
                       onChange={(e) => setVideo({ ...video, framing: e.target.value as typeof video.framing })}
                     >
-                      <option value="width">3/5 frame width, slow scroll (readable)</option>
-                      <option value="scroll">3/5 frame width, scroll the whole page (continuous)</option>
-                      <option value="height">Whole page visible (small text)</option>
+                      <option value="width">{tr("exports.framingWidthSlow")}</option>
+                      <option value="scroll">{tr("exports.framingWidthContinuous")}</option>
+                      <option value="height">{tr("exports.wholePageVisibleSmallText")}</option>
                     </select>
                   </Field>
                 </div>
               )}
               <p className="muted col-span-2 text-xs">
                 {shorts
-                  ? "The picked shots in story order, each with its own narration, up to the chosen length and without the intro and outro cards. Vertical and square frames crop each panel's art around its focal point; nothing is generated again. The logo watermark still applies."
+                  ? tr("exports.thePickedShotsInStoryOrderEachWithItsOwnNarratio")
                   : kind === "video_panels"
                     ? "Each panel's clean artwork (cropped as on the page, no bubbles) fills the frame for its own narration over a blurred copy of itself. Wide shots slowly push in, close-ups pull out. Panels without art use their lettered page crop."
                     : video.framing === "scroll"
                       ? "Each page is shown for the length of its own narration (at least the minimum) over a blurred copy of itself, scrolling from its top to its bottom over that time."
                       : "Each page is shown for the length of its own narration (at least the minimum) over a blurred copy of itself; tall pages scroll at most 60 px/s."}{" "}
-                Hard cuts. Audio is loudness-normalised once over the whole film, the file is checked against the
-                narration length, and an .srt subtitle file is included.
+                {tr("exports.hardCutsAudioIsLoudnessNormalisedOnceOverTheWhol")}{" "}
               </p>
             </div>
           )}
@@ -928,18 +932,18 @@ export function ExportsPage() {
           {kind === "zip_package" && (
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={includeAssets} onChange={(e) => setIncludeAssets(e.target.checked)} />{" "}
-              Include reference, panel and audio files
+              {tr("exports.includeReferencePanelAndAudioFiles")}{" "}
             </label>
           )}
           <ConfirmDialog
             open={Boolean(notReady)}
-            title="Export anyway?"
-            confirmLabel="Export anyway"
+            title={tr("exports.exportAnyway")}
+            confirmLabel={tr("exports.exportAnyway2")}
             busy={create.isPending}
             onClose={() => setNotReady(null)}
             onConfirm={() => void submit(true)}
           >
-            <p className="mb-2">The readiness check found problems. The export will include a list of them.</p>
+            <p className="mb-2">{tr("exports.theReadinessCheckFoundProblemsTheExportWillInclu")}</p>
             <ReadinessList issues={notReady ?? []} loading={false} />
           </ConfirmDialog>
           <label className="flex items-start gap-2 text-sm">
@@ -950,10 +954,9 @@ export function ExportsPage() {
               onChange={(e) => setProvenance(e.target.checked)}
             />
             <span>
-              Include a provenance record
+              {tr("exports.includeAProvenanceRecord")}{" "}
               <span className="muted block text-xs">
-                What made this output: the app version, story revision, each panel's model and prompt version, the
-                references, voices, fonts and licence notes (JSON and a readable page).
+                {tr("exports.whatMadeThisOutputTheAppVersionStoryRevisionEach")}{" "}
               </span>
             </span>
           </label>
@@ -962,10 +965,10 @@ export function ExportsPage() {
             className="btn-primary w-full"
             disabled={create.isPending || (needsChapter && !selectedChapter) || (shorts && !shortsPick.length)}
           >
-            {create.isPending ? <Spinner /> : <FileDown className="size-4" />} Export
+            {create.isPending ? <Spinner /> : <FileDown className="size-4" />} {tr("dashboard.export")}{" "}
           </button>
           {needsChapter && !chapters.isLoading && !chapters.data?.chapters.length && (
-            <p className="muted text-xs">Create a chapter first.</p>
+            <p className="muted text-xs">{tr("exports.createAChapterFirst")}</p>
           )}
         </form>
 
@@ -974,8 +977,8 @@ export function ExportsPage() {
           {jobs.isLoading ? (
             <Spinner />
           ) : !jobs.data?.jobs.length ? (
-            <EmptyState icon={<Download className="size-8" />} title="No exports yet">
-              Choose a format and export.
+            <EmptyState icon={<Download className="size-8" />} title={tr("exports.noExportsYet")}>
+              {tr("exports.chooseAFormatAndExport")}{" "}
             </EmptyState>
           ) : (
             <ul className="space-y-2">
@@ -984,33 +987,33 @@ export function ExportsPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-medium">
                       {j.kind === "project_import"
-                        ? "Project import"
+                        ? tr("exports.projectImport")
                         : j.kind === "social_publish"
-                          ? "Published with Zernio"
+                          ? tr("exports.publishedWithZernio")
                           : j.kind === "carousel"
                             ? "Carousel images (ZIP)"
                             : j.kind === "quote_image"
-                              ? "Quote image"
+                              ? tr("exports.quoteImage")
                               : (KINDS.find((k) => k.value === j.kind)?.label ?? j.kind)}
                     </span>
                     {j.chapter && (
                       <span className="rounded bg-[var(--panel-2)] px-1.5 py-0.5 text-xs" title={j.chapter.title}>
-                        Ch. {j.chapter.order} — {j.chapter.title}
+                        {tr("comments.chapterNumber", { order: j.chapter.order })} — {j.chapter.title}
                       </span>
                     )}
                     <StatusChip status={j.status} />
                     <span className="muted text-xs">{fmt.ago(j.createdAt)}</span>
                     {(j.status === "queued" || j.status === "processing") && (
                       <button type="button" className="btn-ghost ml-auto" onClick={() => cancel.mutate(j.id)}>
-                        <XCircle className="size-4" /> Cancel
+                        <XCircle className="size-4" /> {tr("common.cancel")}{" "}
                       </button>
                     )}
                     {!running(j.status) && (
                       <button
                         type="button"
                         className="btn-ghost ml-auto p-1.5"
-                        aria-label="Delete export"
-                        title="Delete this export and its files"
+                        aria-label={tr("exports.deleteExport")}
+                        title={tr("exports.deleteThisExportAndItsFiles")}
                         onClick={() => setDeleting(j.id)}
                       >
                         <Trash2 className="size-4" />
@@ -1019,7 +1022,7 @@ export function ExportsPage() {
                   </div>
                   {j.status === "processing" && (
                     <div className="mt-2">
-                      <ProgressBar value={j.progress} label="Export progress" />
+                      <ProgressBar value={j.progress} label={tr("exports.exportProgress")} />
                     </div>
                   )}
                   {j.failureReason && <p className="mt-1 text-sm text-red-500">{j.failureReason}</p>}
@@ -1047,7 +1050,10 @@ export function ExportsPage() {
                             ))}
                           </ul>
                         ) : (
-                          <p className="mt-1 text-xs text-emerald-600">Within {tc.label}'s limits.</p>
+                          <p className="mt-1 text-xs text-emerald-600">
+                            {tr("exports.within")} {tc.label}
+                            {tr("exports.sLimits")}
+                          </p>
                         );
                       })()
                     : null}
@@ -1095,7 +1101,7 @@ export function ExportsPage() {
 function ReadinessList({ issues, loading }: { issues: Issue[]; loading: boolean }) {
   if (loading) return null;
   const blocking = issues.filter((i) => i.severity === "block");
-  if (!issues.length) return <p className="text-xs text-emerald-600">Readiness check: nothing missing.</p>;
+  if (!issues.length) return <p className="text-xs text-emerald-600">{tr("exports.readinessCheckNothingMissing")}</p>;
   return (
     <div
       className={
@@ -1105,9 +1111,7 @@ function ReadinessList({ issues, loading }: { issues: Issue[]; loading: boolean 
       }
     >
       <p className="font-medium">
-        {blocking.length
-          ? `Readiness check: ${blocking.length} problem(s) would ship in this export`
-          : "Readiness notes"}
+        {blocking.length ? tr("exports.readinessProblems", { count: blocking.length }) : tr("exports.readinessNotes")}
       </p>
       <ul className="mt-1 list-disc space-y-0.5 pl-4">
         {issues.map((i) => (
@@ -1127,15 +1131,16 @@ function CoverResult({ cover, guides }: { cover: CoverResultData; guides?: strin
   return (
     <div className="mt-2 space-y-2">
       <p className="muted text-xs">
-        {cover.pageCount} pages, spine {cover.spineIn.toFixed(3)}", full cover {cover.widthIn.toFixed(3)}" ×{" "}
-        {cover.heightIn.toFixed(3)}" with bleed.
+        {cover.pageCount} pages, spine {cover.spineIn.toFixed(3)}
+        {tr("exports.fullCover")} {cover.widthIn.toFixed(3)}" × {cover.heightIn.toFixed(3)}
+        {tr("exports.withBleed")}{" "}
       </p>
       <PrintIssues issues={cover.issues} ok="Cover: nothing to fix." />
       {guides && (
         <img
           className="w-full max-w-xl rounded border border-[var(--border)]"
           src={assetUrl(guides)}
-          alt="Cover with trim, safe area, spine and barcode guides"
+          alt={tr("exports.coverWithTrimSafeAreaSpineAndBarcodeGuides")}
         />
       )}
     </div>

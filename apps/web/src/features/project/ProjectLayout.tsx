@@ -33,6 +33,7 @@ import { get } from "../../api/client.ts";
 import { qk, useProjectEvents } from "../../api/hooks.ts";
 import type { ProjectOverview } from "../../api/types.ts";
 import { ErrorBox, Popover, Spinner } from "../../components/ui.tsx";
+import { t as tr } from "../../i18n/index.tsx";
 import { FloatingBatches } from "../generation/BatchStatus.tsx";
 
 export function useProjectId() {
@@ -49,35 +50,41 @@ export function useProject() {
 }
 
 const NAV = [
-  { to: "/projects/$projectId", label: "Overview", icon: LayoutDashboard, exact: true },
-  { to: "/projects/$projectId/health", label: "Health", icon: HeartPulse },
-  { to: "/projects/$projectId/story", label: "Story", icon: BookText },
-  { to: "/projects/$projectId/cast", label: "Cast", icon: Users },
-  { to: "/projects/$projectId/world", label: "World", icon: Globe2 },
-  { to: "/projects/$projectId/board", label: "Board", icon: LayoutPanelTop },
-  { to: "/projects/$projectId/bible", label: "Bible", icon: ScrollText },
-  { to: "/projects/$projectId/timeline", label: "Timeline", icon: History },
-  { to: "/projects/$projectId/chapters", label: "Chapters", icon: FileText },
-  { to: "/projects/$projectId/pages", label: "Pages", icon: LayoutGrid },
-  { to: "/projects/$projectId/storyboard", label: "Storyboard", icon: GalleryVertical },
-  { to: "/projects/$projectId/comments", label: "Comments", icon: MessageSquare },
-  { to: "/projects/$projectId/agent", label: "Agent", icon: Bot },
-  { to: "/projects/$projectId/generation", label: "Generation", icon: Cpu },
-  { to: "/projects/$projectId/prompts", label: "Prompt lab", icon: FlaskConical },
-  { to: "/projects/$projectId/narration", label: "Narration", icon: Mic },
-  { to: "/projects/$projectId/timing", label: "Timing", icon: Timer },
-  { to: "/projects/$projectId/describe", label: "Describe", icon: ScanEye },
-  { to: "/projects/$projectId/assets", label: "Assets", icon: Images },
-  { to: "/projects/$projectId/exports", label: "Exports", icon: Download },
-  { to: "/projects/$projectId/repurpose", label: "Repurpose", icon: Share2 },
-  { to: "/projects/$projectId/youtube", label: "YouTube stats", icon: TrendingUp },
-  { to: "/projects/$projectId/usage", label: "Cost", icon: PiggyBank },
-  { to: "/projects/$projectId/settings", label: "Settings", icon: Settings },
+  { to: "/projects/$projectId", label: tr("route.overview"), icon: LayoutDashboard, exact: true },
+  { to: "/projects/$projectId/health", label: tr("route.health"), icon: HeartPulse },
+  { to: "/projects/$projectId/story", label: tr("route.story"), icon: BookText },
+  { to: "/projects/$projectId/cast", label: tr("route.cast"), icon: Users },
+  { to: "/projects/$projectId/world", label: tr("route.world"), icon: Globe2 },
+  { to: "/projects/$projectId/board", label: tr("project.board"), icon: LayoutPanelTop },
+  { to: "/projects/$projectId/bible", label: tr("series.bible"), icon: ScrollText },
+  { to: "/projects/$projectId/timeline", label: tr("project.timeline"), icon: History },
+  { to: "/projects/$projectId/chapters", label: tr("route.chapters"), icon: FileText },
+  { to: "/projects/$projectId/pages", label: tr("route.pages"), icon: LayoutGrid },
+  { to: "/projects/$projectId/storyboard", label: tr("route.storyboard"), icon: GalleryVertical },
+  { to: "/projects/$projectId/comments", label: tr("route.comments"), icon: MessageSquare },
+  { to: "/projects/$projectId/agent", label: tr("route.agent"), icon: Bot },
+  { to: "/projects/$projectId/generation", label: tr("route.generation"), icon: Cpu },
+  { to: "/projects/$projectId/prompts", label: tr("route.promptLab"), icon: FlaskConical },
+  { to: "/projects/$projectId/narration", label: tr("route.narration"), icon: Mic },
+  { to: "/projects/$projectId/timing", label: tr("route.timing"), icon: Timer },
+  { to: "/projects/$projectId/describe", label: tr("project.describe"), icon: ScanEye },
+  { to: "/projects/$projectId/assets", label: tr("route.assets"), icon: Images },
+  { to: "/projects/$projectId/exports", label: tr("series.exports"), icon: Download },
+  { to: "/projects/$projectId/repurpose", label: tr("route.repurpose"), icon: Share2 },
+  { to: "/projects/$projectId/youtube", label: tr("route.youTubeStats"), icon: TrendingUp },
+  { to: "/projects/$projectId/usage", label: tr("project.cost"), icon: PiggyBank },
+  { to: "/projects/$projectId/settings", label: tr("route.settings"), icon: Settings },
 ] as const;
 
 /** Film projects call pages "Shots" and vertical ones "Strip": each page is one frame of a continuous column. */
-const navLabel = (label: string, format: string | undefined) =>
-  label !== "Pages" ? label : format === "film" ? "Shots" : format === "vertical" ? "Strip" : label;
+const navLabel = (to: string, label: string, format: string | undefined) =>
+  !to.endsWith("/pages")
+    ? label
+    : format === "film"
+      ? tr("route.shots")
+      : format === "vertical"
+        ? tr("project.strip")
+        : label;
 
 type SearchResult = {
   characters: { id: string; name: string }[];
@@ -122,14 +129,14 @@ function ProjectSearch({ projectId }: { projectId: string }) {
         <Search className="muted absolute top-2 left-2 size-4" />
         <input
           className="input pl-8"
-          placeholder="Search project…"
+          placeholder={tr("project.searchProject")}
           value={q}
           onFocus={() => setOpen(true)}
           onChange={(e) => {
             setQ(e.target.value);
             setOpen(true);
           }}
-          aria-label="Search project"
+          aria-label={tr("project.searchProject2")}
         />
       </div>
       <Popover
@@ -142,10 +149,10 @@ function ProjectSearch({ projectId }: { projectId: string }) {
       >
         {isFetching && (
           <div className="muted flex items-center gap-2 p-2">
-            <Spinner /> Searching…
+            <Spinner /> {tr("project.searching")}{" "}
           </div>
         )}
-        {data && total === 0 && <div className="muted p-2">No matches</div>}
+        {data && total === 0 && <div className="muted p-2">{tr("project.noMatches")}</div>}
         {data?.characters.map((r) => (
           <button
             key={r.id}
@@ -234,7 +241,7 @@ export function ProjectLayout() {
     <div className="flex h-full">
       <aside
         className="hidden w-56 shrink-0 flex-col border-r border-[var(--border)] bg-[var(--panel)] md:flex"
-        aria-label="Project navigation"
+        aria-label={tr("project.projectNavigation")}
       >
         <div className="px-4 pt-4 pb-2">
           <Link to="/" className="muted text-xs hover:underline">
@@ -254,9 +261,13 @@ export function ProjectLayout() {
               to="/series/$seriesId"
               params={{ seriesId: p.seriesId }}
               className="chip mt-1 inline-flex hover:bg-[var(--panel-2)]"
-              title={p.seriesRole === "library" ? "Shared with every episode of the series" : "Open the series"}
+              title={
+                p.seriesRole === "library"
+                  ? tr("project.sharedWithEveryEpisodeOfTheSeries")
+                  : tr("project.openTheSeries")
+              }
             >
-              {p.seriesRole === "library" ? "Series library" : `Series · episode ${p.episodeNumber ?? ""}`}
+              {p.seriesRole === "library" ? tr("project.seriesLibrary") : `Series · episode ${p.episodeNumber ?? ""}`}
             </Link>
           )}
         </div>
@@ -271,7 +282,7 @@ export function ProjectLayout() {
               className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm muted hover:bg-[var(--panel-2)] hover:text-[var(--text)]"
               activeProps={{ className: "!bg-accent-600/15 !text-[var(--text)] font-medium" }}
             >
-              <n.icon className="size-4" /> {navLabel(n.label, p.settings.format)}
+              <n.icon className="size-4" /> {navLabel(n.to, n.label, p.settings.format)}
             </Link>
           ))}
         </nav>
@@ -279,7 +290,7 @@ export function ProjectLayout() {
       <div className="flex min-w-0 flex-1 flex-col">
         <nav
           className="flex gap-1 overflow-x-auto border-b border-[var(--border)] bg-[var(--panel)] px-2 py-1 md:hidden"
-          aria-label="Project navigation"
+          aria-label={tr("project.projectNavigation")}
         >
           {NAV.map((n) => (
             <Link
@@ -290,7 +301,7 @@ export function ProjectLayout() {
               className="btn-ghost shrink-0 text-xs"
               activeProps={{ className: "bg-[var(--panel-2)]" }}
             >
-              {navLabel(n.label, p.settings.format)}
+              {navLabel(n.to, n.label, p.settings.format)}
             </Link>
           ))}
         </nav>
@@ -299,8 +310,7 @@ export function ProjectLayout() {
             role="note"
             className="border-b border-[var(--border)] bg-amber-500/10 px-4 py-1.5 text-xs text-amber-700 dark:text-amber-300"
           >
-            You have view access to this shared project: you can read it, comment on its panels and download its
-            exports, but not change it.
+            {tr("project.youHaveViewAccessToThisSharedProjectYouCanReadIt")}{" "}
           </div>
         )}
         <main className="min-h-0 flex-1 overflow-y-auto">

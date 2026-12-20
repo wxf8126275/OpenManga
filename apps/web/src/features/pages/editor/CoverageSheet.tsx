@@ -3,6 +3,7 @@ import { useState } from "react";
 import { get, post } from "../../../api/client.ts";
 import { qk, useAction } from "../../../api/hooks.ts";
 import { AssetImage, clsx, Spinner, StatusChip } from "../../../components/ui.tsx";
+import { t } from "../../../i18n/index.tsx";
 import { AiChip, useAiBody } from "../../ai/AiPicker.tsx";
 
 type Sheet = { jobId: string; status: string; failureReason: string | null; assetId: string | null; createdAt: string };
@@ -27,7 +28,7 @@ export function CoverageSheet({ panelId, pageId, locked }: { panelId: string; pa
   const [picked, setPicked] = useState<number[]>([]);
   const draw = useAction(() => post(`/panels/${panelId}/coverage`, aiImage()), {
     invalidate: [key],
-    success: "Coverage sheet queued",
+    success: t("pages.coverageQueued"),
     onSuccess: () => setPicked([]),
   });
   const sheet = q.data?.sheets[0];
@@ -35,7 +36,8 @@ export function CoverageSheet({ panelId, pageId, locked }: { panelId: string; pa
     (mode: "this" | "new") =>
       post<{ panelIds: string[] }>(`/coverage-sheets/${sheet!.jobId}/use`, { cells: picked, mode }),
     {
-      success: (r) => (r.panelIds.length === 1 ? "Panel reframed" : `${r.panelIds.length} panels added after this one`),
+      success: (r) =>
+        r.panelIds.length === 1 ? t("pages.panelReframed") : t("pages.panelsAdded", { count: r.panelIds.length }),
       onSuccess: () => {
         setPicked([]);
         void qc.invalidateQueries({ queryKey: qk.page(pageId) });
@@ -47,12 +49,9 @@ export function CoverageSheet({ panelId, pageId, locked }: { panelId: string; pa
   const toggle = (n: number) => setPicked((p) => (p.includes(n) ? p.filter((x) => x !== n) : [...p, n].sort()));
   return (
     <details className="rounded-lg border border-[var(--border)] p-2">
-      <summary className="cursor-pointer text-sm font-medium">Coverage sheet</summary>
+      <summary className="cursor-pointer text-sm font-medium">{t("pages.coverageSheet")}</summary>
       <div className="mt-2 space-y-2 text-xs">
-        <p className="muted">
-          One image of this moment from nine camera setups. Pick the framings you like: one reframes this panel, several
-          become new panels after it. Each is drawn later at full size from its cell.
-        </p>
+        <p className="muted">{t("pages.oneImageOfThisMomentFromNineCameraSetupsPickTheF")} </p>
         <div className="flex items-center gap-2">
           <AiChip cap="image" className="mr-auto" />
           <button
@@ -61,7 +60,7 @@ export function CoverageSheet({ panelId, pageId, locked }: { panelId: string; pa
             disabled={draw.isPending || locked}
             onClick={() => draw.mutate()}
           >
-            {sheet ? "Draw another" : "Draw coverage sheet"}
+            {sheet ? t("pages.drawAnother") : t("pages.drawCoverageSheet")}
           </button>
         </div>
         {q.isLoading && <Spinner />}
@@ -74,7 +73,7 @@ export function CoverageSheet({ panelId, pageId, locked }: { panelId: string; pa
         {sheet?.assetId && (
           <>
             <div className="relative">
-              <AssetImage assetId={sheet.assetId} alt="Coverage sheet" className="w-full" fit="contain" />
+              <AssetImage assetId={sheet.assetId} alt={t("pages.coverageSheet")} className="w-full" fit="contain" />
               <div className="absolute inset-0 grid grid-cols-3 grid-rows-3">
                 {q.data!.cells.map((label, i) => (
                   <button
@@ -103,7 +102,7 @@ export function CoverageSheet({ panelId, pageId, locked }: { panelId: string; pa
                 disabled={picked.length !== 1 || use.isPending || locked}
                 onClick={() => use.mutate("this")}
               >
-                Reframe this panel
+                {t("pages.reframeThisPanel")}{" "}
               </button>
               <button
                 type="button"
@@ -111,7 +110,7 @@ export function CoverageSheet({ panelId, pageId, locked }: { panelId: string; pa
                 disabled={!picked.length || use.isPending}
                 onClick={() => use.mutate("new")}
               >
-                Add {picked.length || ""} as new panels
+                {t("story.add")} {picked.length || ""} as new panels
               </button>
             </div>
           </>

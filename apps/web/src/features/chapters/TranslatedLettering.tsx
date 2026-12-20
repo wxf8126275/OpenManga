@@ -4,6 +4,7 @@ import { useState } from "react";
 import { get, post, put } from "../../api/client.ts";
 import { useAction } from "../../api/hooks.ts";
 import { Spinner, StatusChip } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 import { AiChip, useAiBody } from "../ai/AiPicker.tsx";
 
 type Line = {
@@ -56,7 +57,7 @@ export function TranslatedLettering({
   const aiText = useAiBody("text");
   const translate = useAction(() => post(`/chapters/${chapterId}/lettering/translate`, { language, ...aiText() }), {
     invalidate: [key],
-    success: "Translating the lettering",
+    success: t("chapters.translatingLettering"),
   });
   const save = useAction(
     () =>
@@ -69,7 +70,7 @@ export function TranslatedLettering({
         })),
       }),
     {
-      success: "Translations saved",
+      success: t("chapters.translationsSaved"),
       onSuccess: () => {
         setDraft({});
         void qc.invalidateQueries({ queryKey: key });
@@ -80,16 +81,13 @@ export function TranslatedLettering({
   const pageForPreview = d?.lines[0]?.pageId ?? firstPageId;
   return (
     <details className="card p-4" open={open} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
-      <summary className="cursor-pointer font-semibold">Translated lettering</summary>
+      <summary className="cursor-pointer font-semibold">{t("chapters.translatedLettering")}</summary>
       <div className="mt-3 space-y-3 text-sm">
-        <p className="muted text-xs">
-          The chapter's bubbles and captions in another language, in the same bubbles on the same art. Export a page
-          edition in this language from Exports (Lettering language); videos letter in their narration language.
-        </p>
+        <p className="muted text-xs">{t("chapters.theChaptersBubblesAndCaptionsInAnotherLanguageIn")} </p>
         <div className="flex flex-wrap items-center gap-2">
           <select
             className="input w-auto"
-            aria-label="Edition language"
+            aria-label={t("chapters.editionLanguage")}
             value={language}
             onChange={(e) => {
               setLanguage(e.target.value);
@@ -109,7 +107,7 @@ export function TranslatedLettering({
             disabled={translate.isPending}
             onClick={() => translate.mutate()}
           >
-            Translate
+            {t("chapters.translate")}{" "}
           </button>
           {pageForPreview && (
             <a
@@ -118,7 +116,7 @@ export function TranslatedLettering({
               target="_blank"
               rel="noreferrer"
             >
-              Preview a page
+              {t("chapters.previewAPage")}{" "}
             </a>
           )}
           {d && (
@@ -134,15 +132,15 @@ export function TranslatedLettering({
           </div>
         )}
         {q.isLoading && <Spinner />}
-        {d && !d.lines.length && <p className="muted">This chapter has no bubbles or captions yet.</p>}
+        {d && !d.lines.length && <p className="muted">{t("chapters.thisChapterHasNoBubblesOrCaptionsYet")}</p>}
         {d && d.lines.length > 0 && (
           <div className="max-h-[28rem] overflow-auto rounded-lg border border-[var(--border)]">
             <table className="w-full text-xs">
               <thead className="sticky top-0 bg-[var(--panel)]">
                 <tr className="text-left">
-                  <th className="p-2">Where</th>
-                  <th className="p-2">Original</th>
-                  <th className="p-2">Translation</th>
+                  <th className="p-2">{t("chapters.where")}</th>
+                  <th className="p-2">{t("chapters.original")}</th>
+                  <th className="p-2">{t("chapters.translation")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -150,18 +148,19 @@ export function TranslatedLettering({
                   <tr key={l.sourceId} className="border-t border-[var(--border)] align-top">
                     <td className="muted whitespace-nowrap p-2">
                       p{l.page}
-                      {l.panel ? `·${l.panel}` : ""} {l.kind === "caption" ? "caption" : (l.speaker ?? "")}
+                      {l.panel ? `·${l.panel}` : ""}{" "}
+                      {l.kind === "caption" ? t("chapters.captionLabel") : (l.speaker ?? "")}
                     </td>
                     <td className="p-2">{l.text}</td>
                     <td className="p-2">
                       <textarea
                         className="input min-h-8 text-xs"
-                        aria-label={`Translation of: ${l.text}`}
+                        aria-label={t("chapters.translationOfAria", { text: l.text })}
                         value={draft[l.sourceId] ?? l.translation ?? ""}
                         onChange={(e) => setDraft((x) => ({ ...x, [l.sourceId]: e.target.value }))}
                       />
-                      {l.stale && <span className="text-amber-600">The original changed since</span>}
-                      {l.edited && !l.stale && <span className="muted">edited by hand</span>}
+                      {l.stale && <span className="text-amber-600">{t("chapters.theOriginalChangedSince")}</span>}
+                      {l.edited && !l.stale && <span className="muted">{t("chapters.editedByHand")}</span>}
                     </td>
                   </tr>
                 ))}
@@ -171,7 +170,7 @@ export function TranslatedLettering({
         )}
         {Object.keys(draft).length > 0 && (
           <button type="button" className="btn-primary" disabled={save.isPending} onClick={() => save.mutate()}>
-            Save {Object.keys(draft).length} edit{Object.keys(draft).length === 1 ? "" : "s"}
+            {t("common.save")} {Object.keys(draft).length} edit{Object.keys(draft).length === 1 ? "" : "s"}
           </button>
         )}
       </div>

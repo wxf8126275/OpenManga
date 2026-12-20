@@ -4,6 +4,7 @@ import { get, post } from "../../api/client.ts";
 import { qk, useAction } from "../../api/hooks.ts";
 import type { ChapterListItem } from "../../api/types.ts";
 import { clsx, ErrorBox, Field, fmt, PageHeader, Spinner } from "../../components/ui.tsx";
+import { t as tr } from "../../i18n/index.tsx";
 import { useProjectId } from "./ProjectLayout.tsx";
 
 type Version = { id: string; version: number; note: string; active: boolean; createdAt: string };
@@ -34,14 +35,14 @@ export function PromptLabPage() {
   return (
     <div className="mx-auto max-w-6xl p-4 sm:p-6">
       <PageHeader
-        title="Prompt lab"
-        subtitle="Rewrite the rules of a built-in prompt for this project. Story content stays data and the answer format stays fixed; every job records the version it used."
+        title={tr("route.promptLab")}
+        subtitle={tr("project.rewriteTheRulesOfABuiltInPromptForThisProjectSto")}
       />
       {q.isLoading && <Spinner />}
       <ErrorBox error={q.error} onRetry={() => q.refetch()} />
       {q.data && (
         <div className="grid gap-4 md:grid-cols-[16rem_1fr]">
-          <ul className="space-y-1" aria-label="Prompts">
+          <ul className="space-y-1" aria-label={tr("project.stagePrompts")}>
             {q.data.templates.map((x) => (
               <li key={x.name}>
                 <button
@@ -99,23 +100,23 @@ function Editor({ projectId, t, invalidate }: { projectId: string; t: Template; 
     { onSuccess: setPreview },
   );
   const save = useAction(() => post(`/projects/${projectId}/prompt-lab/${t.name}`, { rules, note }), {
-    success: "Saved and in use for this project",
+    success: tr("project.rulesSavedInUse"),
     onSuccess: done,
   });
   const activate = useAction(
     (version: number) => post(`/projects/${projectId}/prompt-lab/${t.name}/activate`, { version }),
     {
-      success: (_r) => "Switched",
+      success: (_r) => tr("project.switched"),
       onSuccess: done,
     },
   );
   return (
     <section className="space-y-3" aria-label={t.label}>
       <Field
-        label={t.image ? "Project rules added to every panel image prompt" : "Rules"}
+        label={t.image ? tr("project.projectRulesAddedToEveryPanelImagePrompt") : tr("project.rules")}
         hint={
           t.image
-            ? "Extra direction and exclusions, e.g. “No blood is shown.” or “Keep every sky overcast.”"
+            ? tr("project.extraDirectionAndExclusionsEGNoBloodIsShownOrKee")
             : `Built-in v${t.builtInVersion}'s rules to start from. The template header, the data rule and the answer format are added for you.`
         }
       >
@@ -127,7 +128,7 @@ function Editor({ projectId, t, invalidate }: { projectId: string; t: Template; 
       </Field>
       {t.image && (
         <div className="flex flex-wrap items-end gap-2 text-sm">
-          <Field label="Try it on panels of">
+          <Field label={tr("project.tryItOnPanelsOf")}>
             <select
               className="input"
               value={chapterId}
@@ -136,7 +137,7 @@ function Editor({ projectId, t, invalidate }: { projectId: string; t: Template; 
                 setPanelIds([]);
               }}
             >
-              <option value="">Chapter…</option>
+              <option value="">{tr("project.chapter")}</option>
               {chapters.data?.map((c) => (
                 <option key={c.id} value={c.id}>
                   ch. {c.order}: {c.title}
@@ -169,11 +170,11 @@ function Editor({ projectId, t, invalidate }: { projectId: string; t: Template; 
           disabled={run.isPending || (t.image && !panelIds.length)}
           onClick={() => run.mutate()}
         >
-          Preview
+          {tr("series.preview")}{" "}
         </button>
         <input
           className="input w-60"
-          placeholder="Note for this version"
+          placeholder={tr("project.noteForThisVersion")}
           value={note}
           onChange={(e) => setNote(e.target.value)}
         />
@@ -183,13 +184,14 @@ function Editor({ projectId, t, invalidate }: { projectId: string; t: Template; 
           disabled={save.isPending || !rules.trim()}
           onClick={() => save.mutate()}
         >
-          Save as v{(t.versions[0]?.version ?? 0) + 1} and use it
+          {tr("project.saveAsV")}
+          {(t.versions[0]?.version ?? 0) + 1} and use it
         </button>
       </div>
       {preview && (
         <div className="grid gap-3 lg:grid-cols-2">
-          <section aria-label="Diff">
-            <div className="label">Changes from the built-in</div>
+          <section aria-label={tr("project.diff")}>
+            <div className="label">{tr("project.changesFromTheBuiltIn")}</div>
             <pre className="max-h-80 overflow-auto rounded-lg border border-[var(--border)] p-2 text-[11px] whitespace-pre-wrap">
               {preview.diff
                 .filter((d) => d.op !== "same")
@@ -199,11 +201,11 @@ function Editor({ projectId, t, invalidate }: { projectId: string; t: Template; 
                     {d.line}
                   </div>
                 ))}
-              {preview.diff.every((d) => d.op === "same") && <span className="muted">No changes.</span>}
+              {preview.diff.every((d) => d.op === "same") && <span className="muted">{tr("project.noChanges")}</span>}
             </pre>
           </section>
-          <section aria-label="Compiled prompt">
-            <div className="label">Compiled prompt</div>
+          <section aria-label={tr("project.compiledPrompt")}>
+            <div className="label">{tr("project.compiledPrompt")}</div>
             <pre className="max-h-80 overflow-auto rounded-lg border border-[var(--border)] p-2 text-[11px] whitespace-pre-wrap">
               {preview.system ??
                 preview.panels?.map((p) => `— panel ${p.panelId.slice(0, 8)} —\n${p.prompt}`).join("\n\n")}
@@ -212,16 +214,19 @@ function Editor({ projectId, t, invalidate }: { projectId: string; t: Template; 
         </div>
       )}
       <div>
-        <div className="label">Versions</div>
+        <div className="label">{tr("project.versions")}</div>
         <ul className="space-y-1 text-sm">
           <li className="flex items-center gap-2">
-            <span className="mr-auto">Built-in v{t.builtInVersion}</span>
+            <span className="mr-auto">
+              {tr("project.builtInV")}
+              {t.builtInVersion}
+            </span>
             {t.active ? (
               <button type="button" className="btn-ghost text-xs" onClick={() => activate.mutate(0)}>
-                Use the built-in
+                {tr("project.useTheBuiltIn")}{" "}
               </button>
             ) : (
-              <span className="chip text-xs">in use</span>
+              <span className="chip text-xs">{tr("project.inUse")}</span>
             )}
           </li>
           {t.versions.map((v) => (
@@ -234,10 +239,11 @@ function Editor({ projectId, t, invalidate }: { projectId: string; t: Template; 
                 </span>
               </span>
               {v.active ? (
-                <span className="chip text-xs">in use</span>
+                <span className="chip text-xs">{tr("project.inUse")}</span>
               ) : (
                 <button type="button" className="btn-ghost text-xs" onClick={() => activate.mutate(v.version)}>
-                  Use v{v.version}
+                  {tr("project.useV")}
+                  {v.version}
                 </button>
               )}
             </li>

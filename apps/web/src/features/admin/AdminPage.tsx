@@ -18,6 +18,7 @@ import {
   StatusChip,
   Tabs,
 } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 import { AdminActivity } from "../account/ActivityStats.tsx";
 import { JOB_STATUSES, JsonBlock, kindLabel } from "../generation/shared.tsx";
 import { UsageDashboard } from "../usage/UsageDashboard.tsx";
@@ -59,25 +60,25 @@ export function AdminPage() {
   if (me?.role !== "admin")
     return (
       <div className="p-6">
-        <EmptyState icon={<Shield className="size-8" />} title="Administrators only">
-          You do not have access to admin tools.
+        <EmptyState icon={<Shield className="size-8" />} title={t("admin.administratorsOnly")}>
+          {t("admin.youDoNotHaveAccessToAdminTools")}{" "}
         </EmptyState>
       </div>
     );
   return (
     <div className="mx-auto max-w-7xl overflow-y-auto p-6">
-      <PageHeader title="Admin" subtitle="Operations, accounts, jobs and cost." />
+      <PageHeader title={t("route.admin")} subtitle={t("admin.operationsAccountsJobsAndCost")} />
       <Tabs
         value={tab}
         onChange={setTab}
         tabs={[
-          { value: "overview", label: "Overview" },
-          { value: "users", label: "Users" },
-          { value: "jobs", label: "Jobs" },
-          { value: "usage", label: "Usage" },
-          { value: "rates", label: "Rates" },
-          { value: "storage", label: "Storage" },
-          { value: "activity", label: "Activity" },
+          { value: "overview", label: t("route.overview") },
+          { value: "users", label: t("admin.users") },
+          { value: "jobs", label: t("admin.jobs") },
+          { value: "usage", label: t("route.usage") },
+          { value: "rates", label: t("admin.rates") },
+          { value: "storage", label: t("project.storage") },
+          { value: "activity", label: t("admin.activity") },
         ]}
       />
       {tab === "overview" && <OverviewTab />}
@@ -115,10 +116,17 @@ function OverviewTab() {
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="card p-4">
-          <h2 className="mb-2 font-medium">System</h2>
+          <h2 className="mb-2 font-medium">{t("admin.system")}</h2>
           <KeyValue
             items={[
-              ["Mode", d.mockMode ? <StatusChip key="m" status="queued" label="mock AI" /> : "live providers"],
+              [
+                "Mode",
+                d.mockMode ? (
+                  <StatusChip key="m" status="queued" label={t("common.mockAI")} />
+                ) : (
+                  t("admin.liveProviders")
+                ),
+              ],
               [
                 "Image provider",
                 d.providers.image
@@ -152,13 +160,13 @@ function OverviewTab() {
             onClick={() => maint.mutate()}
             disabled={maint.isPending}
           >
-            <Wrench className="size-4" /> Run maintenance now
+            <Wrench className="size-4" /> {t("admin.runMaintenanceNow")}{" "}
           </button>
         </section>
         <section className="card overflow-x-auto p-4">
-          <h2 className="mb-2 font-medium">Queues</h2>
+          <h2 className="mb-2 font-medium">{t("admin.queues")}</h2>
           {!d.queues ? (
-            <p className="muted text-sm">Redis unavailable</p>
+            <p className="muted text-sm">{t("admin.redisUnavailable")}</p>
           ) : (
             <table className="w-full text-xs">
               <thead className="muted text-left">
@@ -191,8 +199,8 @@ function OverviewTab() {
           )}
         </section>
       </div>
-      <section className="card space-y-2 p-4" aria-label="Workers">
-        <h2 className="font-medium">Workers</h2>
+      <section className="card space-y-2 p-4" aria-label={t("admin.workers")}>
+        <h2 className="font-medium">{t("admin.workers")}</h2>
         {d.uncovered
           .filter((u) => u.waiting > 0)
           .map((u) => (
@@ -208,9 +216,9 @@ function OverviewTab() {
             </p>
           ))}
         {!d.workers ? (
-          <p className="muted text-sm">Redis unavailable</p>
+          <p className="muted text-sm">{t("admin.redisUnavailable")}</p>
         ) : !d.workers.length ? (
-          <p className="muted text-sm">No worker has checked in.</p>
+          <p className="muted text-sm">{t("admin.noWorkerHasCheckedIn")}</p>
         ) : (
           <table className="w-full text-xs">
             <thead className="muted text-left">
@@ -245,9 +253,9 @@ function OverviewTab() {
       </section>
       <CredentialEncryption />
       <section className="card p-4">
-        <h2 className="mb-2 font-medium">Recent errors</h2>
+        <h2 className="mb-2 font-medium">{t("admin.recentErrors")}</h2>
         {!d.recentErrors.length ? (
-          <p className="muted text-sm">No recorded errors.</p>
+          <p className="muted text-sm">{t("admin.noRecordedErrors")}</p>
         ) : (
           <ul className="space-y-2 text-sm">
             {d.recentErrors.map((e) => (
@@ -290,7 +298,7 @@ function CredentialEncryption() {
   const d = q.data;
   return (
     <section className="card p-4">
-      <h2 className="mb-2 font-medium">Saved API key encryption</h2>
+      <h2 className="mb-2 font-medium">{t("admin.savedAPIKeyEncryption")}</h2>
       <KeyValue
         items={[
           ["Primary key id", <code key="p">{d.primaryKeyId}</code>],
@@ -309,18 +317,14 @@ function CredentialEncryption() {
           ],
         ]}
       />
-      <p className="muted mt-2 text-xs">
-        To rotate: set a new CREDENTIALS_ENCRYPTION_KEY, move the old one to CREDENTIALS_ENCRYPTION_OLD_KEYS and
-        restart. Re-encryption runs on startup and during maintenance; both keys decrypt meanwhile. Remove the old key
-        once pending is 0.
-      </p>
+      <p className="muted mt-2 text-xs">{t("admin.toRotateSetANewCREDENTIALSENCRYPTIONKEYMoveTheOl")} </p>
       <button
         type="button"
         className="btn-secondary mt-3"
         onClick={() => rotate.mutate()}
         disabled={rotate.isPending || !d.pending}
       >
-        Re-encrypt now
+        {t("admin.reEncryptNow")}{" "}
       </button>
     </section>
   );
@@ -349,7 +353,7 @@ function UsersTab() {
     <div>
       <div className="mb-3 flex justify-end">
         <button type="button" className="btn-primary" onClick={() => setCreating(true)}>
-          <UserPlus className="size-4" /> Create account
+          <UserPlus className="size-4" /> {t("route.createAccount")}{" "}
         </button>
       </div>
       {!q.data ? (
@@ -390,7 +394,7 @@ function UsersTab() {
                             update.mutate({ id: u.id, body: { status: u.status === "active" ? "disabled" : "active" } })
                           }
                         >
-                          {u.status === "active" ? "Disable" : "Enable"}
+                          {u.status === "active" ? t("admin.disable") : t("admin.enable")}
                         </button>
                         <button
                           type="button"
@@ -399,7 +403,7 @@ function UsersTab() {
                             update.mutate({ id: u.id, body: { role: u.role === "admin" ? "user" : "admin" } })
                           }
                         >
-                          {u.role === "admin" ? "Demote" : "Make admin"}
+                          {u.role === "admin" ? t("admin.demote") : t("admin.makeAdmin")}
                         </button>
                       </div>
                     )}
@@ -413,20 +417,20 @@ function UsersTab() {
       <Modal
         open={creating}
         onClose={() => setCreating(false)}
-        title="Create account"
+        title={t("route.createAccount")}
         footer={
           <>
             <button type="button" className="btn-secondary" onClick={() => setCreating(false)}>
-              Cancel
+              {t("common.cancel")}{" "}
             </button>
             <button type="button" className="btn-primary" disabled={create.isPending} onClick={() => create.mutate()}>
-              {create.isPending && <Spinner />} Create
+              {create.isPending && <Spinner />} {t("series.create")}{" "}
             </button>
           </>
         }
       >
         <div className="space-y-3">
-          <Field label="Username">
+          <Field label={t("auth.username")}>
             <input
               className="input"
               value={form.username}
@@ -434,7 +438,7 @@ function UsersTab() {
               autoComplete="off"
             />
           </Field>
-          <Field label="Email">
+          <Field label={t("auth.email")}>
             <input
               className="input"
               type="email"
@@ -442,7 +446,7 @@ function UsersTab() {
               onChange={(e) => setForm({ ...form, email: e.target.value })}
             />
           </Field>
-          <Field label="Password" hint="At least 10 characters">
+          <Field label={t("auth.password")} hint={t("admin.atLeast10Characters")}>
             <input
               className="input"
               type="password"
@@ -451,10 +455,10 @@ function UsersTab() {
               autoComplete="new-password"
             />
           </Field>
-          <Field label="Role">
+          <Field label={t("project.role")}>
             <select className="input" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
-              <option value="user">User</option>
-              <option value="admin">Admin</option>
+              <option value="user">{t("admin.user")}</option>
+              <option value="admin">{t("route.admin")}</option>
             </select>
           </Field>
         </div>
@@ -511,9 +515,9 @@ function JobsTab() {
             setStatus(e.target.value);
             setPage(0);
           }}
-          aria-label="Status filter"
+          aria-label={t("admin.statusFilter")}
         >
-          <option value="">All</option>
+          <option value="">{t("comments.all")}</option>
           {JOB_STATUSES.map((s) => (
             <option key={s} value={s}>
               {s.replace(/_/g, " ")}
@@ -526,7 +530,7 @@ function JobsTab() {
       {!q.data ? (
         <Spinner />
       ) : !q.data.jobs.length ? (
-        <EmptyState title="No jobs" />
+        <EmptyState title={t("admin.noJobs")} />
       ) : (
         <div className="card overflow-x-auto">
           <table className="w-full text-sm">
@@ -549,16 +553,16 @@ function JobsTab() {
                   <td className="p-2 text-right">
                     <div className="flex justify-end gap-1">
                       <button type="button" className="btn-ghost" onClick={() => setInspect(j.id)}>
-                        <Search className="size-4" /> Inspect
+                        <Search className="size-4" /> {t("cast.inspect")}{" "}
                       </button>
                       {(j.status === "failed" || j.status === "cancelled") && (
                         <button type="button" className="btn-ghost" onClick={() => retry.mutate(j.id)}>
-                          <RotateCcw className="size-4" /> Retry
+                          <RotateCcw className="size-4" /> {t("common.retry")}{" "}
                         </button>
                       )}
                       {(j.status === "queued" || j.status === "processing") && (
                         <button type="button" className="btn-ghost" onClick={() => cancel.mutate(j.id)}>
-                          <XCircle className="size-4" /> Cancel
+                          <XCircle className="size-4" /> {t("common.cancel")}{" "}
                         </button>
                       )}
                     </div>
@@ -570,19 +574,19 @@ function JobsTab() {
         </div>
       )}
       {pager("mt-3")}
-      <Modal open={Boolean(inspect)} onClose={() => setInspect(null)} title="Generation" wide="xl">
+      <Modal open={Boolean(inspect)} onClose={() => setInspect(null)} title={t("route.generation")} wide="xl">
         {detail.error && <ErrorBox error={detail.error} />}
         {!detail.data ? (
           <Spinner />
         ) : (
           <div className="space-y-3">
-            <div className="label">Compiled prompt</div>
+            <div className="label">{t("project.compiledPrompt")}</div>
             <pre className="max-h-80 overflow-auto rounded-lg bg-[var(--panel-2)] p-3 text-xs whitespace-pre-wrap">
               {detail.data.job.compiledPrompt ?? "—"}
             </pre>
-            <div className="label">Job</div>
+            <div className="label">{t("route.job")}</div>
             <JsonBlock value={{ ...detail.data.job, compiledPrompt: undefined }} />
-            <div className="label">Inputs</div>
+            <div className="label">{t("admin.inputs")}</div>
             <JsonBlock value={detail.data.inputs} />
           </div>
         )}
@@ -636,7 +640,9 @@ function ServerBudget() {
   return (
     <section className="card p-4">
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <h2 className="mr-auto font-medium">Server budget · {month} (UTC)</h2>
+        <h2 className="mr-auto font-medium">
+          {t("admin.serverBudget")} {month} {t("admin.uTC")}
+        </h2>
         <span
           className={
             b.exceeded
@@ -652,7 +658,7 @@ function ServerBudget() {
         <div
           className="mb-3 h-2 overflow-hidden rounded-full bg-[var(--panel-2)]"
           role="progressbar"
-          aria-label="Server spend this month"
+          aria-label={t("admin.serverSpendThisMonth")}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round(pct)}
@@ -664,10 +670,7 @@ function ServerBudget() {
         </div>
       )}
       <p className="muted mb-3 text-sm">
-        A ceiling on all AI spend on this server per calendar month, on top of each project's own cap. Once it is
-        reached, new AI work is refused and queued work pauses until it is raised or the month turns. Estimates for
-        unfinished jobs are reserved against the remaining budget. Nobody can confirm past it.
-        {b.exceeded && " It is reached now."}
+        {t("admin.aCeilingOnAllAISpendOnThisServerPerCalendarMonth")} {b.exceeded && " It is reached now."}
       </p>
       <form
         className="flex flex-wrap items-end gap-2"
@@ -677,35 +680,35 @@ function ServerBudget() {
         }}
       >
         <div className="w-44">
-          <Field label="Monthly ceiling (USD)">
+          <Field label={t("admin.monthlyCeilingUSD")}>
             <input
               className="input"
               type="number"
               min={0}
               step={1}
-              placeholder="No ceiling"
+              placeholder={t("admin.noCeiling")}
               value={value}
               onChange={(e) => setDraft(e.target.value)}
             />
           </Field>
         </div>
         <button type="submit" className="btn-primary" disabled={save.isPending || draft === null}>
-          Save
+          {t("common.save")}{" "}
         </button>
         {b.source === "admin" && (
           <button type="button" className="btn-secondary" disabled={reset.isPending} onClick={() => reset.mutate()}>
-            Use default
+            {t("admin.useDefault")}{" "}
           </button>
         )}
       </form>
       <p className="muted mt-2 text-xs">
         {b.source === "admin"
-          ? "Set here. "
+          ? t("admin.setHere")
           : b.source === "env"
             ? "From INSTANCE_BUDGET_USD_MONTHLY. "
             : "No ceiling set. "}
-        Default from the environment: {envDefaultUsd === null ? "none" : fmt.usd(envDefaultUsd)}. Leave the field empty
-        and save for no ceiling at all.
+        {t("admin.defaultFromTheEnvironment")} {envDefaultUsd === null ? "none" : fmt.usd(envDefaultUsd)}. Leave the
+        field empty and save for no ceiling at all.
       </p>
     </section>
   );
@@ -749,10 +752,7 @@ function RatesTab() {
   });
   return (
     <div className="space-y-4">
-      <p className="muted text-sm">
-        Rates are editable estimates in USD per 1M tokens. Costs are computed from recorded provider token usage with
-        the snapshot effective at call time; add a new snapshot when prices change.
-      </p>
+      <p className="muted text-sm">{t("admin.ratesAreEditableEstimatesInUSDPer1MTokensCostsAr")} </p>
       {q.error && <ErrorBox error={q.error} />}
       {q.data && (
         <div className="card overflow-x-auto">
@@ -801,7 +801,7 @@ function RatesTab() {
           add.mutate();
         }}
       >
-        <Field label="Provider">
+        <Field label={t("generation.provider")}>
           <input
             className="input"
             value={f.provider}
@@ -809,10 +809,10 @@ function RatesTab() {
             required
           />
         </Field>
-        <Field label="Model">
+        <Field label={t("pages.inspectorModel")}>
           <input className="input" value={f.model} onChange={(e) => setF({ ...f, model: e.target.value })} required />
         </Field>
-        <Field label="Effective from">
+        <Field label={t("admin.effectiveFrom")}>
           <input
             className="input"
             type="date"
@@ -821,7 +821,7 @@ function RatesTab() {
             required
           />
         </Field>
-        <Field label="Note">
+        <Field label={t("admin.note")}>
           <input className="input" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} />
         </Field>
         {RATE_FIELDS.map((k) => (
@@ -838,7 +838,7 @@ function RatesTab() {
         ))}
         <div className="flex items-end">
           <button type="submit" className="btn-primary w-full" disabled={add.isPending}>
-            {add.isPending && <Spinner />} Add snapshot
+            {add.isPending && <Spinner />} {t("admin.addSnapshot")}{" "}
           </button>
         </div>
       </form>

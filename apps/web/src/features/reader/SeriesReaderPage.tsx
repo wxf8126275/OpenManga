@@ -4,6 +4,9 @@ import { ChevronLeft, ChevronRight, Columns2, Rows3, Rss } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { get } from "../../api/client.ts";
 import { ErrorBox, Spinner } from "../../components/ui.tsx";
+import { formatDate } from "../../i18n/format.ts";
+import { currentLang, t } from "../../i18n/index.tsx";
+import { localizedLanguageName } from "../../i18n/labels.ts";
 
 type Chapter = { id: string; order: number; title: string; summary: string; publishAt: string; available: boolean };
 type Series = {
@@ -25,13 +28,7 @@ type ChapterView = {
   next: string | null;
 };
 
-const languageName = (code: string) => {
-  try {
-    return new Intl.DisplayNames([navigator.language], { type: "language" }).of(code) ?? code;
-  } catch {
-    return code;
-  }
-};
+const languageName = (code: string) => localizedLanguageName(code, currentLang());
 
 /**
  * A series' public reader page (/s/:slug): no sign-in. The cover, description and episodes with their published
@@ -78,7 +75,7 @@ export function SeriesReaderPage() {
         {d.languages.length > 1 && (
           <select
             className="input w-auto text-sm"
-            aria-label="Language"
+            aria-label={t("common.language")}
             value={language}
             onChange={(e) => go(search.chapter, e.target.value)}
           >
@@ -89,7 +86,12 @@ export function SeriesReaderPage() {
             ))}
           </select>
         )}
-        <a className="btn-ghost" href={d.series.links.feed} title="RSS feed of new chapters" aria-label="RSS feed">
+        <a
+          className="btn-ghost"
+          href={d.series.links.feed}
+          title={t("reader.rSSFeedOfNewChapters")}
+          aria-label={t("reader.rSSFeed")}
+        >
           <Rss className="size-4" />
         </a>
       </header>
@@ -125,14 +127,16 @@ export function SeriesReaderPage() {
                     </span>
                     {ch.available ? (
                       <button type="button" className="btn-secondary text-xs" onClick={() => go(ch.id)}>
-                        Read
+                        {t("route.read")}{" "}
                       </button>
                     ) : (
-                      <span className="muted text-xs">Coming {new Date(ch.publishAt).toLocaleDateString()}</span>
+                      <span className="muted text-xs">
+                        {t("reader.coming")} {formatDate(ch.publishAt, currentLang())}
+                      </span>
                     )}
                   </li>
                 ))}
-                {!e.chapters.length && <li className="muted py-2 text-sm">Nothing published yet.</li>}
+                {!e.chapters.length && <li className="muted py-2 text-sm">{t("reader.nothingPublishedYet")}</li>}
               </ul>
             </section>
           ))}
@@ -193,15 +197,15 @@ function ChapterReader({
   const v = q.data;
   const page = pageList[pageIdx];
   const nav = (
-    <nav className="flex items-center justify-center gap-2 p-3" aria-label="Chapters">
+    <nav className="flex items-center justify-center gap-2 p-3" aria-label={t("route.chapters")}>
       {v.previous && (
         <button type="button" className="btn-secondary" onClick={() => onChapter(v.previous!)}>
-          Previous chapter
+          {t("reader.previousChapter")}{" "}
         </button>
       )}
       {v.next && (
         <button type="button" className="btn-primary" onClick={() => onChapter(v.next!)}>
-          Next chapter
+          {t("reader.nextChapter2")}{" "}
         </button>
       )}
     </nav>
@@ -217,14 +221,14 @@ function ChapterReader({
           type="button"
           className="btn-ghost"
           onClick={() => setMode(scroll ? "pages" : "scroll")}
-          aria-label={scroll ? "Read page by page" : "Read as a scroll"}
-          title={scroll ? "Read page by page" : "Read as a scroll"}
+          aria-label={scroll ? t("reader.readPageByPage") : t("reader.readAsAScroll")}
+          title={scroll ? t("reader.readPageByPage") : t("reader.readAsAScroll")}
         >
           {scroll ? <Columns2 className="size-4" /> : <Rows3 className="size-4" />}
         </button>
       </div>
       {!pageList.length ? (
-        <p className="muted p-6 text-center">This chapter has no pages yet.</p>
+        <p className="muted p-6 text-center">{t("reader.thisChapterHasNoPagesYet")}</p>
       ) : scroll ? (
         <main className="mx-auto flex max-w-3xl flex-col">
           {pageList.map((pg) => (
@@ -252,7 +256,7 @@ function ChapterReader({
             <button
               type="button"
               className="absolute inset-y-0 left-0 flex w-1/2 cursor-w-resize items-center"
-              aria-label={rtl ? "Next page" : "Previous page"}
+              aria-label={rtl ? t("common.nextPage") : t("common.previousPage")}
               onClick={() => step(rtl ? 1 : -1)}
             >
               <ChevronLeft className="ml-1 size-6 opacity-30" />
@@ -260,7 +264,7 @@ function ChapterReader({
             <button
               type="button"
               className="absolute inset-y-0 right-0 flex w-1/2 cursor-e-resize items-center justify-end"
-              aria-label={rtl ? "Previous page" : "Next page"}
+              aria-label={rtl ? t("common.previousPage") : t("common.nextPage")}
               onClick={() => step(rtl ? -1 : 1)}
             >
               <ChevronRight className="mr-1 size-6 opacity-30" />
@@ -274,7 +278,7 @@ function ChapterReader({
       {!scroll && pageList.length > 0 && nav}
       <p className="muted pb-4 text-center text-xs">
         <Link to="/s/$slug" params={{ slug }}>
-          All chapters
+          {t("comments.allChapters")}{" "}
         </Link>
       </p>
     </>

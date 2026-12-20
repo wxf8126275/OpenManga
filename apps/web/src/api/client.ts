@@ -1,3 +1,4 @@
+import { tGlobal } from "../i18n/index.tsx";
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -22,7 +23,7 @@ async function ensureCsrf() {
 
 /** Asks before going over a project's AI budget; replaced by a dialog-based prompt in the app shell. */
 export let confirmOverBudget: (message: string) => Promise<boolean> = async (m) =>
-  window.confirm(`${m}\n\nContinue anyway?`);
+  window.confirm(`${m}\n\n${tGlobal("errors.continueAnyway")}`);
 export const setOverBudgetPrompt = (fn: typeof confirmOverBudget) => {
   confirmOverBudget = fn;
 };
@@ -53,8 +54,7 @@ async function request<T>(
   // This helper serialises the body itself. A string here means the caller stringified it too, which the server
   // parses back to a string and rejects with "expected object, received string" — a confusing error a long way
   // from its cause, so fail at the call site instead. Checked before anything else happens.
-  if (typeof init.body === "string")
-    throw new Error(`${path}: pass the object to api(), not JSON.stringify(...) — it is serialised here`);
+  if (typeof init.body === "string") throw new Error(tGlobal("errors.bodyIsString", { path }));
   const headers: Record<string, string> = init.overBudget ? { "x-allow-over-budget": "1" } : {};
   let body: BodyInit | undefined;
   if (method !== "GET") {
@@ -78,7 +78,7 @@ async function request<T>(
     res = await fetch(`${API_BASE}${path}`, { method, headers, body, credentials: "include", signal: init.signal });
   } catch (e) {
     if ((e as Error).name === "AbortError") throw e;
-    throw new ApiError(0, "network", "Cannot reach the server. Check your connection.");
+    throw new ApiError(0, "network", tGlobal("errors.network"));
   }
   if (init.raw) {
     if (!res.ok) throw await toError(res);
@@ -97,10 +97,10 @@ async function toError(res: Response) {
   const e = payload.error;
   const fallback =
     res.status === 413
-      ? "File is too large"
+      ? tGlobal("errors.fileTooLarge")
       : res.status >= 500
-        ? "Server error. Please try again."
-        : `Request failed (${res.status})`;
+        ? tGlobal("errors.server")
+        : tGlobal("errors.requestFailed", { status: res.status });
   return new ApiError(res.status, e?.code ?? "http_error", e?.message ?? fallback, e?.details, e?.requestId);
 }
 

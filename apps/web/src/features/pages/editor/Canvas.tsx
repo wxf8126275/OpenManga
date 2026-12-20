@@ -5,6 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { Layer, Path, Rect, Stage, Transformer } from "react-konva";
 import { create } from "zustand";
 import type { PageDocument } from "../../../api/types.ts";
+import { t } from "../../../i18n/index.tsx";
 import { useProject } from "../../project/ProjectLayout.tsx";
 import { BubbleNode, PanelNode, SfxNode, ShapeHandles } from "./shapes.tsx";
 import { useEditor } from "./store.ts";
@@ -141,7 +142,7 @@ export function EditorCanvas({ data, readOnly = false }: { data: PageDocument; r
       ref={wrap}
       className="relative h-full w-full overflow-hidden bg-[var(--panel-2)]"
       role="application"
-      aria-label="Page canvas"
+      aria-label={t("pages.pageCanvas")}
     >
       <Stage
         ref={stageRef}
@@ -258,7 +259,7 @@ export function EditorCanvas({ data, readOnly = false }: { data: PageDocument; r
         <button
           type="button"
           className="btn-ghost p-1.5"
-          aria-label="Zoom out"
+          aria-label={t("pages.zoomOut")}
           onClick={() => useView.getState().zoomBy(1 / 1.2)}
         >
           <Minus className="size-4" />
@@ -267,12 +268,12 @@ export function EditorCanvas({ data, readOnly = false }: { data: PageDocument; r
         <button
           type="button"
           className="btn-ghost p-1.5"
-          aria-label="Zoom in"
+          aria-label={t("pages.zoomIn")}
           onClick={() => useView.getState().zoomBy(1.2)}
         >
           <Plus className="size-4" />
         </button>
-        <button type="button" className="btn-ghost p-1.5" aria-label="Fit page" onClick={fit}>
+        <button type="button" className="btn-ghost p-1.5" aria-label={t("pages.fitPage")} onClick={fit}>
           <Maximize className="size-4" />
         </button>
       </div>

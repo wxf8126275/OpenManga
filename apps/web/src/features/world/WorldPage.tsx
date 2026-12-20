@@ -20,6 +20,7 @@ import {
   toast,
   useAutosave,
 } from "../../components/ui.tsx";
+import { t as tr } from "../../i18n/index.tsx";
 import { ReferencePanel } from "../cast/ReferencePanel.tsx";
 import { BulkGenerateButton } from "../pages/BulkGenerate.tsx";
 import { useProject, useProjectId } from "../project/ProjectLayout.tsx";
@@ -31,15 +32,15 @@ export function WorldPage() {
   const [tab, setTab] = useState<Tab>("locations");
   return (
     <div className="p-6">
-      <PageHeader title="World" subtitle="Recurring locations, props, art style and world notes." />
+      <PageHeader title={tr("route.world")} subtitle={tr("world.recurringLocationsPropsArtStyleAndWorldNotes")} />
       <Tabs
         value={tab}
         onChange={setTab}
         tabs={[
-          { value: "locations", label: "Locations" },
-          { value: "props", label: "Props" },
-          { value: "style", label: "Style" },
-          { value: "notes", label: "World notes" },
+          { value: "locations", label: tr("project.statLocations") },
+          { value: "props", label: tr("project.checkProps") },
+          { value: "style", label: tr("project.styleLabel") },
+          { value: "notes", label: tr("world.worldNotes") },
         ]}
       />
       {tab === "locations" && <EntityGrid kind="locations" />}
@@ -66,7 +67,7 @@ function EntityGrid({ kind }: { kind: "locations" | "props" }) {
     () => post(`/projects/${projectId}/${kind}`, { name: name.trim(), description: { summary } }),
     {
       invalidate: [baseKey],
-      success: "Created",
+      success: tr("world.created"),
       onSuccess: () => {
         setCreating(false);
         setName("");
@@ -76,7 +77,7 @@ function EntityGrid({ kind }: { kind: "locations" | "props" }) {
   );
   const restore = useAction((id: string) => post(`/${kind}/${id}/restore`), {
     invalidate: [baseKey],
-    success: "Restored",
+    success: tr("world.restored"),
   });
   const list = data?.[kind] ?? [];
   const singular = kind === "locations" ? "location" : "prop";
@@ -84,10 +85,10 @@ function EntityGrid({ kind }: { kind: "locations" | "props" }) {
     <>
       <div className="mb-4 flex flex-wrap gap-2">
         <button type="button" className="btn-primary" onClick={() => setCreating(true)}>
-          <Plus className="size-4" /> New {singular}
+          <Plus className="size-4" /> {tr("world.new")} {singular}
         </button>
         <button type="button" className="btn-secondary" onClick={() => setTrash(!trash)}>
-          {trash ? "Show active" : "Trash"}
+          {trash ? tr("cast.showActive") : tr("dashboard.trash")}
         </button>
         {!trash && list.length > 0 && (
           // The same count → price → confirm dialog as a chapter's "generate all panels", with its "only missing"
@@ -95,22 +96,22 @@ function EntityGrid({ kind }: { kind: "locations" | "props" }) {
           <BulkGenerateButton
             projectId={projectId}
             scope={{ references: singular }}
-            label={`Generate all ${kind}`}
+            label={kind === "locations" ? tr("world.generateAllLocations") : tr("world.generateAllProps")}
             noun={{
               one: `${singular} reference`,
               many: `${singular} references`,
-              missing: `Only ${kind} without this kind of reference`,
+              missing: kind === "locations" ? tr("world.missingLocations") : tr("world.missingProps"),
             }}
             kinds={
               singular === "location"
                 ? [
-                    { value: "location", label: "Wide view" },
-                    { value: "location_panorama", label: "Panorama" },
-                    { value: "location_sheet", label: "Sheet of its sides" },
+                    { value: "location", label: tr("world.wideView") },
+                    { value: "location_panorama", label: tr("world.panorama") },
+                    { value: "location_sheet", label: tr("world.sheetOfItsSides") },
                   ]
                 : [
-                    { value: "prop", label: "Single view" },
-                    { value: "prop_multi_angle", label: "Turnaround" },
+                    { value: "prop", label: tr("world.singleView") },
+                    { value: "prop_multi_angle", label: tr("cast.turnaround") },
                   ]
             }
           />
@@ -119,7 +120,7 @@ function EntityGrid({ kind }: { kind: "locations" | "props" }) {
       <ErrorBox error={error} onRetry={() => refetch()} />
       {isLoading && <Spinner className="size-6" />}
       {data && !list.length && (
-        <EmptyState title={trash ? "Trash is empty" : `No ${kind} yet`}>
+        <EmptyState title={trash ? tr("cast.trashIsEmpty") : `No ${kind} yet`}>
           {!trash &&
             "Story analysis creates recurring ones automatically. Only important recurring items need references."}
         </EmptyState>
@@ -156,7 +157,7 @@ function EntityGrid({ kind }: { kind: "locations" | "props" }) {
                 className="btn-secondary m-3 mt-0 w-[calc(100%-1.5rem)] text-xs"
                 onClick={() => restore.mutate(e.id)}
               >
-                <RotateCcw className="size-3" /> Restore
+                <RotateCcw className="size-3" /> {tr("dashboard.restore")}{" "}
               </button>
             )}
           </div>
@@ -165,11 +166,11 @@ function EntityGrid({ kind }: { kind: "locations" | "props" }) {
       <Modal
         open={creating}
         onClose={() => setCreating(false)}
-        title={`New ${singular}`}
+        title={singular === "location" ? tr("world.newLocation") : tr("world.newProp")}
         footer={
           <>
             <button type="button" className="btn-secondary" onClick={() => setCreating(false)}>
-              Cancel
+              {tr("common.cancel")}{" "}
             </button>
             <button
               type="button"
@@ -177,18 +178,18 @@ function EntityGrid({ kind }: { kind: "locations" | "props" }) {
               disabled={!name.trim() || create.isPending}
               onClick={() => create.mutate()}
             >
-              Create
+              {tr("series.create")}{" "}
             </button>
           </>
         }
       >
         <div className="space-y-3">
           <label className="block">
-            <span className="label">Name</span>
+            <span className="label">{tr("world.name")}</span>
             <input className="input" value={name} onChange={(e) => setName(e.target.value)} />
           </label>
           <label className="block">
-            <span className="label">Summary</span>
+            <span className="label">{tr("cast.summary")}</span>
             <textarea className="input min-h-20" value={summary} onChange={(e) => setSummary(e.target.value)} />
           </label>
         </div>
@@ -205,17 +206,17 @@ type StyleState = {
 
 /** Every definition field that reaches the prompt, in the order styleSection() renders them. */
 const STYLE_FIELDS = [
-  ["summary", "Summary"],
-  ["lineTreatment", "Lines"],
-  ["colorPolicy", "Color"],
-  ["shading", "Shading"],
-  ["detailLevel", "Detail"],
-  ["faceRendering", "Faces"],
-  ["backgroundRendering", "Backgrounds"],
-  ["motionEffects", "Motion effects"],
-  ["contrast", "Contrast"],
-  ["screenTones", "Screentones"],
-  ["lighting", "Lighting style"],
+  ["summary", tr("world.styleSummary")],
+  ["lineTreatment", tr("world.styleLines")],
+  ["colorPolicy", tr("world.styleColor")],
+  ["shading", tr("world.styleShading")],
+  ["detailLevel", tr("world.styleDetail")],
+  ["faceRendering", tr("world.styleFaces")],
+  ["backgroundRendering", tr("world.styleBackgrounds")],
+  ["motionEffects", tr("world.styleMotionEffects")],
+  ["contrast", tr("world.styleContrast")],
+  ["screenTones", tr("world.styleScreentones")],
+  ["lighting", tr("world.styleLighting")],
 ] as const;
 type StyleField = (typeof STYLE_FIELDS)[number][0];
 
@@ -249,7 +250,7 @@ function StyleTab() {
   const refresh = useCallback(() => qc.invalidateQueries({ queryKey: qk.style(projectId) }), [qc, projectId]);
   const makeCurrent = useAction((id: string) => post(`/project-styles/${id}/make-current`), {
     invalidate: [qk.style(projectId), qk.project(projectId)],
-    success: "Style version restored",
+    success: tr("world.styleVersionRestored"),
   });
   const apply = useAction(
     () =>
@@ -277,7 +278,7 @@ function StyleTab() {
       }),
     {
       invalidate: [qk.style(projectId), qk.project(projectId)],
-      success: "New style version applied",
+      success: tr("world.newStyleVersionApplied"),
       onSuccess: () => {
         setPresetKey(undefined);
         setCustom(undefined);
@@ -292,7 +293,7 @@ function StyleTab() {
     <div className="space-y-5">
       <section className="card p-4">
         <div className="mb-3 flex items-center gap-2">
-          <h2 className="mr-auto font-semibold">Art direction</h2>
+          <h2 className="mr-auto font-semibold">{tr("world.artDirection")}</h2>
           {current && (
             <span className="muted text-xs">
               current: v{current.versionNumber} · {current.preset?.name ?? "custom"}
@@ -301,7 +302,7 @@ function StyleTab() {
           <DescribeImageButton
             projectId={projectId}
             aspect="style"
-            title="Take the art style from an image"
+            title={tr("world.takeTheArtStyleFromAnImage")}
             onUse={(d: ImageDescription) => {
               // Fills the editor rather than applying: the user reviews it and clicks "Apply as new version".
               const st = d.style ?? {};
@@ -312,11 +313,11 @@ function StyleTab() {
                 );
               setPresetKey(null);
               setCustom(lines.join("\n"));
-              toast.info("Style description filled in — review it, then apply as a new version");
+              toast.info(tr("world.styleDescriptionFilledInReviewItThenApplyAsANewV"));
             }}
           />
           <button type="button" className="btn-primary" disabled={apply.isPending} onClick={() => apply.mutate()}>
-            Apply as new version
+            {tr("world.applyAsNewVersion")}{" "}
           </button>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
@@ -341,15 +342,17 @@ function StyleTab() {
             aria-pressed={chosenKey === null}
             className={`rounded-lg border p-2 text-left text-sm ${chosenKey === null ? "border-accent-500 bg-accent-500/10" : "border-[var(--border)]"}`}
           >
-            <div className="font-medium">No preset</div>
-            <div className="muted text-xs">Custom description only</div>
+            <div className="font-medium">{tr("world.noPreset")}</div>
+            <div className="muted text-xs">{tr("world.customDescriptionOnly")}</div>
           </button>
         </div>
         <div className="mt-3">
           <div className="mb-1 flex items-baseline gap-2">
-            <span className="label mb-0">Style definition</span>
+            <span className="label mb-0">{tr("world.styleDefinition")}</span>
             <span className="muted text-xs">
-              {edited ? "Edited — applying saves it as a custom style" : "Every line below goes into the image prompt"}
+              {edited
+                ? tr("world.editedApplyingSavesItAsACustomStyle")
+                : tr("world.everyLineBelowGoesIntoTheImagePrompt")}
             </span>
           </div>
           <div className="grid gap-2 sm:grid-cols-2">
@@ -364,7 +367,7 @@ function StyleTab() {
               </label>
             ))}
             <label className="block sm:col-span-2">
-              <span className="muted text-xs">Avoid — one per line</span>
+              <span className="muted text-xs">{tr("world.avoidOnePerLine")}</span>
               <textarea
                 className="input min-h-14 text-xs"
                 value={exclText}
@@ -375,12 +378,12 @@ function StyleTab() {
           </div>
         </div>
         <label className="mt-3 block">
-          <span className="label">Project-specific style description</span>
+          <span className="label">{tr("world.projectSpecificStyleDescription")}</span>
           <textarea
             className="input min-h-20"
             value={customText}
             onChange={(e) => setCustom(e.target.value)}
-            placeholder="e.g. heavy rain atmosphere, teal and orange grading"
+            placeholder={tr("world.notesPlaceholder")}
           />
         </label>
       </section>
@@ -395,7 +398,7 @@ function StyleTab() {
         />
       )}
       <section className="card p-4">
-        <h2 className="mb-2 font-semibold">Style history</h2>
+        <h2 className="mb-2 font-semibold">{tr("world.styleHistory")}</h2>
         <ul className="space-y-1 text-sm">
           {style.data?.versions.map((v) => (
             <li key={v.id} className="flex items-center gap-2">
@@ -414,7 +417,7 @@ function StyleTab() {
                   disabled={makeCurrent.isPending}
                   onClick={() => makeCurrent.mutate(v.id)}
                 >
-                  Make current
+                  {tr("cast.makeCurrent")}{" "}
                 </button>
               )}
             </li>
@@ -442,17 +445,15 @@ function NotesEditor({ projectId, initial }: { projectId: string; initial: strin
   return (
     <section className="card p-4">
       <div className="mb-2 flex items-center">
-        <h2 className="mr-auto font-semibold">World notes</h2>
+        <h2 className="mr-auto font-semibold">{tr("world.worldNotes")}</h2>
         <SaveIndicator state={state} />
       </div>
-      <p className="muted mb-2 text-xs">
-        World rules, factions, technology, magic and uniforms. Included as structured context when planning chapters.
-      </p>
+      <p className="muted mb-2 text-xs">{tr("world.worldRulesFactionsTechnologyMagicAndUniformsIncl")} </p>
       <textarea
         className="input min-h-80 font-mono text-sm"
         value={notes}
         onChange={(e) => setNotes(e.target.value)}
-        aria-label="World notes"
+        aria-label={tr("world.worldNotes")}
       />
     </section>
   );

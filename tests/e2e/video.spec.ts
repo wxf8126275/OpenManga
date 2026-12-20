@@ -168,7 +168,10 @@ test("reader link: the shared chapter plays as a video preview, with subtitles o
   await expect(link).toBeVisible();
   const href = (await link.getAttribute("href"))!;
   // A fresh context: the reader needs no account.
-  const anon = await page.context().browser()!.newContext({ baseURL: test.info().project.use.baseURL });
+  const anon = await page
+    .context()
+    .browser()!
+    .newContext({ baseURL: test.info().project.use.baseURL, locale: "en-US" });
   const reader = await anon.newPage();
   await reader.goto(new URL(href).pathname);
   await reader.getByRole("button", { name: "Play this chapter as a video preview" }).click();

@@ -6,6 +6,7 @@ import { api, del, get, patch, post } from "../../api/client.ts";
 import { qk, useAction } from "../../api/hooks.ts";
 import type { CastCard, LocationCard, PropCard } from "../../api/types.ts";
 import { AssetImage, EmptyState, ErrorBox, PageHeader, Spinner, StatusChip, toast } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 import { useAiBody } from "../ai/AiPicker.tsx";
 import { useProjectId } from "../project/ProjectLayout.tsx";
 import { useLocationStates } from "../world/LocationStates.tsx";
@@ -63,17 +64,17 @@ export function BoardPage() {
   return (
     <div className="mx-auto max-w-6xl p-4 sm:p-6">
       <PageHeader
-        title="Reference board"
-        subtitle="Images for mood and look. Drop one onto a character, outfit, place, prop or the style as a reference to approve, use it as a panel's layout guide from the page editor, or have one aspect of it described."
+        title={t("route.referenceBoard")}
+        subtitle={t("board.imagesForMoodAndLookDropOneOntoACharacterOutfitP")}
         actions={
           <label className={`btn-primary cursor-pointer ${uploading ? "pointer-events-none opacity-50" : ""}`}>
-            {uploading ? <Spinner /> : <ImagePlus className="size-4" />} Add images
+            {uploading ? <Spinner /> : <ImagePlus className="size-4" />} {t("board.addImages")}{" "}
             <input
               type="file"
               multiple
               className="sr-only"
               accept="image/png,image/jpeg,image/webp"
-              aria-label="Add images to the board"
+              aria-label={t("board.addImagesToTheBoard")}
               onChange={(e) => {
                 if (e.target.files?.length) void upload(e.target.files);
                 e.target.value = "";
@@ -85,8 +86,8 @@ export function BoardPage() {
       {q.isLoading && <Spinner />}
       <ErrorBox error={q.error} onRetry={() => q.refetch()} />
       {q.data && !q.data.length && (
-        <EmptyState title="The board is empty">
-          Add images you want the art to borrow from: a mood, a light, a costume.
+        <EmptyState title={t("board.theBoardIsEmpty")}>
+          {t("board.addImagesYouWantTheArtToBorrowFromAMoodALightACo")}{" "}
         </EmptyState>
       )}
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -127,7 +128,7 @@ function BoardCard({ item, projectId }: { item: BoardItem; projectId: string }) 
   const [aspect, setAspect] = useState<ImageAspectKey>("lighting");
   const describe = useAction(() => post(`/assets/${item.assetId}/describe`, { aspects: [aspect], ...aiText() }), {
     ...inv,
-    success: "Description queued",
+    success: t("board.descriptionQueued"),
   });
   const d = item.described;
   const summaries = d?.description
@@ -137,25 +138,25 @@ function BoardCard({ item, projectId }: { item: BoardItem; projectId: string }) 
       ].filter(([, s]) => s)
     : [];
   return (
-    <li className="card flex flex-col gap-2 p-2" aria-label="Board image">
+    <li className="card flex flex-col gap-2 p-2" aria-label={t("board.boardImage")}>
       <AssetImage
         assetId={item.assetId}
-        alt={item.note || "Board image"}
+        alt={item.note || t("board.boardImage")}
         className="aspect-[4/3] w-full rounded"
         fit="contain"
       />
       <textarea
         className="input min-h-10 text-xs"
-        placeholder="Why this image: the light, the coat, the mood…"
+        placeholder={t("board.whyThisImageTheLightTheCoatTheMood")}
         defaultValue={item.note}
-        aria-label="Note"
+        aria-label={t("admin.note")}
         onBlur={(e) => e.target.value !== item.note && note.mutate(e.target.value)}
       />
       <UseAs item={item} projectId={projectId} />
       <div className="flex items-center gap-1">
         <select
           className="input py-1 text-xs"
-          aria-label="Aspect to describe"
+          aria-label={t("board.aspectToDescribe")}
           value={aspect}
           onChange={(e) => setAspect(e.target.value as ImageAspectKey)}
         >
@@ -171,12 +172,12 @@ function BoardCard({ item, projectId }: { item: BoardItem; projectId: string }) 
           disabled={describe.isPending}
           onClick={() => describe.mutate()}
         >
-          Describe
+          {t("project.describe")}{" "}
         </button>
         <button
           type="button"
           className="btn-ghost ml-auto p-1 text-red-500"
-          aria-label="Remove from board"
+          aria-label={t("board.removeFromBoard")}
           onClick={() => remove.mutate()}
         >
           <Trash2 className="size-4" />
@@ -252,7 +253,7 @@ function UseAs({ item, projectId }: { item: BoardItem; projectId: string }) {
               ? { target, versionId: chosen?.versionId, ...(extra ? { locationStateId: extra } : {}) }
               : { target, versionId: chosen?.versionId },
       ),
-    { success: "Added as a draft reference: approve it on its page" },
+    { success: t("board.addedDraftReference") },
   );
   const ready =
     target === "style"
@@ -262,7 +263,7 @@ function UseAs({ item, projectId }: { item: BoardItem; projectId: string }) {
     <div className="flex flex-wrap items-center gap-1 text-xs">
       <select
         className="input w-auto py-1 text-xs"
-        aria-label="Use as a reference of"
+        aria-label={t("board.useAsAReferenceOf")}
         value={target}
         onChange={(e) => {
           setTarget(e.target.value as typeof target);
@@ -279,14 +280,14 @@ function UseAs({ item, projectId }: { item: BoardItem; projectId: string }) {
       {target !== "style" && (
         <select
           className="input min-w-0 flex-1 py-1 text-xs"
-          aria-label="Which one"
+          aria-label={t("board.whichOne")}
           value={subjectId}
           onChange={(e) => {
             setSubjectId(e.target.value);
             setExtra("");
           }}
         >
-          <option value="">Pick…</option>
+          <option value="">{t("board.pick")}</option>
           {subjects.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name}
@@ -297,11 +298,11 @@ function UseAs({ item, projectId }: { item: BoardItem; projectId: string }) {
       {target === "outfit" && subjectId && (
         <select
           className="input py-1 text-xs"
-          aria-label="Outfit"
+          aria-label={t("project.checkOutfit")}
           value={extra}
           onChange={(e) => setExtra(e.target.value)}
         >
-          <option value="">Outfit…</option>
+          <option value="">{t("board.outfit")}</option>
           {outfits.data?.map((o) => (
             <option key={o.id} value={o.id}>
               {o.name}
@@ -312,11 +313,11 @@ function UseAs({ item, projectId }: { item: BoardItem; projectId: string }) {
       {target === "location" && subjectId && Boolean(states.data?.length) && (
         <select
           className="input py-1 text-xs"
-          aria-label="State"
+          aria-label={t("bible.state")}
           value={extra}
           onChange={(e) => setExtra(e.target.value)}
         >
-          <option value="">As designed</option>
+          <option value="">{t("board.asDesigned")}</option>
           {states.data?.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name}
@@ -330,7 +331,7 @@ function UseAs({ item, projectId }: { item: BoardItem; projectId: string }) {
         disabled={!ready || use.isPending}
         onClick={() => use.mutate()}
       >
-        Use as reference
+        {t("board.useAsReference")}{" "}
       </button>
     </div>
   );

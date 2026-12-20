@@ -5,6 +5,7 @@ import { useState } from "react";
 import { get, post } from "../../api/client.ts";
 import { useAction } from "../../api/hooks.ts";
 import { Spinner } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 import { AiChip, useAiBody } from "../ai/AiPicker.tsx";
 
 type Edit = { op: VideoEditOp; label: string; effect: string; changes: number };
@@ -40,7 +41,7 @@ export function EditInWords({ projectId }: { projectId: string }) {
   const propose = useAction(
     () => post<{ job: { id: string } }>(`/projects/${projectId}/video-edits`, { ...aiText(), instruction }),
     {
-      success: "Working out the edits",
+      success: t("narration.workingOutEditsShort"),
       onSuccess: (r) => {
         setJobId(r.job.id);
         setOps(null);
@@ -53,7 +54,7 @@ export function EditInWords({ projectId }: { projectId: string }) {
         ops: current.filter((o): o is VideoEditOp => o !== null),
       }),
     {
-      success: (r) => `Applied ${r.applied.length} edit(s)`,
+      success: (r) => t("narration.appliedEdits", { count: r.applied.length }),
       onSuccess: () => {
         setJobId(null);
         setInstruction("");
@@ -65,20 +66,17 @@ export function EditInWords({ projectId }: { projectId: string }) {
   const set = (i: number, op: VideoEditOp | null) => setOps(current.map((o, k) => (k === i ? op : o)));
   const kept = current.filter(Boolean).length;
   return (
-    <section className="card mb-6 space-y-3 p-3" aria-label="Edit in words">
+    <section className="card mb-6 space-y-3 p-3" aria-label={t("narration.editInWords")}>
       <div>
-        <h2 className="text-sm font-medium">Edit in words</h2>
-        <p className="muted text-xs">
-          Say what to change: “make chapter 4 faster”, “cut every silence over 900 ms”, “add a title card before chapter
-          8”. You get a list of edits with what each would change; nothing changes until you apply it.
-        </p>
+        <h2 className="text-sm font-medium">{t("narration.editInWords")}</h2>
+        <p className="muted text-xs">{t("narration.sayWhatToChangeMakeChapter4FasterCutEverySilence")} </p>
       </div>
       {!jobId && (
         <div className="flex flex-wrap items-center gap-2">
           <input
             className="input min-w-0 flex-1"
-            placeholder="What should change?"
-            aria-label="Instruction"
+            placeholder={t("narration.whatShouldChange")}
+            aria-label={t("narration.instruction")}
             maxLength={2000}
             value={instruction}
             onChange={(e) => setInstruction(e.target.value)}
@@ -91,35 +89,38 @@ export function EditInWords({ projectId }: { projectId: string }) {
             disabled={instruction.trim().length < 3 || propose.isPending}
             onClick={() => propose.mutate()}
           >
-            <Wand2 className="size-4" /> Propose edits
+            <Wand2 className="size-4" /> {t("narration.proposeEdits")}{" "}
           </button>
         </div>
       )}
       {jobId && !result && (
         <p className="muted flex items-center gap-2 text-xs">
           {job.data?.job.status === "failed" ? (
-            <span className="text-red-500">It failed: {job.data.job.failureReason}</span>
+            <span className="text-red-500">
+              {t("narration.itFailed")} {job.data.job.failureReason}
+            </span>
           ) : (
             <>
-              <Spinner /> Working out the edits… ({job.data?.job.status ?? "queued"})
+              <Spinner /> {t("narration.workingOutTheEdits")}
+              {job.data?.job.status ?? "queued"})
             </>
           )}
           <button type="button" className="btn-ghost text-xs" onClick={() => setJobId(null)}>
-            Back
+            {t("dashboard.back")}{" "}
           </button>
         </p>
       )}
       {result && (
         <>
           {result.summary && <p className="text-sm">{result.summary}</p>}
-          <ul className="space-y-1 text-sm" aria-label="Proposed edits">
+          <ul className="space-y-1 text-sm" aria-label={t("narration.proposedEdits")}>
             {edits.map((e, i) => {
               const op = current[i] ?? null;
               return (
                 <li key={i} className="flex flex-wrap items-center gap-2 rounded-md border border-[var(--border)] p-2">
                   <input
                     type="checkbox"
-                    aria-label={`Apply: ${e.label}`}
+                    aria-label={t("narration.applyEditAria", { label: e.label })}
                     checked={op !== null}
                     onChange={(ev) => set(i, ev.target.checked ? e.op : null)}
                   />
@@ -132,8 +133,12 @@ export function EditInWords({ projectId }: { projectId: string }) {
               );
             })}
           </ul>
-          {!edits.length && <p className="muted text-xs">No edits proposed.</p>}
-          {result.dropped.length > 0 && <p className="muted text-xs">Left out: {result.dropped.join("; ")}</p>}
+          {!edits.length && <p className="muted text-xs">{t("narration.noEditsProposed")}</p>}
+          {result.dropped.length > 0 && (
+            <p className="muted text-xs">
+              {t("narration.leftOut")} {result.dropped.join("; ")}
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
@@ -141,10 +146,10 @@ export function EditInWords({ projectId }: { projectId: string }) {
               disabled={!kept || apply.isPending}
               onClick={() => apply.mutate()}
             >
-              Apply {kept} edit(s)
+              {t("narration.applyCount", { count: kept ?? 0 })}
             </button>
             <button type="button" className="btn-ghost" onClick={() => setJobId(null)}>
-              Reject
+              {t("narration.reject")}{" "}
             </button>
           </div>
         </>
@@ -159,25 +164,25 @@ function OpFields({ op, onChange }: { op: VideoEditOp; onChange: (op: VideoEditO
   if (op.op === "pauses")
     return (
       <span className="flex items-center gap-1 text-xs">
-        at most
+        {t("narration.atMost")}
         <input
           className="input w-20 py-0.5 text-xs"
           type="number"
           min={0}
           max={10000}
           step={50}
-          aria-label="Longest pause (ms)"
+          aria-label={t("narration.longestPauseMs")}
           value={op.maxPauseMs ?? ""}
           onChange={(e) => onChange({ ...op, maxPauseMs: num(e.target.value) })}
         />
-        ms, ×
+        {t("narration.msTimes")}
         <input
           className="input w-16 py-0.5 text-xs"
           type="number"
           min={0}
           max={4}
           step={0.1}
-          aria-label="Pause scale"
+          aria-label={t("narration.pauseScale")}
           value={op.pauseScale ?? ""}
           onChange={(e) => onChange({ ...op, pauseScale: num(e.target.value) })}
         />
@@ -192,12 +197,12 @@ function OpFields({ op, onChange }: { op: VideoEditOp; onChange: (op: VideoEditO
           min={500}
           max={60000}
           step={100}
-          placeholder="export's"
-          aria-label="Minimum hold (ms)"
+          placeholder={t("narration.exportDefaultPlaceholder")}
+          aria-label={t("narration.minimumHoldMs")}
           value={op.holdMs ?? ""}
           onChange={(e) => onChange({ ...op, holdMs: num(e.target.value) })}
         />
-        ms
+        {t("narration.msUnit")}
       </span>
     );
   if (op.op === "card" && op.card)
@@ -205,7 +210,7 @@ function OpFields({ op, onChange }: { op: VideoEditOp; onChange: (op: VideoEditO
       <input
         className="input w-56 py-0.5 text-xs"
         maxLength={120}
-        aria-label="Card title"
+        aria-label={t("narration.cardTitle")}
         value={op.card.title}
         onChange={(e) => onChange({ ...op, card: { ...op.card!, title: e.target.value } })}
       />

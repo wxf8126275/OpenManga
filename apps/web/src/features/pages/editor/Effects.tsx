@@ -4,17 +4,18 @@ import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { patch } from "../../../api/client.ts";
 import { SaveIndicator, useAutosave } from "../../../components/ui.tsx";
+import { t as tr } from "../../../i18n/index.tsx";
 
 const LABEL: Record<PanelEffect["type"], string> = {
-  speed: "Speed lines",
-  focus: "Focus lines",
-  impact: "Impact flash",
-  tone: "Screentone",
-  rain: "Rain",
-  snow: "Snow",
-  dust: "Dust",
-  glow: "Glow",
-  flashback: "Flashback tint",
+  speed: tr("pages.effectSpeed"),
+  focus: tr("pages.effectFocus"),
+  impact: tr("pages.effectImpact"),
+  tone: tr("pages.effectTone"),
+  rain: tr("pages.effectRain"),
+  snow: tr("pages.effectSnow"),
+  dust: tr("pages.effectDust"),
+  glow: tr("pages.effectGlow"),
+  flashback: tr("pages.effectFlashback"),
 };
 /** Which knobs each effect reads. */
 const KNOBS: Record<PanelEffect["type"], ("angle" | "centre" | "density" | "strength" | "size" | "color")[]> = {
@@ -83,10 +84,10 @@ export function Effects({
   );
   return (
     <details className="rounded-lg border border-[var(--border)] p-2" open={list.length > 0}>
-      <summary className="cursor-pointer text-sm font-medium">Effects</summary>
+      <summary className="cursor-pointer text-sm font-medium">{tr("pages.effects")}</summary>
       <fieldset disabled={locked} className="mt-2 space-y-2 text-xs">
         <div className="flex items-center">
-          <p className="muted mr-auto">Drawn over the art in every render, without AI. Up to 6.</p>
+          <p className="muted mr-auto">{tr("pages.drawnOverTheArtInEveryRenderWithoutAIUpTo6")}</p>
           <SaveIndicator state={state} />
         </div>
         {list.map((e, i) => (
@@ -96,7 +97,7 @@ export function Effects({
               <button
                 type="button"
                 className="btn-ghost p-1 text-red-500"
-                aria-label={`Remove ${LABEL[e.type]}`}
+                aria-label={tr("pages.removeEffectAria", { effect: LABEL[e.type] ?? e.type })}
                 onClick={() => setList((l) => l.filter((_, k) => k !== i))}
               >
                 <Trash2 className="size-3.5" />
@@ -104,7 +105,7 @@ export function Effects({
             </div>
             {KNOBS[e.type].includes("angle") && (
               <label className="flex items-center gap-1">
-                <span className="w-16 shrink-0">Angle</span>
+                <span className="w-16 shrink-0">{tr("pages.angle")}</span>
                 <input
                   type="range"
                   min={-180}
@@ -136,12 +137,12 @@ export function Effects({
                 ))}
               </div>
             )}
-            {KNOBS[e.type].includes("size") && slider(i, "size", "Size")}
-            {KNOBS[e.type].includes("density") && slider(i, "density", "Density")}
-            {KNOBS[e.type].includes("strength") && slider(i, "strength", "Strength")}
+            {KNOBS[e.type].includes("size") && slider(i, "size", tr("pages.effectSize"))}
+            {KNOBS[e.type].includes("density") && slider(i, "density", tr("pages.effectDensity"))}
+            {KNOBS[e.type].includes("strength") && slider(i, "strength", tr("pages.effectStrength"))}
             {KNOBS[e.type].includes("color") && (
               <label className="flex items-center gap-1">
-                <span className="w-16 shrink-0">Colour</span>
+                <span className="w-16 shrink-0">{tr("pages.colour")}</span>
                 <input
                   type="color"
                   value={e.color}
@@ -156,7 +157,7 @@ export function Effects({
           <div className="flex gap-1">
             <select
               className="input py-1 text-xs"
-              aria-label="Effect to add"
+              aria-label={tr("pages.effectToAdd")}
               value={adding}
               onChange={(e) => setAdding(e.target.value as PanelEffect["type"])}
             >
@@ -171,7 +172,7 @@ export function Effects({
               className="btn-secondary px-2 py-1 text-xs"
               onClick={() => setList((l) => [...l, fresh(adding)])}
             >
-              <Plus className="size-3.5" /> Add
+              <Plus className="size-3.5" /> {tr("story.add")}{" "}
             </button>
           </div>
         )}

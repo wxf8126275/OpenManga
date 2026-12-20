@@ -6,6 +6,8 @@ import { useState } from "react";
 import { logout, useMe, useMeta } from "../api/hooks.ts";
 import { StorageAlert } from "../features/admin/StorageAlert.tsx";
 import { NotificationBell } from "../features/comments/NotificationBell.tsx";
+import { t } from "../i18n/index.tsx";
+import { LanguageSwitch } from "./LanguageSwitch.tsx";
 import { Logo } from "./Logo.tsx";
 
 const WEB_BUILD = buildLabel(__WEB_BUILD__);
@@ -18,12 +20,12 @@ export function AppShell() {
   const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"));
   const [menuOpen, setMenuOpen] = useState(false);
   const links = [
-    { to: "/series" as const, label: "Series", icon: Library },
-    { to: "/profiles" as const, label: "Profiles", icon: Tv },
-    { to: "/experts" as const, label: "Experts", icon: MessagesSquare },
-    { to: "/agents" as const, label: "Agents", icon: Bot },
-    { to: "/usage" as const, label: "Usage", icon: BarChart3 },
-    ...(me?.role === "admin" ? [{ to: "/admin" as const, label: "Admin", icon: Shield }] : []),
+    { to: "/series" as const, label: t("common.series"), icon: Library },
+    { to: "/profiles" as const, label: t("common.profiles"), icon: Tv },
+    { to: "/experts" as const, label: t("common.experts"), icon: MessagesSquare },
+    { to: "/agents" as const, label: t("common.agents"), icon: Bot },
+    { to: "/usage" as const, label: t("common.usage"), icon: BarChart3 },
+    ...(me?.role === "admin" ? [{ to: "/admin" as const, label: t("common.admin"), icon: Shield }] : []),
   ];
   const signOut = async () => {
     setMenuOpen(false);
@@ -50,8 +52,12 @@ export function AppShell() {
           <span
             className="muted hidden font-mono text-[11px] sm:inline"
             title={[
-              `Server ${meta.build.label}${meta.build.sha ? ` · ${meta.build.sha.slice(0, 7)}` : ""}`,
-              `Web ${WEB_BUILD}${__WEB_BUILD__.sha ? ` · ${__WEB_BUILD__.sha.slice(0, 7)}` : ""}`,
+              t("common.serverVersion", {
+                label: `${meta.build.label}${meta.build.sha ? ` · ${meta.build.sha.slice(0, 7)}` : ""}`,
+              }),
+              t("common.webVersion", {
+                label: `${WEB_BUILD}${__WEB_BUILD__.sha ? ` · ${__WEB_BUILD__.sha.slice(0, 7)}` : ""}`,
+              }),
             ].join("\n")}
           >
             {meta.build.label}
@@ -60,9 +66,9 @@ export function AppShell() {
         {meta?.mockMode && (
           <span
             className="chip bg-amber-500/15 text-amber-600 dark:text-amber-300"
-            title="AI providers are mocked; no API spend"
+            title={t("common.aIProvidersAreMockedNoAPISpend")}
           >
-            Mock AI
+            {t("common.mockAI")}{" "}
           </span>
         )}
         <div className="ml-auto">
@@ -74,13 +80,14 @@ export function AppShell() {
               <l.icon className="size-4" /> {l.label}
             </Link>
           ))}
-          <button type="button" className="btn-ghost" onClick={toggleTheme} aria-label="Toggle theme">
+          <LanguageSwitch />
+          <button type="button" className="btn-ghost" onClick={toggleTheme} aria-label={t("common.toggleTheme")}>
             {dark ? <Sun className="size-4" /> : <Moon className="size-4" />}
           </button>
           <Link to="/account" className="btn-ghost">
             <User className="size-4" /> {me?.username}
           </Link>
-          <button type="button" className="btn-ghost" aria-label="Sign out" onClick={signOut}>
+          <button type="button" className="btn-ghost" aria-label={t("common.signOut")} onClick={signOut}>
             <LogOut className="size-4" />
           </button>
         </nav>
@@ -89,7 +96,7 @@ export function AppShell() {
           <button
             type="button"
             className="btn-ghost"
-            aria-label="Menu"
+            aria-label={t("common.menu")}
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen(!menuOpen)}
           >
@@ -99,28 +106,33 @@ export function AppShell() {
             <>
               <button
                 type="button"
-                aria-label="Close menu"
+                aria-label={t("common.closeMenu")}
                 className="fixed inset-0 z-40 cursor-default"
                 onClick={() => setMenuOpen(false)}
               />
               <nav className="card absolute right-0 top-11 z-50 flex w-56 flex-col p-1 text-sm shadow-lg">
-                {[...links, { to: "/account" as const, label: me?.username ?? "Account", icon: User }].map((l) => (
-                  <Link
-                    key={l.to}
-                    to={l.to}
-                    className="btn-ghost justify-start"
-                    activeProps={{ className: "bg-[var(--panel-2)]" }}
-                    onClick={() => setMenuOpen(false)}
-                  >
-                    <l.icon className="size-4" /> {l.label}
-                  </Link>
-                ))}
+                {[...links, { to: "/account" as const, label: me?.username ?? t("common.account"), icon: User }].map(
+                  (l) => (
+                    <Link
+                      key={l.to}
+                      to={l.to}
+                      className="btn-ghost justify-start"
+                      activeProps={{ className: "bg-[var(--panel-2)]" }}
+                      onClick={() => setMenuOpen(false)}
+                    >
+                      <l.icon className="size-4" /> {l.label}
+                    </Link>
+                  ),
+                )}
                 <button type="button" className="btn-ghost justify-start" onClick={toggleTheme}>
                   {dark ? <Sun className="size-4" /> : <Moon className="size-4" />}{" "}
-                  {dark ? "Light theme" : "Dark theme"}
+                  {dark ? t("common.lightTheme") : t("common.darkTheme")}
                 </button>
+                <div className="px-2 py-1">
+                  <LanguageSwitch />
+                </div>
                 <button type="button" className="btn-ghost justify-start" onClick={signOut}>
-                  <LogOut className="size-4" /> Sign out
+                  <LogOut className="size-4" /> {t("common.signOut")}{" "}
                 </button>
               </nav>
             </>

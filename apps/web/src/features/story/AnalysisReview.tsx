@@ -6,6 +6,7 @@ import { del, patch, post } from "../../api/client.ts";
 import { qk } from "../../api/hooks.ts";
 import type { StoryAnalysisRow } from "../../api/types.ts";
 import { ConfirmDialog, Field, Spinner, StatusChip, TagInput, toast } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 import { AnalysisDiff, NO_REMOVALS, type Removals, useAnalysisDiff } from "./AnalysisDiff.tsx";
 
 type Char = StoryAnalysis["characters"][number];
@@ -28,7 +29,7 @@ export function AnalysisReview({
   useEffect(() => setDraft(analysis.result as StoryAnalysis | null), [analysis.id, analysis.result]);
   useEffect(() => setRemovals(NO_REMOVALS), [analysis.id]);
   const diff = useAnalysisDiff(analysis.id, analysis.status !== "applied");
-  if (!draft) return <p className="muted text-sm">This analysis has no result.</p>;
+  if (!draft) return <p className="muted text-sm">{t("story.thisAnalysisHasNoResult")}</p>;
   const applied = analysis.status === "applied";
   const set = <K extends keyof StoryAnalysis>(k: K, v: StoryAnalysis[K]) => setDraft({ ...draft, [k]: v });
   const setChar = (i: number, c: Partial<Char>) =>
@@ -44,7 +45,7 @@ export function AnalysisReview({
     try {
       await patch(`/story-analyses/${analysis.id}`, { result: draft });
       await qc.invalidateQueries({ queryKey: qk.story(projectId) });
-      toast.success("Analysis edits saved");
+      toast.success(t("story.analysisEditsSaved"));
     } catch (e) {
       toast.error(e);
     } finally {
@@ -69,7 +70,7 @@ export function AnalysisReview({
         ["props", "props"],
       ] as const)
         for (const id of removals[kind]) await del(`/${path}/${id}`).catch((e) => failed.push(String(e?.message ?? e)));
-      if (failed.length) toast.error(`${failed.length} removal(s) were refused: ${failed[0]}`);
+      if (failed.length) toast.error(t("story.removalsRefused", { count: failed.length, first: failed[0] ?? "" }));
       setRemovals(NO_REMOVALS);
       for (const key of [
         qk.story(projectId),
@@ -82,7 +83,12 @@ export function AnalysisReview({
       ])
         await qc.invalidateQueries({ queryKey: key });
       toast.success(
-        `Created ${r.created.characters} characters, ${r.created.locations} locations, ${r.created.props} props, ${r.created.chapters} chapters`,
+        t("story.createdSummary", {
+          characters: r.created.characters ?? 0,
+          locations: r.created.locations ?? 0,
+          props: r.created.props ?? 0,
+          chapters: r.created.chapters ?? 0,
+        }),
       );
       onApplied?.(r.created);
     } catch (e) {
@@ -96,13 +102,10 @@ export function AnalysisReview({
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-2">
         <StatusChip status={analysis.status} />
-        <span className="muted text-xs">
-          Edit anything below. Applying creates draft records you can keep refining; existing characters with the same
-          name are not duplicated.
-        </span>
+        <span className="muted text-xs">{t("story.editAnythingBelowApplyingCreatesDraftRecordsYouC")} </span>
         <div className="ml-auto flex gap-2">
           <button type="button" className="btn-secondary" onClick={save} disabled={busy !== null}>
-            {busy === "save" && <Spinner />} Save edits
+            {busy === "save" && <Spinner />} {t("story.saveEdits")}{" "}
           </button>
           <button
             type="button"
@@ -111,7 +114,7 @@ export function AnalysisReview({
             disabled={busy !== null}
           >
             {busy === "apply" ? <Spinner /> : <Check className="size-4" />}{" "}
-            {applied ? "Apply again" : "Apply to project"}
+            {applied ? t("story.applyAgain") : t("story.applyToProject")}
           </button>
         </div>
       </div>
@@ -119,19 +122,20 @@ export function AnalysisReview({
       {!applied && <AnalysisDiff analysisId={analysis.id} removals={removals} onRemovals={setRemovals} />}
       <ConfirmDialog
         open={confirming}
-        title="Apply and remove?"
-        confirmLabel={`Apply and remove ${ticked}`}
+        title={t("story.applyAndRemove")}
+        confirmLabel={t("story.applyAndRemoveCount", { count: ticked })}
         danger
         onClose={() => setConfirming(false)}
         onConfirm={() => void apply()}
       >
-        <p className="mb-2">The analysis is applied, then these are removed:</p>
+        <p className="mb-2">{t("story.theAnalysisIsAppliedThenTheseAreRemoved")}</p>
         <ul className="list-inside list-disc text-sm">
           {diff.data?.chapters.removed
             .filter((c) => removals.chapters.includes(c.id))
             .map((c) => (
               <li key={c.id}>
-                Chapter “{c.title}”, deleted with its {c.pages} page(s) and {c.drawnPanels} drawn panel(s)
+                {t("story.chapter")}
+                {c.title}”, deleted with its {c.pages} page(s) and {c.drawnPanels} drawn panel(s)
               </li>
             ))}
           {(["characters", "locations", "props"] as const).flatMap((k) =>
@@ -143,47 +147,50 @@ export function AnalysisReview({
       </ConfirmDialog>
 
       <section className="card space-y-3 p-4">
-        <h3 className="font-medium">Summary</h3>
+        <h3 className="font-medium">{t("cast.summary")}</h3>
         <textarea
           className="input min-h-20"
           value={draft.summary}
           onChange={(e) => set("summary", e.target.value)}
-          aria-label="Summary"
+          aria-label={t("cast.summary")}
         />
         <div className="grid gap-3 sm:grid-cols-3">
-          <Field label="Genre">
+          <Field label={t("story.genre")}>
             <input className="input" value={draft.genre} onChange={(e) => set("genre", e.target.value)} />
           </Field>
-          <Field label="Subgenre">
+          <Field label={t("story.subgenre")}>
             <input className="input" value={draft.subgenre} onChange={(e) => set("subgenre", e.target.value)} />
           </Field>
-          <Field label="Tone">
+          <Field label={t("story.tone")}>
             <input className="input" value={draft.tone} onChange={(e) => set("tone", e.target.value)} />
           </Field>
-          <Field label="Setting">
+          <Field label={t("story.setting")}>
             <input className="input" value={draft.setting} onChange={(e) => set("setting", e.target.value)} />
           </Field>
-          <Field label="Period">
+          <Field label={t("story.period")}>
             <input className="input" value={draft.period} onChange={(e) => set("period", e.target.value)} />
           </Field>
-          <Field label="Pacing">
+          <Field label={t("story.pacing")}>
             <input className="input" value={draft.pacing} onChange={(e) => set("pacing", e.target.value)} />
           </Field>
         </div>
-        <Field label="Themes">
+        <Field label={t("story.themes")}>
           <TagInput value={draft.themes} onChange={(v) => set("themes", v)} />
         </Field>
-        <Field label="Visual motifs">
+        <Field label={t("story.visualMotifs")}>
           <TagInput value={draft.visualMotifs} onChange={(v) => set("visualMotifs", v)} />
         </Field>
-        <Field label="World rules">
+        <Field label={t("story.worldRules")}>
           <TagInput value={draft.world.worldRules} onChange={(v) => set("world", { ...draft.world, worldRules: v })} />
         </Field>
       </section>
 
       <section className="card p-4">
         <div className="mb-3 flex items-center justify-between">
-          <h3 className="font-medium">Characters ({draft.characters.length})</h3>
+          <h3 className="font-medium">
+            {t("story.characters")}
+            {draft.characters.length})
+          </h3>
           <button
             type="button"
             className="btn-secondary"
@@ -192,7 +199,7 @@ export function AnalysisReview({
                 ...draft.characters,
                 {
                   key: `character-${draft.characters.length + 1}`,
-                  name: "New character",
+                  name: t("story.newCharacter"),
                   aliases: [],
                   role: "supporting",
                   bible: draft.characters[0]?.bible
@@ -202,7 +209,7 @@ export function AnalysisReview({
               ])
             }
           >
-            <Plus className="size-4" /> Add
+            <Plus className="size-4" /> {t("story.add")}{" "}
           </button>
         </div>
         <div className="grid gap-3 lg:grid-cols-2">
@@ -213,22 +220,24 @@ export function AnalysisReview({
                   className="input font-medium"
                   value={c.name}
                   onChange={(e) => setChar(i, { name: e.target.value })}
-                  aria-label="Character name"
+                  aria-label={t("cast.characterName")}
                 />
                 <select
                   className="input w-36"
                   value={c.role}
                   onChange={(e) => setChar(i, { role: e.target.value as Char["role"] })}
-                  aria-label="Role"
+                  aria-label={t("project.role")}
                 >
                   {["protagonist", "antagonist", "supporting", "minor"].map((r) => (
-                    <option key={r}>{r}</option>
+                    <option key={r} value={r}>
+                      {t(`story.role.${r}` as "story.role.protagonist")}
+                    </option>
                   ))}
                 </select>
                 <button
                   type="button"
                   className="btn-ghost text-red-500"
-                  aria-label={`Remove ${c.name}`}
+                  aria-label={t("story.removeName", { name: c.name })}
                   onClick={() =>
                     set(
                       "characters",
@@ -240,10 +249,10 @@ export function AnalysisReview({
                 </button>
               </div>
               <div className="mt-2 space-y-2">
-                <Field label="Aliases (resolved to this character)">
+                <Field label={t("story.aliasesResolvedToThisCharacter")}>
                   <TagInput value={c.aliases} onChange={(v) => setChar(i, { aliases: v })} />
                 </Field>
-                <Field label="Summary">
+                <Field label={t("cast.summary")}>
                   <textarea
                     className="input min-h-14"
                     value={c.bible.summary}
@@ -251,28 +260,28 @@ export function AnalysisReview({
                   />
                 </Field>
                 <div className="grid grid-cols-2 gap-2">
-                  <Field label="Hair">
+                  <Field label={t("cast.hair")}>
                     <input
                       className="input"
                       value={c.bible.hair}
                       onChange={(e) => setBible(i, { hair: e.target.value })}
                     />
                   </Field>
-                  <Field label="Eyes">
+                  <Field label={t("cast.eyes")}>
                     <input
                       className="input"
                       value={c.bible.eyes}
                       onChange={(e) => setBible(i, { eyes: e.target.value })}
                     />
                   </Field>
-                  <Field label="Age">
+                  <Field label={t("story.age")}>
                     <input
                       className="input"
                       value={c.bible.ageRange}
                       onChange={(e) => setBible(i, { ageRange: e.target.value })}
                     />
                   </Field>
-                  <Field label="Build">
+                  <Field label={t("story.build")}>
                     <input
                       className="input"
                       value={c.bible.build}
@@ -280,14 +289,14 @@ export function AnalysisReview({
                     />
                   </Field>
                 </div>
-                <Field label="Wardrobe">
+                <Field label={t("story.wardrobe")}>
                   <input
                     className="input"
                     value={c.bible.wardrobe}
                     onChange={(e) => setBible(i, { wardrobe: e.target.value })}
                   />
                 </Field>
-                <Field label="Immutable traits">
+                <Field label={t("story.immutableTraits")}>
                   <TagInput value={c.bible.immutableTraits} onChange={(v) => setBible(i, { immutableTraits: v })} />
                 </Field>
               </div>
@@ -298,7 +307,10 @@ export function AnalysisReview({
 
       <section className="grid gap-4 lg:grid-cols-2">
         <div className="card p-4">
-          <h3 className="mb-2 font-medium">Locations ({draft.locations.length})</h3>
+          <h3 className="mb-2 font-medium">
+            {t("story.locations")}
+            {draft.locations.length})
+          </h3>
           <ul className="space-y-2">
             {draft.locations.map((l, i) => (
               <li key={`${l.key}-${i}`} className="flex gap-2">
@@ -311,12 +323,12 @@ export function AnalysisReview({
                       draft.locations.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)),
                     )
                   }
-                  aria-label="Location name"
+                  aria-label={t("story.locationName")}
                 />
                 <button
                   type="button"
                   className="btn-ghost text-red-500"
-                  aria-label={`Remove ${l.name}`}
+                  aria-label={t("story.removeName", { name: l.name })}
                   onClick={() =>
                     set(
                       "locations",
@@ -329,7 +341,7 @@ export function AnalysisReview({
               </li>
             ))}
           </ul>
-          <h3 className="mt-4 mb-2 font-medium">Recurring props</h3>
+          <h3 className="mt-4 mb-2 font-medium">{t("story.recurringProps")}</h3>
           <ul className="space-y-1 text-sm">
             {draft.props.map((p, i) => (
               <li key={`${p.key}-${i}`} className="flex items-center gap-2">
@@ -342,16 +354,19 @@ export function AnalysisReview({
                       draft.props.map((x, j) => (j === i ? { ...x, recurring: e.target.checked } : x)),
                     )
                   }
-                  aria-label={`${p.name} is recurring`}
+                  aria-label={t("story.recurringAria", { name: p.name })}
                 />
                 {p.name}
               </li>
             ))}
-            {!draft.props.length && <li className="muted">None detected</li>}
+            {!draft.props.length && <li className="muted">{t("story.noneDetected")}</li>}
           </ul>
         </div>
         <div className="card p-4">
-          <h3 className="mb-2 font-medium">Chapters ({draft.chapters.length})</h3>
+          <h3 className="mb-2 font-medium">
+            {t("story.chapters")}
+            {draft.chapters.length})
+          </h3>
           <ol className="space-y-2">
             {draft.chapters.map((c, i) => (
               <li key={i} className="space-y-1">
@@ -364,13 +379,13 @@ export function AnalysisReview({
                       draft.chapters.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)),
                     )
                   }
-                  aria-label="Chapter title"
+                  aria-label={t("story.chapterTitle")}
                 />
                 <p className="muted text-xs">{c.summary}</p>
               </li>
             ))}
           </ol>
-          <h3 className="mt-4 mb-2 font-medium">Major plot beats</h3>
+          <h3 className="mt-4 mb-2 font-medium">{t("story.majorPlotBeats")}</h3>
           <ol className="list-decimal space-y-1 pl-5 text-sm">
             {draft.plotBeats.map((b, i) => (
               <li key={i}>{b.summary}</li>

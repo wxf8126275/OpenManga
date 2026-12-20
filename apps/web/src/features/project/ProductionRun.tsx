@@ -4,6 +4,7 @@ import { CheckCircle2, Circle, CircleDot, Loader2, PauseCircle, Rocket, XCircle 
 import { useState } from "react";
 import { get, post } from "../../api/client.ts";
 import { ConfirmDialog, fmt, toast } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 import { AiChip, useAiBody } from "../ai/AiPicker.tsx";
 import { AnalysisDiff } from "../story/AnalysisDiff.tsx";
 import { CostPlan } from "./CostPlan.tsx";
@@ -38,13 +39,13 @@ type Warnings = {
 };
 
 const STAGE_LABEL: Record<string, string> = {
-  story: "Story",
-  plan: "Plan",
-  prompts: "Prompts",
-  art: "Art",
-  narration: "Narration",
-  audio: "Audio",
-  render: "Video",
+  story: t("project.stageStory"),
+  plan: t("project.stagePlan"),
+  prompts: t("project.stagePrompts"),
+  art: t("project.stageArt"),
+  narration: t("project.stageNarration"),
+  audio: t("project.stageAudio"),
+  render: t("project.stageRender"),
 };
 
 const ICON: Record<string, typeof Circle> = {
@@ -104,7 +105,7 @@ export function ProductionRunCard({ projectId, format }: { projectId: string; fo
     <div className="card space-y-3 p-4">
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="mr-auto flex items-center gap-2 text-sm font-medium">
-          <Rocket className="size-4" /> Production run
+          <Rocket className="size-4" /> {t("project.productionRun")}{" "}
         </h3>
         {!active && (
           <>
@@ -112,13 +113,13 @@ export function ProductionRunCard({ projectId, format }: { projectId: string; fo
               type="button"
               className="btn-secondary"
               disabled={!updatable}
-              title={updatable ? "Run only the out-of-date steps below" : "Nothing is out of date"}
+              title={updatable ? t("project.runOnlyTheOutOfDateStepsBelow") : t("project.nothingIsOutOfDate")}
               onClick={() => {
                 setUpdate(true);
                 setOpen(true);
               }}
             >
-              Update production
+              {t("project.updateProduction")}{" "}
             </button>
             <button
               type="button"
@@ -128,14 +129,14 @@ export function ProductionRunCard({ projectId, format }: { projectId: string; fo
                 setOpen(true);
               }}
             >
-              Produce
+              {t("project.produce")}{" "}
             </button>
           </>
         )}
       </div>
       {staleness.data && (
         // What is out of date, in the order each stage is made from the one before it.
-        <ol className="flex flex-wrap items-center gap-1 text-xs" aria-label="What is out of date">
+        <ol className="flex flex-wrap items-center gap-1 text-xs" aria-label={t("project.whatIsOutOfDate")}>
           {staleness.data.stages.map((s, i) => (
             <li key={s.key} className="flex items-center gap-1">
               {i > 0 && <span className="muted">→</span>}
@@ -152,7 +153,10 @@ export function ProductionRunCard({ projectId, format }: { projectId: string; fo
                   {s.key !== "render" && s.key !== "story" ? ` ${s.count}` : " !"}
                 </button>
               ) : (
-                <span className="chip bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" title="Up to date">
+                <span
+                  className="chip bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                  title={t("project.upToDate")}
+                >
                   {STAGE_LABEL[s.key] ?? s.key} ✓
                 </span>
               )}
@@ -163,7 +167,7 @@ export function ProductionRunCard({ projectId, format }: { projectId: string; fo
             .map((f) => (
               <li key={f.key}>
                 <span className="chip bg-amber-500/15 text-amber-700 dark:text-amber-300" title={f.reasons.join("; ")}>
-                  {f.key === "youtube_text" ? "YouTube text !" : "Thumbnail !"}
+                  {f.key === "youtube_text" ? t("project.youTubeText") : t("project.thumbnail")}
                 </span>
               </li>
             ))}
@@ -172,12 +176,7 @@ export function ProductionRunCard({ projectId, format }: { projectId: string; fo
       {why && staleness.data?.stages.some((s) => s.key === why && s.count > 0) && (
         <WhyStale projectId={projectId} stage={why} label={STAGE_LABEL[why] ?? why} />
       )}
-      {!run && (
-        <p className="muted text-xs">
-          One button for the whole pipeline: analysis, references, chapter plans, prompts, artwork, narration, audio,
-          thumbnail and the video, skipping whatever already exists.
-        </p>
-      )}
+      {!run && <p className="muted text-xs">{t("project.oneButtonForTheWholePipelineAnalysisReferencesCh")} </p>}
       {run && (
         <>
           <p className="text-xs">
@@ -217,7 +216,7 @@ export function ProductionRunCard({ projectId, format }: { projectId: string; fo
                   />
                   <span className={s.status === "skipped" ? "muted" : ""}>
                     {s.label}
-                    {s.status === "skipped" && " (skipped)"}
+                    {s.status === "skipped" && t("project.skippedSuffix")}
                     {s.note && <span className="muted"> — {s.note}</span>}
                   </span>
                 </li>
@@ -233,7 +232,7 @@ export function ProductionRunCard({ projectId, format }: { projectId: string; fo
                 params={{ projectId }}
                 className="text-xs text-accent-500 hover:underline"
               >
-                Review it on the Story page, where you can also choose what to remove →
+                {t("project.reviewItOnTheStoryPageWhereYouCanAlsoChooseWhatT")}{" "}
               </Link>
             </div>
           )}
@@ -261,7 +260,11 @@ export function ProductionRunCard({ projectId, format }: { projectId: string; fo
                   disabled={busy}
                   onClick={() => act(`/production-runs/${run.id}/continue`)}
                 >
-                  {run.status === "waiting" ? "Continue" : run.status === "failed" ? "Retry the failed step" : "Resume"}
+                  {run.status === "waiting"
+                    ? t("project.continue")
+                    : run.status === "failed"
+                      ? t("project.retryFailedStep")
+                      : t("project.resume")}
                 </button>
               )}
               <button
@@ -273,7 +276,7 @@ export function ProductionRunCard({ projectId, format }: { projectId: string; fo
                   setStopping(true);
                 }}
               >
-                Stop
+                {t("project.stop")}{" "}
               </button>
             </div>
           )}
@@ -282,8 +285,8 @@ export function ProductionRunCard({ projectId, format }: { projectId: string; fo
       {run && (
         <ConfirmDialog
           open={stopping}
-          title="Stop the production run"
-          confirmLabel="Stop"
+          title={t("project.stopTheProductionRun")}
+          confirmLabel={t("project.stop")}
           danger
           busy={busy}
           onClose={() => setStopping(false)}
@@ -293,7 +296,7 @@ export function ProductionRunCard({ projectId, format }: { projectId: string; fo
           }}
         >
           <fieldset className="space-y-2">
-            <legend className="sr-only">What to stop</legend>
+            <legend className="sr-only">{t("project.whatToStop")}</legend>
             <label className="flex items-start gap-2">
               <input
                 type="radio"
@@ -303,10 +306,10 @@ export function ProductionRunCard({ projectId, format }: { projectId: string; fo
                 onChange={() => setCancelJobs(true)}
               />
               <span>
-                Stop and cancel its queued jobs (recommended)
+                {t("project.stopAndCancelItsQueuedJobsRecommended")}{" "}
                 <span className="muted block text-xs">
-                  {run.pendingJobs === 1 ? "1 job" : `${run.pendingJobs} jobs`} not started yet would be cancelled. Jobs
-                  already running at a provider finish, and nothing further happens with them.
+                  {run.pendingJobs === 1 ? t("project.x1Job") : `${run.pendingJobs} jobs`} not started yet would be
+                  cancelled. Jobs already running at a provider finish, and nothing further happens with them.
                 </span>
               </span>
             </label>
@@ -319,9 +322,9 @@ export function ProductionRunCard({ projectId, format }: { projectId: string; fo
                 onChange={() => setCancelJobs(false)}
               />
               <span>
-                Stop the run only
+                {t("project.stopTheRunOnly")}{" "}
                 <span className="muted block text-xs">
-                  Its queued jobs still run and spend; cancel them in Generation.
+                  {t("project.itsQueuedJobsStillRunAndSpendCancelThemInGenerat")}{" "}
                 </span>
               </span>
             </label>
@@ -330,8 +333,8 @@ export function ProductionRunCard({ projectId, format }: { projectId: string; fo
       )}
       <ConfirmDialog
         open={open}
-        title={update ? "Update the production" : "Produce this project"}
-        confirmLabel="Start"
+        title={update ? t("project.updateTheProduction") : t("project.produceThisProject")}
+        confirmLabel={t("project.start")}
         busy={busy}
         onClose={() => setOpen(false)}
         onConfirm={async () => {
@@ -346,10 +349,11 @@ export function ProductionRunCard({ projectId, format }: { projectId: string; fo
         <div className="space-y-3 text-sm">
           <p>
             {update
-              ? "Runs only what is out of date, from the first stale stage on: a revised story is analysed again and waits for your review before it is applied, then missing plans, prompts and artwork, artwork whose panel was edited after it was drawn, narration, audio and the video, which reuses every unchanged section of the last render."
-              : "Runs every step that still has work to do."}{" "}
-            Either way it spends up to the project's <strong>budget cap</strong> without asking again, and pauses there;
-            the batch setting in Project settings → Production decides what waits for a half-price provider batch.
+              ? t("project.runsOnlyWhatIsOutOfDateFromTheFirstStaleStageOnA")
+              : t("project.runsEveryStepThatStillHasWorkToDo")}{" "}
+            {t("project.eitherWayItSpendsUpToTheProjects")} <strong>budget cap</strong> without asking again, and pauses
+            there; the batch setting in Project settings → Production decides what waits for a half-price provider
+            batch.
           </p>
           <div className="flex flex-wrap gap-2">
             <AiChip cap="text" />
@@ -357,10 +361,10 @@ export function ProductionRunCard({ projectId, format }: { projectId: string; fo
           </div>
           {(
             [
-              ["reviewGates", "Pause for my review after the analysis, the references and before the final render"],
-              ["preparePrompts", "Prepare panel prompts with the text model before drawing"],
-              ["render", "Render the video at the end"],
-              ["youtube", "Write the YouTube package and export it"],
+              ["reviewGates", t("project.runReviewGates")],
+              ["preparePrompts", t("project.runPreparePrompts")],
+              ["render", t("project.runRender")],
+              ["youtube", t("project.runYoutube")],
             ] as const
           ).map(([k, label]) => (
             <label key={k} className="flex items-start gap-2">
@@ -435,7 +439,7 @@ function RunWarnings({
         kind: format === "film" ? "video_panels" : "video_pages",
         acknowledgeIssues: true,
       });
-      toast.success("Render queued");
+      toast.success(t("project.renderQueued"));
     } catch (e) {
       toast.error(e);
     } finally {
@@ -473,7 +477,7 @@ function RunWarnings({
   return (
     <div className="space-y-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-xs">
       <p className="font-medium text-amber-800 dark:text-amber-200">
-        Finished with {total} unresolved item{total === 1 ? "" : "s"}
+        {t("project.finishedWith")} {total} unresolved item{total === 1 ? "" : "s"}
       </p>
       <ul className="space-y-1">
         {items
@@ -501,7 +505,8 @@ function RunWarnings({
       <div className="flex flex-wrap gap-2">
         {w.failedJobs.length > 0 && (
           <button type="button" className="btn-secondary" disabled={busy} onClick={retry}>
-            Retry failed ({w.failedJobs.length})
+            {t("project.retryFailed")}
+            {w.failedJobs.length})
           </button>
         )}
         {(w.panelsWithoutArt > 0 || w.panelsNeedingReview > 0) && (
@@ -511,12 +516,12 @@ function RunWarnings({
             search={{ filter: w.panelsNeedingReview > 0 ? "review" : "noArt" }}
             className="btn-secondary"
           >
-            Review
+            {t("dashboard.review")}{" "}
           </Link>
         )}
         {failedVideo && (
           <button type="button" className="btn-secondary" disabled={busy} onClick={render}>
-            Render anyway
+            {t("project.renderAnyway")}{" "}
           </button>
         )}
       </div>

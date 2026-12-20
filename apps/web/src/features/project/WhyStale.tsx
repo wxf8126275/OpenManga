@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { get } from "../../api/client.ts";
 import { Spinner } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 
 type WhyItem = {
   label: string;
@@ -29,7 +30,7 @@ export function WhyStale({ projectId, stage, label }: { projectId: string; stage
       aria-label={`Why ${label} is out of date`}
     >
       {q.isLoading && <Spinner />}
-      {s && !s.items.length && <p className="muted">Up to date.</p>}
+      {s && !s.items.length && <p className="muted">{t("project.upToDate2")}</p>}
       {s && s.items.length > 0 && (
         <ul className="space-y-2">
           {s.items.map((it) => (
@@ -62,7 +63,9 @@ export function WhyStale({ projectId, stage, label }: { projectId: string; stage
                 )}
               </div>
               <div>{it.why}</div>
-              <div className="muted">Update: {it.redo}</div>
+              <div className="muted">
+                {t("project.update")} {it.redo}
+              </div>
             </li>
           ))}
           {s.more > 0 && <li className="muted">and {s.more} more</li>}

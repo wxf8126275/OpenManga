@@ -22,6 +22,7 @@ import {
   Tabs,
   toast,
 } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 import { AiChip, useAiBody } from "../ai/AiPicker.tsx";
 import { useProjectId } from "../project/ProjectLayout.tsx";
 import { ContinuityQueue, RuleChecks } from "./Continuity.tsx";
@@ -74,19 +75,19 @@ export function BiblePage() {
   return (
     <div className="mx-auto max-w-5xl p-4 sm:p-6">
       <PageHeader
-        title="Story bible"
-        subtitle="Canon that chapter planning, panel prompts, narration and panel images must respect, from the chapter it starts in."
+        title={t("route.storyBible")}
+        subtitle={t("bible.canonThatChapterPlanningPanelPromptsNarrationAnd")}
         actions={
           <>
             <button type="button" className="btn-secondary" onClick={() => setExtracting(true)}>
-              <Sparkles className="size-4" /> Extract from story
+              <Sparkles className="size-4" /> {t("bible.extractFromStory")}{" "}
             </button>
             <button
               type="button"
               className="btn-primary"
               onClick={() => (tab === "timeline" ? setEditState("new") : setEditFact("new"))}
             >
-              <Plus className="size-4" /> {tab === "timeline" ? "Add state" : "Add fact"}
+              <Plus className="size-4" /> {tab === "timeline" ? t("bible.addState") : t("bible.addFact")}
             </button>
           </>
         }
@@ -101,10 +102,10 @@ export function BiblePage() {
             value={tab}
             onChange={setTab}
             tabs={[
-              { value: "facts", label: `Facts (${d.facts.length})` },
-              { value: "timeline", label: `States (${d.states.length})` },
-              { value: "continuity", label: "Continuity" },
-              { value: "rules", label: "Rule checks" },
+              { value: "facts", label: t("bible.factsTab", { count: d.facts.length }) },
+              { value: "timeline", label: t("bible.statesTab", { count: d.states.length }) },
+              { value: "continuity", label: t("bible.continuity") },
+              { value: "rules", label: t("bible.ruleChecks") },
             ]}
           />
           {tab === "facts" && <FactList data={d} onEdit={setEditFact} />}
@@ -156,9 +157,9 @@ function FactList({ data, onEdit }: { data: BibleData; onEdit: (f: BibleFactRow)
   return (
     <>
       <div className="mb-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-end">
-        <Field label="Kind">
+        <Field label={t("project.kind")}>
           <select className="input" value={kind} onChange={(e) => setKind(e.target.value)}>
-            <option value="">All kinds</option>
+            <option value="">{t("bible.allKinds")}</option>
             {BIBLE_FACT_KINDS.map((k) => (
               <option key={k} value={k}>
                 {k}
@@ -166,36 +167,35 @@ function FactList({ data, onEdit }: { data: BibleData; onEdit: (f: BibleFactRow)
             ))}
           </select>
         </Field>
-        <Field label="In effect at">
+        <Field label={t("bible.inEffectAt")}>
           <select className="input" value={chapterId} onChange={(e) => setChapterId(e.target.value)}>
-            <option value="">Any chapter</option>
+            <option value="">{t("bible.anyChapter")}</option>
             {data.chapters.map((c) => (
               <option key={c.id} value={c.id}>
-                Chapter {c.order}: {c.title}
+                {t("route.chapter")} {c.order}: {c.title}
               </option>
             ))}
           </select>
         </Field>
-        <Field label="Search">
+        <Field label={t("bible.search")}>
           <input
             className="input"
             value={search}
-            placeholder="Subject or text"
+            placeholder={t("bible.subjectOrText")}
             onChange={(e) => setSearch(e.target.value)}
           />
         </Field>
         <label className="flex items-center gap-2 pb-2 text-sm">
-          <input type="checkbox" checked={fixedOnly} onChange={(e) => setFixedOnly(e.target.checked)} /> Fixed rules
-          only
+          <input type="checkbox" checked={fixedOnly} onChange={(e) => setFixedOnly(e.target.checked)} />{" "}
+          {t("bible.fixedRulesOnly")}{" "}
         </label>
       </div>
       {!data.facts.length ? (
-        <EmptyState title="No facts yet">
-          Add facts by hand, or extract them from the story. A fixed fact is a rule every step must keep ("scar on the
-          LEFT jaw", "no guns exist in this world").
+        <EmptyState title={t("bible.noFactsYet")}>
+          {t("bible.addFactsByHandOrExtractThemFromTheStoryAFixedFac")}{" "}
         </EmptyState>
       ) : !shown.length ? (
-        <p className="muted text-sm">Nothing matches these filters.</p>
+        <p className="muted text-sm">{t("bible.nothingMatchesTheseFilters")}</p>
       ) : (
         <ul className="space-y-2">
           {shown.map((f) => (
@@ -204,12 +204,12 @@ function FactList({ data, onEdit }: { data: BibleData; onEdit: (f: BibleFactRow)
                 <div className="flex flex-wrap items-center gap-1.5 text-xs">
                   <span className="chip">{f.kind}</span>
                   {f.fixed && (
-                    <span className="chip" title="Fixed: a rule that must hold">
+                    <span className="chip" title={t("bible.fixedARuleThatMustHold")}>
                       <Lock className="size-3" /> fixed
                     </span>
                   )}
                   {f.visual && (
-                    <span className="chip" title="Visual: reaches image prompts">
+                    <span className="chip" title={t("bible.visualReachesImagePrompts")}>
                       <Eye className="size-3" /> visual
                     </span>
                   )}
@@ -221,10 +221,20 @@ function FactList({ data, onEdit }: { data: BibleData; onEdit: (f: BibleFactRow)
                   {f.text}
                 </p>
               </div>
-              <button type="button" className="btn-ghost p-1" aria-label="Edit fact" onClick={() => onEdit(f)}>
+              <button
+                type="button"
+                className="btn-ghost p-1"
+                aria-label={t("bible.editFact")}
+                onClick={() => onEdit(f)}
+              >
                 <Pencil className="size-4" />
               </button>
-              <button type="button" className="btn-ghost p-1" aria-label="Delete fact" onClick={() => setRemoving(f)}>
+              <button
+                type="button"
+                className="btn-ghost p-1"
+                aria-label={t("bible.deleteFact")}
+                onClick={() => setRemoving(f)}
+              >
                 <Trash2 className="size-4" />
               </button>
             </li>
@@ -233,13 +243,14 @@ function FactList({ data, onEdit }: { data: BibleData; onEdit: (f: BibleFactRow)
       )}
       <ConfirmDialog
         open={Boolean(removing)}
-        title="Delete fact"
+        title={t("bible.deleteFact")}
         danger
-        confirmLabel="Delete"
+        confirmLabel={t("series.delete")}
         onClose={() => setRemoving(null)}
         onConfirm={() => removing && remove(removing)}
       >
-        Later generation will no longer be told: “{removing?.text}”.
+        {t("bible.laterGenerationWillNoLongerBeTold")}
+        {removing?.text}”.
       </ConfirmDialog>
     </>
   );
@@ -264,17 +275,16 @@ function Timeline({ data, onEdit }: { data: BibleData; onEdit: (s: CharacterStat
   };
   if (!data.states.length)
     return (
-      <EmptyState title="No character states yet">
-        A state holds for one character from a chapter (and scene) on: an injury, a look, the outfit in force, what they
-        carry, where they are, their rank, what they know.
+      <EmptyState title={t("bible.noCharacterStatesYet")}>
+        {t("bible.aStateHoldsForOneCharacterFromAChapterAndSceneOn")}{" "}
       </EmptyState>
     );
   return (
     <>
       <div className="mb-3 max-w-xs">
-        <Field label="Character">
+        <Field label={t("route.character")}>
           <select className="input" value={who} onChange={(e) => setWho(e.target.value)}>
-            <option value="">Everyone</option>
+            <option value="">{t("bible.everyone")}</option>
             {cast.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
@@ -306,17 +316,26 @@ function Timeline({ data, onEdit }: { data: BibleData; onEdit: (s: CharacterStat
                           {s.sceneNumber ? `, scene ${s.sceneNumber}` : ""}
                           {s.untilChapterId ? ` → until ${chapterLabel(data.chapters, s.untilChapterId)}` : ""}
                         </span>
-                        {s.outfitId && <span>· outfit: {c.outfits.find((o) => o.id === s.outfitId)?.name}</span>}
+                        {s.outfitId && (
+                          <span>
+                            · {t("bible.outfitLabel", { name: c.outfits.find((o) => o.id === s.outfitId)?.name ?? "" })}
+                          </span>
+                        )}
                       </div>
                       <p className="text-sm">{s.text}</p>
                     </div>
-                    <button type="button" className="btn-ghost p-1" aria-label="Edit state" onClick={() => onEdit(s)}>
+                    <button
+                      type="button"
+                      className="btn-ghost p-1"
+                      aria-label={t("bible.editState")}
+                      onClick={() => onEdit(s)}
+                    >
                       <Pencil className="size-4" />
                     </button>
                     <button
                       type="button"
                       className="btn-ghost p-1"
-                      aria-label="Delete state"
+                      aria-label={t("bible.deleteState")}
                       onClick={() => setRemoving(s)}
                     >
                       <Trash2 className="size-4" />
@@ -327,20 +346,17 @@ function Timeline({ data, onEdit }: { data: BibleData; onEdit: (s: CharacterStat
           </section>
         ))}
       </div>
-      <p className="muted mt-3 text-xs">
-        A later look, outfit, location or rank replaces the earlier one; injuries, items, knowledge and other states
-        hold until their end chapter. An outfit state that names an outfit dresses the character in it wherever no panel
-        sets another.
-      </p>
+      <p className="muted mt-3 text-xs">{t("bible.aLaterLookOutfitLocationOrRankReplacesTheEarlier")} </p>
       <ConfirmDialog
         open={Boolean(removing)}
-        title="Delete state"
+        title={t("bible.deleteState")}
         danger
-        confirmLabel="Delete"
+        confirmLabel={t("series.delete")}
         onClose={() => setRemoving(null)}
         onConfirm={() => removing && remove(removing)}
       >
-        Remove “{removing?.text}” from the timeline?
+        {t("bible.remove")}
+        {removing?.text}” from the timeline?
       </ConfirmDialog>
     </>
   );
@@ -365,7 +381,7 @@ function ChapterSelect({
         <option value="">{none}</option>
         {data.chapters.map((c) => (
           <option key={c.id} value={c.id}>
-            Chapter {c.order}: {c.title}
+            {t("route.chapter")} {c.order}: {c.title}
           </option>
         ))}
       </select>
@@ -424,20 +440,20 @@ export function FactForm({
     <Modal
       open
       onClose={onClose}
-      title={title ?? (fact ? "Edit fact" : "Add fact")}
+      title={title ?? t(fact ? "bible.editFact" : "bible.addFact")}
       footer={
         <>
           <button type="button" className="btn-secondary" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}{" "}
           </button>
           <button type="button" className="btn-primary" disabled={busy || !f.text.trim()} onClick={save}>
-            {busy && <Spinner />} Save
+            {busy && <Spinner />} {t("common.save")}{" "}
           </button>
         </>
       }
     >
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Kind">
+        <Field label={t("project.kind")}>
           <select
             className="input"
             value={f.kind}
@@ -450,7 +466,7 @@ export function FactForm({
             ))}
           </select>
         </Field>
-        <Field label="Subject" hint="Who or what it is about, by name. Empty for the whole story.">
+        <Field label={t("bible.subject")} hint={t("bible.whoOrWhatItIsAboutByNameEmptyForTheWholeStory")}>
           <input
             className="input"
             list="bible-subjects"
@@ -464,7 +480,7 @@ export function FactForm({
           </datalist>
         </Field>
         <div className="sm:col-span-2">
-          <Field label="Fact">
+          <Field label={t("bible.fact")}>
             <textarea
               className="input min-h-20"
               maxLength={1000}
@@ -474,29 +490,29 @@ export function FactForm({
           </Field>
         </div>
         <ChapterSelect
-          label="From chapter"
+          label={t("bible.fromChapter")}
           data={data}
           value={f.fromChapterId}
-          none="The start"
+          none={t("bible.theStart")}
           onChange={(v) => setF({ ...f, fromChapterId: v })}
         />
         <ChapterSelect
-          label="Through chapter"
+          label={t("bible.throughChapter")}
           data={data}
           value={f.untilChapterId}
-          none="The end"
+          none={t("bible.theEnd")}
           onChange={(v) => setF({ ...f, untilChapterId: v })}
         />
         <label className="flex items-start gap-2 text-sm">
           <input type="checkbox" checked={f.fixed} onChange={(e) => setF({ ...f, fixed: e.target.checked })} />
           <span>
-            <strong>Fixed</strong> — a rule every step must keep, checked as a rule.
+            <strong>{t("bible.fixed")}</strong> — a rule every step must keep, checked as a rule.
           </span>
         </label>
         <label className="flex items-start gap-2 text-sm">
           <input type="checkbox" checked={f.visual} onChange={(e) => setF({ ...f, visual: e.target.checked })} />
           <span>
-            <strong>Visual</strong> — it can be seen, so panel images are told too.
+            <strong>{t("bible.visual")}</strong> — it can be seen, so panel images are told too.
           </span>
         </label>
       </div>
@@ -546,28 +562,28 @@ function StateForm({
   };
   if (!data.characters.length)
     return (
-      <Modal open onClose={onClose} title="Add state">
-        <p className="text-sm">The project has no characters yet. Add the cast first.</p>
+      <Modal open onClose={onClose} title={t("bible.addState")}>
+        <p className="text-sm">{t("bible.theProjectHasNoCharactersYetAddTheCastFirst")}</p>
       </Modal>
     );
   return (
     <Modal
       open
       onClose={onClose}
-      title={state ? "Edit state" : "Add state"}
+      title={state ? t("bible.editState") : t("bible.addState")}
       footer={
         <>
           <button type="button" className="btn-secondary" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}{" "}
           </button>
           <button type="button" className="btn-primary" disabled={busy || !s.text.trim()} onClick={save}>
-            {busy && <Spinner />} Save
+            {busy && <Spinner />} {t("common.save")}{" "}
           </button>
         </>
       }
     >
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Character">
+        <Field label={t("route.character")}>
           <select
             className="input"
             value={s.characterId}
@@ -580,7 +596,7 @@ function StateForm({
             ))}
           </select>
         </Field>
-        <Field label="Kind">
+        <Field label={t("project.kind")}>
           <select
             className="input"
             value={s.kind}
@@ -594,7 +610,7 @@ function StateForm({
           </select>
         </Field>
         <div className="sm:col-span-2">
-          <Field label="State">
+          <Field label={t("bible.state")}>
             <textarea
               className="input min-h-16"
               maxLength={1000}
@@ -604,13 +620,13 @@ function StateForm({
           </Field>
         </div>
         {s.kind === "outfit" && (
-          <Field label="Outfit" hint="Naming one of their outfits dresses them in it, reference image included.">
+          <Field label={t("project.checkOutfit")} hint={t("bible.namingOneOfTheirOutfitsDressesThemInItReferenceI")}>
             <select
               className="input"
               value={s.outfitId ?? ""}
               onChange={(e) => setS({ ...s, outfitId: e.target.value || null })}
             >
-              <option value="">None (text only)</option>
+              <option value="">{t("bible.noneTextOnly")}</option>
               {outfits.map((o) => (
                 <option key={o.id} value={o.id}>
                   {o.name}
@@ -620,13 +636,13 @@ function StateForm({
           </Field>
         )}
         <ChapterSelect
-          label="From chapter"
+          label={t("bible.fromChapter")}
           data={data}
           value={s.chapterId}
-          none="The start"
+          none={t("bible.theStart")}
           onChange={(v) => setS({ ...s, chapterId: v })}
         />
-        <Field label="From scene" hint="Scene number in that chapter; empty for its start.">
+        <Field label={t("bible.fromScene")} hint={t("bible.sceneNumberInThatChapterEmptyForItsStart")}>
           <input
             className="input"
             type="number"
@@ -637,7 +653,7 @@ function StateForm({
           />
         </Field>
         <ChapterSelect
-          label="Through chapter"
+          label={t("bible.throughChapter")}
           data={data}
           value={s.untilChapterId}
           none="Until replaced, or the end"
@@ -659,7 +675,7 @@ function ExtractDialog({ data, onClose }: { data: BibleData; onClose: () => void
     try {
       await post(`/projects/${projectId}/bible/extract`, { ...aiText(), chapterId: chapterId ?? undefined });
       await qc.invalidateQueries({ queryKey: bibleKey(projectId) });
-      toast.success("Extraction queued");
+      toast.success(t("bible.extractionQueued"));
       onClose();
     } catch (e) {
       toast.error(e);
@@ -671,28 +687,31 @@ function ExtractDialog({ data, onClose }: { data: BibleData; onClose: () => void
     <Modal
       open
       onClose={onClose}
-      title="Extract bible from story"
+      title={t("bible.extractBibleFromStory")}
       footer={
         <>
           <AiChip cap="text" className="mr-auto" />
           <button type="button" className="btn-secondary" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}{" "}
           </button>
           <button type="button" className="btn-primary" disabled={busy || !data.chapters.length} onClick={run}>
-            {busy && <Spinner />} Extract
+            {busy && <Spinner />} {t("bible.extract")}{" "}
           </button>
         </>
       }
     >
       <div className="space-y-3 text-sm">
-        <p>
-          The text model reads the chapters and their chapter memory and proposes facts and character states. Nothing is
-          saved until you review the proposal and apply what you keep.
-        </p>
+        <p>{t("bible.theTextModelReadsTheChaptersAndTheirChapterMemor")} </p>
         {!data.chapters.length && (
-          <p className="text-amber-600">Analyse and apply the story first: there are no chapters.</p>
+          <p className="text-amber-600">{t("bible.analyseAndApplyTheStoryFirstThereAreNoChapters")}</p>
         )}
-        <ChapterSelect label="Chapters" data={data} value={chapterId} none="All chapters" onChange={setChapterId} />
+        <ChapterSelect
+          label={t("project.statChapters")}
+          data={data}
+          value={chapterId}
+          none="All chapters"
+          onChange={setChapterId}
+        />
       </div>
     </Modal>
   );
@@ -736,7 +755,13 @@ function ExtractionPanel({ data }: { data: BibleData }) {
       await qc.invalidateQueries({ queryKey: bibleKey(projectId) });
       if (keep)
         toast.success(
-          `Saved ${r.facts} facts and ${r.states} states${r.skipped.length ? `; skipped ${r.skipped.length} (${r.skipped[0]!.reason})` : ""}`,
+          t("bible.savedSummary", {
+            facts: r.facts,
+            states: r.states,
+            skipped: r.skipped.length
+              ? `; ${t("bible.skippedCount", { count: r.skipped.length, reason: r.skipped[0]!.reason })}`
+              : "",
+          }),
         );
     } catch (e) {
       toast.error(e);
@@ -747,12 +772,12 @@ function ExtractionPanel({ data }: { data: BibleData }) {
   if (x.status !== "completed")
     return (
       <div className="card mb-4 flex flex-wrap items-center gap-2 p-3 text-sm">
-        <span>Bible extraction</span>
+        <span>{t("bible.bibleExtraction")}</span>
         <StatusChip status={x.status} />
         {x.status === "failed" && <span className="muted">{x.failureReason}</span>}
         {x.status === "awaiting_input" && (
           <Link className="underline" to="/projects/$projectId/generation/$jobId" params={{ projectId, jobId: x.id }}>
-            Paste the answer
+            {t("bible.pasteTheAnswer")}{" "}
           </Link>
         )}
       </div>
@@ -762,9 +787,9 @@ function ExtractionPanel({ data }: { data: BibleData }) {
   return (
     <section className="card mb-4 space-y-3 p-3">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="mr-auto font-medium">Review the extracted bible</h2>
+        <h2 className="mr-auto font-medium">{t("bible.reviewTheExtractedBible")}</h2>
         <button type="button" className="btn-secondary" disabled={busy} onClick={() => apply(false)}>
-          Discard
+          {t("bible.discard")}{" "}
         </button>
         <button
           type="button"
@@ -772,10 +797,10 @@ function ExtractionPanel({ data }: { data: BibleData }) {
           disabled={busy || counts.facts + counts.states === 0}
           onClick={() => apply(true)}
         >
-          {busy && <Spinner />} Save {counts.facts} facts, {counts.states} states
+          {busy && <Spinner />} {t("common.save")} {counts.facts} facts, {counts.states} states
         </button>
       </div>
-      <p className="muted text-xs">Untick what you do not want. You can edit everything once saved.</p>
+      <p className="muted text-xs">{t("bible.untickWhatYouDoNotWantYouCanEditEverythingOnceSa")}</p>
       <div className="grid gap-3 md:grid-cols-2">
         <ul className="space-y-1 text-sm">
           {proposal.facts.map((f, i) => (

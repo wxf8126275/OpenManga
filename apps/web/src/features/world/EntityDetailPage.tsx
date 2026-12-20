@@ -14,6 +14,8 @@ import {
   StatusChip,
   useAutosave,
 } from "../../components/ui.tsx";
+import { currentLang, t } from "../../i18n/index.tsx";
+import { statusLabel } from "../../i18n/labels.ts";
 import { FieldGroup, ListRow, TextRow, VERSION_ACTIONS } from "../cast/fields.tsx";
 import { ReferencePanel } from "../cast/ReferencePanel.tsx";
 import { useProjectId } from "../project/ProjectLayout.tsx";
@@ -58,15 +60,19 @@ function EntityDetail({ kind }: { kind: Kind }) {
   );
   const newVersion = useAction(
     (fromVersionId: string) => post<{ version: Version }>(`/${plural}/${entityId}/versions`, { fromVersionId }),
-    { ...inv, success: (r) => `Created v${r.version.versionNumber}`, onSuccess: (r) => setSelected(r.version.id) },
+    {
+      ...inv,
+      success: (r) => t("cast.createdVersion", { version: r.version.versionNumber }),
+      onSuccess: (r) => setSelected(r.version.id),
+    },
   );
   const restore = useAction(() => post(`/${plural}/${entityId}/restore`), {
     invalidate: [key, listKey],
-    success: "Restored",
+    success: t("world.restored"),
   });
   const trash = useAction(() => del(`/${plural}/${entityId}`), {
     invalidate: [listKey],
-    success: "Moved to trash",
+    success: t("world.movedToTrash"),
     onSuccess: () => navigate({ to: "/projects/$projectId/world", params: { projectId } }),
   });
 
@@ -88,15 +94,15 @@ function EntityDetail({ kind }: { kind: Kind }) {
   return (
     <div className="space-y-5 p-6">
       <Link to="/projects/$projectId/world" params={{ projectId }} className="muted text-xs hover:underline">
-        ← World
+        ← {t("route.world")}
       </Link>
       {entity.deletedAt && (
         <div className="flex flex-wrap items-center gap-2 rounded-md bg-amber-500/10 p-3 text-sm">
           <span className="mr-auto">
-            {`This ${kind}`} is in the trash, with its reference images. Restoring it brings them back.
+            {t("world.entityTrashNotice", { kind: t(kind === "location" ? "world.kindLocation" : "world.kindProp") })}
           </span>
           <button type="button" className="btn-secondary" disabled={restore.isPending} onClick={() => restore.mutate()}>
-            <RotateCcw className="size-4" /> Restore
+            <RotateCcw className="size-4" /> {t("dashboard.restore")}{" "}
           </button>
         </div>
       )}
@@ -106,19 +112,19 @@ function EntityDetail({ kind }: { kind: Kind }) {
             key={entity.name}
             className="w-full bg-transparent text-xl font-semibold outline-none focus:underline"
             defaultValue={entity.name}
-            aria-label="Name"
+            aria-label={t("world.name")}
             onBlur={(e) =>
               e.target.value.trim() && e.target.value !== entity.name && update.mutate({ name: e.target.value.trim() })
             }
           />
         }
-        subtitle={kind === "location" ? "Recurring location" : "Recurring prop"}
+        subtitle={kind === "location" ? t("world.recurringLocation") : t("world.recurringProp")}
         actions={
           <button
             type="button"
             className="btn-ghost text-red-500"
             onClick={() => setTrashOpen(true)}
-            aria-label="Trash"
+            aria-label={t("dashboard.trash")}
           >
             <Trash2 className="size-4" />
           </button>
@@ -126,7 +132,7 @@ function EntityDetail({ kind }: { kind: Kind }) {
       />
       <div className="grid gap-5 xl:grid-cols-[16rem_1fr]">
         <section className="card h-fit p-3">
-          <h2 className="mb-2 text-sm font-semibold">Versions</h2>
+          <h2 className="mb-2 text-sm font-semibold">{t("project.versions")}</h2>
           {data.versions.map((v) => (
             <button
               key={v.id}
@@ -146,14 +152,17 @@ function EntityDetail({ kind }: { kind: Kind }) {
           <div className="min-w-0 space-y-5">
             <section className="card p-4">
               <div className="mb-3 flex flex-wrap items-center gap-2">
-                <h2 className="mr-auto font-semibold">Description v{version.versionNumber}</h2>
+                <h2 className="mr-auto font-semibold">
+                  {t("world.descriptionV")}
+                  {version.versionNumber}
+                </h2>
                 {version.id !== entity.currentVersionId && (
                   <button
                     type="button"
                     className="btn-secondary"
                     onClick={() => update.mutate({ currentVersionId: version.id })}
                   >
-                    Make current
+                    {t("cast.makeCurrent")}{" "}
                   </button>
                 )}
                 {VERSION_ACTIONS[version.status]?.map((a) => (
@@ -167,12 +176,12 @@ function EntityDetail({ kind }: { kind: Kind }) {
                   </button>
                 ))}
                 <button type="button" className="btn-secondary" onClick={() => newVersion.mutate(version.id)}>
-                  <GitBranch className="size-4" /> New version
+                  <GitBranch className="size-4" /> {t("world.newVersion")}{" "}
                 </button>
               </div>
               {version.status !== "draft" && (
                 <p className="muted mb-3 text-sm">
-                  This version is {version.status} and read-only. Create a new version to change it.
+                  {t("world.versionStatusReadOnly", { status: statusLabel(version.status, currentLang()) })}
                 </p>
               )}
               <DescriptionEditor
@@ -206,14 +215,14 @@ function EntityDetail({ kind }: { kind: Kind }) {
       </div>
       <ConfirmDialog
         open={trashOpen}
-        title={`Trash ${entity.name}?`}
+        title={t("world.trashNamed", { name: entity.name })}
         danger
-        confirmLabel="Move to trash"
+        confirmLabel={t("dashboard.moveToTrash")}
         busy={trash.isPending}
         onClose={() => setTrashOpen(false)}
         onConfirm={() => trash.mutate()}
       >
-        It can be restored from the World trash.
+        {t("world.itCanBeRestoredFromTheWorldTrash")}{" "}
       </ConfirmDialog>
     </div>
   );
@@ -246,27 +255,27 @@ function DescriptionEditor({
       <div className="flex justify-end">
         <SaveIndicator state={state} />
       </div>
-      <TextRow {...p} k="summary" label="Summary" multiline />
+      <TextRow {...p} k="summary" label={t("cast.summary")} multiline />
       {kind === "location" ? (
-        <FieldGroup title="Environment">
-          <TextRow {...p} k="kind" label="Type (room, street, vehicle interior…)" />
-          <TextRow {...p} k="architecture" label="Architecture" />
-          <TextRow {...p} k="layout" label="Layout" />
-          <TextRow {...p} k="palette" label="Palette" />
-          <TextRow {...p} k="lighting" label="Lighting" />
-          <TextRow {...p} k="atmosphere" label="Atmosphere" />
+        <FieldGroup title={t("world.environment")}>
+          <TextRow {...p} k="kind" label={t("world.typeRoomStreetVehicleInterior")} />
+          <TextRow {...p} k="architecture" label={t("world.architecture")} />
+          <TextRow {...p} k="layout" label={t("world.layout")} />
+          <TextRow {...p} k="palette" label={t("world.palette")} />
+          <TextRow {...p} k="lighting" label={t("world.lighting")} />
+          <TextRow {...p} k="atmosphere" label={t("world.atmosphere")} />
         </FieldGroup>
       ) : (
-        <FieldGroup title="Object">
-          <TextRow {...p} k="kind" label="Type" />
-          <TextRow {...p} k="material" label="Material" />
-          <TextRow {...p} k="size" label="Size" />
-          <TextRow {...p} k="colors" label="Colors" />
+        <FieldGroup title={t("world.object")}>
+          <TextRow {...p} k="kind" label={t("project.typeLabel")} />
+          <TextRow {...p} k="material" label={t("world.material")} />
+          <TextRow {...p} k="size" label={t("project.size")} />
+          <TextRow {...p} k="colors" label={t("world.colors")} />
         </FieldGroup>
       )}
-      <FieldGroup title="Consistency">
-        <ListRow {...p} k="keyFeatures" label="Key features" />
-        <ListRow {...p} k="immutableTraits" label="Immutable traits" />
+      <FieldGroup title={t("cast.consistency")}>
+        <ListRow {...p} k="keyFeatures" label={t("world.keyFeatures")} />
+        <ListRow {...p} k="immutableTraits" label={t("story.immutableTraits")} />
       </FieldGroup>
     </div>
   );

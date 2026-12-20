@@ -2,6 +2,8 @@ import { EXPORT_TARGETS, type ExportTarget, exportTarget, type TargetIssue } fro
 import { useQuery } from "@tanstack/react-query";
 import { get } from "../../api/client.ts";
 import { clsx, Field } from "../../components/ui.tsx";
+import { currentLang, t as tr } from "../../i18n/index.tsx";
+import { exportTargetCopy } from "../../i18n/labels.ts";
 
 /**
  * A platform target: picking one applies its export settings, shows what a check cannot measure (safe areas, naming,
@@ -40,20 +42,23 @@ export function ExportTargetPicker({
   });
   return (
     <div className="space-y-2">
-      <Field label="Export for" hint="A platform: sets the export for it and checks its limits first.">
+      <Field label={tr("exports.exportFor")} hint={tr("exports.aPlatformSetsTheExportForItAndChecksItsLimitsFir")}>
         <select className="input" value={value} onChange={(e) => onChange(exportTarget(e.target.value) ?? null)}>
-          <option value="">None</option>
+          <option value="">{tr("series.none")}</option>
           {EXPORT_TARGETS.filter((x) => kinds.includes(x.kind)).map((x) => (
             <option key={x.key} value={x.key}>
-              {x.label}
+              {exportTargetCopy(x, currentLang()).label}
             </option>
           ))}
         </select>
       </Field>
       {t && (
-        <section aria-label="Platform check" className="space-y-1 rounded-lg border border-[var(--border)] p-2 text-xs">
+        <section
+          aria-label={tr("exports.platformCheck")}
+          className="space-y-1 rounded-lg border border-[var(--border)] p-2 text-xs"
+        >
           <ul className="muted list-disc pl-4">
-            {t.notes.map((n) => (
+            {exportTargetCopy(t, currentLang()).notes.map((n) => (
               <li key={n}>{n}</li>
             ))}
           </ul>
@@ -68,7 +73,8 @@ export function ExportTargetPicker({
               </ul>
             ) : (
               <p className="text-emerald-600">
-                Within {t.label}'s limits so far; the files are checked again once made.
+                {tr("exports.within")} {exportTargetCopy(t, currentLang()).label}
+                {tr("exports.sLimitsSoFarTheFilesAreCheckedAgainOnceMade")}{" "}
               </p>
             ))}
         </section>

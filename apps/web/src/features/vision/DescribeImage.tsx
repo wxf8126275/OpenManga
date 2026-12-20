@@ -23,6 +23,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { api, get } from "../../api/client.ts";
 import { qk } from "../../api/hooks.ts";
 import { clsx, ErrorBox, Field, toast } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 import { AiChip, useAiBody } from "../ai/AiPicker.tsx";
 
 const ICONS: Record<string, typeof ImageIcon> = {
@@ -109,7 +110,8 @@ function ResultCard({ title, value, actions }: { title: string; value: unknown; 
               setTimeout(() => setCopied(false), 1500);
             }}
           >
-            {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />} {copied ? "Copied" : "Copy"}
+            {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}{" "}
+            {copied ? t("generation.copied") : t("common.copy")}
           </button>
         </div>
       </header>
@@ -226,7 +228,7 @@ export function DescribeImage({
           break;
         }
         if (["failed", "cancelled"].includes(d.job.status))
-          throw new Error(d.job.failureReason ?? "The description job did not finish");
+          throw new Error(d.job.failureReason ?? t("vision.jobDidNotFinish"));
         // Paste mode: the job waits for a person, so polling here only runs out the clock.
         if (d.job.status === "awaiting_input")
           throw new Error("The description is waiting for your pasted answer: answer it on the Generation page");
@@ -253,7 +255,7 @@ export function DescribeImage({
             customDescription: description.style?.summary ?? description.overview,
           },
         });
-        toast.success("Project art style set from the image");
+        toast.success(t("vision.projectArtStyleSetFromTheImage"));
       } else if (kind === "character" && applyTo) {
         // A new version rather than an edit: it works whatever the current version's status is, and the previous
         // description stays in the character's version history to compare against or revert to.
@@ -261,32 +263,32 @@ export function DescribeImage({
           method: "POST",
           body: {
             description: description.character,
-            changeNote: "From a reference image",
+            changeNote: t("vision.fromReferenceImage"),
             makeCurrent: true,
           },
         });
-        toast.success("New character version created from the image");
+        toast.success(t("vision.newCharacterVersionCreatedFromTheImage"));
       } else if (kind === "character") {
         const name = window.prompt(
-          "Name this character",
-          description.character?.summary?.slice(0, 40) || "New character",
+          t("vision.nameThisCharacter"),
+          description.character?.summary?.slice(0, 40) || t("story.newCharacter"),
         );
         if (!name) return;
         await api(`/projects/${projectId}/characters`, {
           method: "POST",
           body: { name, description: description.character },
         });
-        toast.success(`Character "${name}" created from the image`);
+        toast.success(t("vision.characterCreated", { name }));
       } else if (applyTo) {
         await api(`/locations/${applyTo}/versions`, {
           method: "POST",
           body: {
             description: description.location,
-            changeNote: "From a reference image",
+            changeNote: t("vision.fromReferenceImage"),
             makeCurrent: true,
           },
         });
-        toast.success("New location version created from the image");
+        toast.success(t("vision.newLocationVersionCreatedFromTheImage"));
       } else {
         const name = window.prompt("Name this location", description.location?.kind || "New location");
         if (!name) return;
@@ -294,7 +296,7 @@ export function DescribeImage({
           method: "POST",
           body: { name, description: description.location },
         });
-        toast.success(`Location "${name}" created from the image`);
+        toast.success(t("vision.locationCreated", { name }));
       }
       await qc.invalidateQueries();
     } catch (e) {
@@ -308,7 +310,7 @@ export function DescribeImage({
     if (onUse)
       return (
         <button type="button" className="btn-secondary px-2 py-1 text-xs" onClick={() => onUse(description!)}>
-          <Wand2 className="size-3.5" /> Use this
+          <Wand2 className="size-3.5" /> {t("vision.useThis")}{" "}
         </button>
       );
     // A character or location can go either way: a brand new one, or a new version of one that already exists.
@@ -321,14 +323,14 @@ export function DescribeImage({
             className="input h-7 w-32 py-0 text-xs"
             defaultValue=""
             disabled={applying !== null}
-            aria-label={`Update an existing ${kind} from this image`}
+            aria-label={t("vision.updateExistingAria", { kind })}
             onChange={(e) => {
               const id = e.target.value;
               e.target.value = "";
               if (id) apply(kind, id);
             }}
           >
-            <option value="">Update existing…</option>
+            <option value="">{t("vision.updateExisting")}</option>
             {existing.map((x) => (
               <option key={x.id} value={x.id}>
                 {x.name}
@@ -371,8 +373,8 @@ export function DescribeImage({
             ) : (
               <span className="muted flex flex-col items-center gap-1 p-4 text-center text-sm">
                 <Upload className="size-5" />
-                Drop an image here, or click to choose
-                <span className="text-xs">PNG, JPEG or WebP</span>
+                {t("vision.dropAnImageHereOrClickToChoose")}{" "}
+                <span className="text-xs">{t("vision.pNGJPEGOrWebP")}</span>
               </span>
             )}
           </button>
@@ -385,13 +387,13 @@ export function DescribeImage({
           />
           {file && (
             <p className="muted truncate text-xs">
-              {file.name} · {(file.size / 1024).toFixed(0)} KB
+              {file.name} · {(file.size / 1024).toFixed(0)} {t("vision.kB")}{" "}
             </p>
           )}
-          <Field label="What is this image? (optional)">
+          <Field label={t("vision.whatIsThisImageOptional")}>
             <input
               className="input"
-              placeholder="frame from a trailer"
+              placeholder={t("vision.placeholderExample")}
               value={note}
               maxLength={500}
               onChange={(e) => setNote(e.target.value)}
@@ -402,11 +404,11 @@ export function DescribeImage({
         <div className="space-y-3">
           <div>
             <div className="mb-2 flex items-center gap-2">
-              <span className="label">Extract</span>
+              <span className="label">{t("bible.extract")}</span>
               <span className="muted text-xs">{picked.length} selected</span>
               {picked.length > 0 && (
                 <button type="button" className="btn-ghost ml-auto px-2 py-0.5 text-xs" onClick={() => setPicked([])}>
-                  Clear
+                  {t("auth.clear")}{" "}
                 </button>
               )}
             </div>
@@ -416,10 +418,10 @@ export function DescribeImage({
               ))}
             </div>
           </div>
-          <Field label="Anything else to ask about the image? (optional)">
+          <Field label={t("vision.anythingElseToAskAboutTheImageOptional")}>
             <textarea
               className="input min-h-20"
-              placeholder="What lens and aperture would reproduce this depth of field?"
+              placeholder={t("vision.whatLensAndApertureWouldReproduceThisDepthOfFiel")}
               value={custom}
               maxLength={2000}
               onChange={(e) => setCustom(e.target.value)}
@@ -427,7 +429,7 @@ export function DescribeImage({
           </Field>
           <div className="flex flex-wrap items-center gap-2">
             <AiChip cap="text" />
-            <span className="muted text-xs">Needs a vision-capable model</span>
+            <span className="muted text-xs">{t("vision.needsAVisionCapableModel")}</span>
             <button
               type="button"
               className="btn-primary ml-auto"
@@ -435,7 +437,7 @@ export function DescribeImage({
               onClick={run}
             >
               {busy ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
-              {busy ? "Reading the image…" : "Describe image"}
+              {busy ? t("vision.readingTheImage") : t("route.describeImage")}
             </button>
           </div>
           <ErrorBox error={error} />
@@ -445,49 +447,55 @@ export function DescribeImage({
       {description && (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="font-medium">What the model saw</h2>
+            <h2 className="font-medium">{t("vision.whatTheModelSaw")}</h2>
             {reusedFrom && (
               <span className="chip bg-sky-500/15 text-xs text-sky-700 dark:text-sky-300">
                 reused from {reusedFrom.projectTitle} — nothing was spent
               </span>
             )}
           </div>
-          {description.overview && <ResultCard title="Overview" value={description.overview} />}
+          {description.overview && <ResultCard title={t("route.overview")} value={description.overview} />}
           <div className="grid gap-3 xl:grid-cols-2">
             {description.style && (
               <ResultCard
-                title="Art style"
+                title={t("labels.imageAspect.style.label")}
                 value={description.style}
-                actions={applyButton("style", "Use as project style")}
+                actions={applyButton("style", t("vision.useAsProjectStyle"))}
               />
             )}
             {description.character && (
               <ResultCard
-                title="Character"
+                title={t("pages.characterFallback")}
                 value={description.character}
-                actions={applyButton("character", "Create character")}
+                actions={applyButton("character", t("vision.createCharacter"))}
               />
             )}
             {description.location && (
               <ResultCard
-                title="Location"
+                title={t("project.checkLocation")}
                 value={description.location}
-                actions={applyButton("location", "Create location")}
+                actions={applyButton("location", t("vision.createLocation"))}
               />
             )}
-            {description.outfit && <ResultCard title="Outfit" value={description.outfit} />}
-            {description.lighting && <ResultCard title="Lighting & palette" value={description.lighting} />}
-            {description.composition && <ResultCard title="Composition" value={description.composition} />}
-            {description.mood && <ResultCard title="Mood & tone" value={description.mood} />}
-            {description.props && <ResultCard title="Props & objects" value={description.props} />}
-            {description.era && <ResultCard title="Era & culture" value={description.era} />}
-            {description.pose && <ResultCard title="Pose & layout" value={description.pose} />}
-            {description.technique && <ResultCard title="Medium & technique" value={description.technique} />}
-            {description.custom && <ResultCard title="Your question" value={description.custom} />}
+            {description.outfit && <ResultCard title={t("project.checkOutfit")} value={description.outfit} />}
+            {description.lighting && (
+              <ResultCard title={t("labels.imageAspect.lighting.label")} value={description.lighting} />
+            )}
+            {description.composition && (
+              <ResultCard title={t("labels.imageAspect.composition.label")} value={description.composition} />
+            )}
+            {description.mood && <ResultCard title={t("labels.imageAspect.mood.label")} value={description.mood} />}
+            {description.props && <ResultCard title={t("labels.imageAspect.props.label")} value={description.props} />}
+            {description.era && <ResultCard title={t("labels.imageAspect.era.label")} value={description.era} />}
+            {description.pose && <ResultCard title={t("labels.imageAspect.pose.label")} value={description.pose} />}
+            {description.technique && (
+              <ResultCard title={t("labels.imageAspect.technique.label")} value={description.technique} />
+            )}
+            {description.custom && <ResultCard title={t("vision.yourQuestion")} value={description.custom} />}
           </div>
           {description.uncertain?.length > 0 && (
             <p className="rounded-md bg-amber-500/10 p-2 text-xs text-amber-700 dark:text-amber-300">
-              Could not tell from the image: {description.uncertain.join("; ")}
+              {t("vision.couldNotTellFromTheImage")} {description.uncertain.join("; ")}
             </p>
           )}
         </div>

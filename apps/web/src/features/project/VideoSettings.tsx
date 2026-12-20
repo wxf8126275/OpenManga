@@ -3,14 +3,15 @@ import { ImagePlus, Music2, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { api, assetUrl } from "../../api/client.ts";
 import { clsx, Field, Spinner, TagInput, toast } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 
 type Video = NonNullable<ProjectSettings["video"]>;
 
 const CORNERS: [VideoWatermark["corner"], string][] = [
-  ["top-left", "Top left"],
-  ["top-right", "Top right"],
-  ["bottom-left", "Bottom left"],
-  ["bottom-right", "Bottom right"],
+  ["top-left", t("project.cornerTopLeft")],
+  ["top-right", t("project.cornerTopRight")],
+  ["bottom-left", t("project.cornerBottomLeft")],
+  ["bottom-right", t("project.cornerBottomRight")],
 ];
 
 /**
@@ -58,8 +59,8 @@ export function VideoSection({
   return (
     <section className="card space-y-4 p-4">
       <div>
-        <h2 className="font-medium">Video</h2>
-        <p className="muted text-xs">Applied to every video export and shown in the preview.</p>
+        <h2 className="font-medium">{t("project.video")}</h2>
+        <p className="muted text-xs">{t("project.appliedToEveryVideoExportAndShownInThePreview")}</p>
       </div>
       <label className="flex items-start gap-2 text-sm">
         <input
@@ -69,26 +70,24 @@ export function VideoSection({
           onChange={(e) => set({ fadeAtSceneBreaks: e.target.checked })}
         />
         <span>
-          Fade to black at scene breaks
-          <span className="muted block text-xs">
-            Half a second out and in where the scene changes. A panel's Video shot settings can force a fade or a hard
-            cut on its own.
-          </span>
+          {t("project.fadeToBlackAtSceneBreaks")}{" "}
+          <span className="muted block text-xs">{t("project.halfASecondOutAndInWhereTheSceneChangesAPanelsVi")} </span>
         </span>
       </label>
 
       <div className="space-y-2">
-        <div className="label">Logo watermark</div>
+        <div className="label">{t("project.logoWatermark")}</div>
         <div className="flex flex-wrap items-center gap-2">
           {wm && (
             <img
               src={assetUrl(wm.assetId)}
-              alt="Watermark logo"
+              alt={t("project.watermarkLogo")}
               className="h-12 max-w-32 rounded border border-[var(--border)] bg-[var(--panel-2)] object-contain p-1"
             />
           )}
           <label className={clsx("btn-secondary cursor-pointer", uploading && "pointer-events-none opacity-50")}>
-            {uploading ? <Spinner /> : <ImagePlus className="size-4" />} {wm ? "Replace logo" : "Upload logo"}
+            {uploading ? <Spinner /> : <ImagePlus className="size-4" />}{" "}
+            {wm ? t("project.replaceLogo") : t("project.uploadLogo")}
             <input
               type="file"
               accept="image/png,image/jpeg,image/webp"
@@ -102,13 +101,13 @@ export function VideoSection({
           </label>
           {wm && (
             <button type="button" className="btn-ghost text-red-500" onClick={() => set({ watermark: null })}>
-              <Trash2 className="size-4" /> Remove
+              <Trash2 className="size-4" /> {t("project.remove")}{" "}
             </button>
           )}
         </div>
         {wm && (
           <div className="grid gap-3 sm:grid-cols-3">
-            <Field label="Corner">
+            <Field label={t("project.corner")}>
               <select
                 className="input"
                 value={wm.corner}
@@ -151,18 +150,24 @@ export function VideoSection({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <CardFields
-          label="Intro card"
+          label={t("project.introCard")}
           value={v.intro ?? null}
           fallbackTitle={projectTitle}
           onChange={(intro) => set({ intro })}
         />
-        <CardFields label="Outro card" value={v.outro ?? null} fallbackTitle="" onChange={(outro) => set({ outro })} />
+        <CardFields
+          label={t("project.outroCard")}
+          value={v.outro ?? null}
+          fallbackTitle=""
+          onChange={(outro) => set({ outro })}
+        />
       </div>
 
       {chapters && chapters.length > 0 && (
         <details>
           <summary className="cursor-pointer text-sm">
-            Chapter cards ({v.chapterCards?.length ?? 0} on): a title card before each chapter's first shot
+            {t("project.chapterCards")}
+            {v.chapterCards?.length ?? 0} on): a title card before each chapter's first shot
           </summary>
           <div className="mt-2 grid gap-4 sm:grid-cols-2">
             {chapters.map((ch) => {
@@ -189,21 +194,18 @@ export function VideoSection({
       )}
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field
-          label="Export frame"
-          hint="What a video export uses unless you choose otherwise. Shorts are always 9:16."
-        >
+        <Field label={t("project.exportFrame")} hint={t("project.whatAVideoExportUsesUnlessYouChooseOtherwiseShor")}>
           <select
             className="input"
             value={v.output?.aspect ?? "16:9"}
             onChange={(e) => set({ output: { height: 1080, ...v.output, aspect: e.target.value as Output["aspect"] } })}
           >
-            <option value="16:9">16:9 landscape</option>
-            <option value="9:16">9:16 vertical</option>
-            <option value="1:1">1:1 square</option>
+            <option value="16:9">{t("project.videoAspectLandscape")}</option>
+            <option value="9:16">{t("project.videoAspectVertical")}</option>
+            <option value="1:1">{t("project.videoAspectSquare")}</option>
           </select>
         </Field>
-        <Field label="Export resolution">
+        <Field label={t("project.exportResolution")}>
           <select
             className="input"
             value={v.output?.height ?? 1080}
@@ -232,33 +234,33 @@ export function PublishingSection({ value, onChange }: { value: Publishing; onCh
   return (
     <section className="card space-y-3 p-4">
       <div>
-        <h2 className="font-medium">Thumbnail & YouTube text</h2>
-        <p className="muted text-xs">
-          The YouTube package text job follows these rules as your own instructions. Your tags are added to every
-          package as written.
-        </p>
+        <h2 className="font-medium">{t("project.thumbnailYouTubeText")}</h2>
+        <p className="muted text-xs">{t("project.theYouTubePackageTextJobFollowsTheseRulesAsYourO")} </p>
       </div>
-      <Field label="Thumbnail headline side" hint="New thumbnails keep this side of the art clear for the headline.">
+      <Field
+        label={t("project.thumbnailHeadlineSide")}
+        hint={t("project.newThumbnailsKeepThisSideOfTheArtClearForTheHead")}
+      >
         <select
           className="input"
           value={value.thumbnailStyle?.side ?? "left"}
           onChange={(e) => onChange({ ...value, thumbnailStyle: { side: e.target.value as "left" | "right" } })}
         >
-          <option value="left">Left</option>
-          <option value="right">Right</option>
+          <option value="left">{t("project.left")}</option>
+          <option value="right">{t("project.right")}</option>
         </select>
       </Field>
-      <Field label="Title rules">
+      <Field label={t("project.titleRules")}>
         <textarea
           className="input min-h-16"
           maxLength={1000}
-          placeholder="e.g. Start with the main character's name. No question marks. Under 60 characters."
+          placeholder={t("project.eGStartWithTheMainCharactersNameNoQuestionMarksU")}
           value={rules.titleRules}
           onChange={(e) => setRules({ titleRules: e.target.value })}
         />
       </Field>
       <Field
-        label="Description template"
+        label={t("project.descriptionTemplate")}
         hint="{title} and {author} are filled in exactly; the model writes {hook} (two lines) and {summary} (no spoilers). Other text stays as written. Chapter timestamps are added after it."
       >
         <textarea
@@ -269,7 +271,7 @@ export function PublishingSection({ value, onChange }: { value: Publishing; onCh
           onChange={(e) => setRules({ descriptionTemplate: e.target.value })}
         />
       </Field>
-      <Field label="Default tags" hint="Enter or comma after each.">
+      <Field label={t("project.defaultTags")} hint={t("project.enterOrCommaAfterEach")}>
         <TagInput value={rules.tags} onChange={(tags) => setRules({ tags: tags.slice(0, 30) })} />
       </Field>
     </section>
@@ -303,7 +305,7 @@ function CardFields({
           <input
             className="input"
             maxLength={120}
-            placeholder="Title"
+            placeholder={t("series.title")}
             aria-label={`${label} title`}
             value={value.title}
             onChange={(e) => onChange({ ...value, title: e.target.value })}
@@ -311,12 +313,12 @@ function CardFields({
           <input
             className="input"
             maxLength={200}
-            placeholder="Subtitle (optional)"
+            placeholder={t("project.subtitleOptional")}
             aria-label={`${label} subtitle`}
             value={value.subtitle}
             onChange={(e) => onChange({ ...value, subtitle: e.target.value })}
           />
-          <Field label="Seconds on screen">
+          <Field label={t("project.secondsOnScreen")}>
             <input
               className="input"
               type="number"
@@ -369,20 +371,18 @@ function MusicBed({
   };
   return (
     <div className="space-y-2">
-      <div className="label">Music bed</div>
-      <p className="muted text-xs">
-        A track under the whole video, looped, turned down while the narrator speaks. Use only music you have the rights
-        to. Generated clips' own sound is set per shot (Panel tab → Video clip).
-      </p>
+      <div className="label">{t("project.musicBed")}</div>
+      <p className="muted text-xs">{t("project.aTrackUnderTheWholeVideoLoopedTurnedDownWhileThe")} </p>
       <div className="flex flex-wrap items-center gap-2">
         {value && (
-          <audio src={assetUrl(value.assetId)} controls className="h-8 max-w-64" aria-label="Music bed">
+          <audio src={assetUrl(value.assetId)} controls className="h-8 max-w-64" aria-label={t("project.musicBed")}>
             <track kind="captions" />
           </audio>
         )}
         {name && <span className="muted text-xs">{name}</span>}
         <label className={clsx("btn-secondary cursor-pointer", busy && "pointer-events-none opacity-50")}>
-          {busy ? <Spinner /> : <Music2 className="size-4" />} {value ? "Replace track" : "Upload a track"}
+          {busy ? <Spinner /> : <Music2 className="size-4" />}{" "}
+          {value ? t("project.replaceTrack") : t("project.uploadATrack")}
           <input
             type="file"
             accept="audio/mpeg,audio/wav,audio/ogg,audio/flac,audio/mp4,.mp3,.wav,.ogg,.flac,.m4a"
@@ -396,7 +396,7 @@ function MusicBed({
         </label>
         {value && (
           <button type="button" className="btn-ghost text-red-500" onClick={() => onChange(null)}>
-            <Trash2 className="size-4" /> Remove
+            <Trash2 className="size-4" /> {t("project.remove")}{" "}
           </button>
         )}
       </div>
@@ -419,7 +419,7 @@ function MusicBed({
               checked={value.duck}
               onChange={(e) => onChange({ ...value, duck: e.target.checked })}
             />
-            Lower the music while the narrator speaks
+            {t("project.lowerTheMusicWhileTheNarratorSpeaks")}{" "}
           </label>
         </div>
       )}

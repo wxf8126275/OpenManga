@@ -16,6 +16,7 @@ import {
   Tabs,
   toast,
 } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 import { useProject, useProjectId } from "../project/ProjectLayout.tsx";
 import { BarChart, LineChart, ShareBars, seriesColor } from "./charts.tsx";
 
@@ -110,27 +111,24 @@ export function YoutubeChannels({ returnTo }: { returnTo: string }) {
   return (
     <section className="card space-y-3 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-medium">YouTube channels</h2>
+        <h2 className="font-medium">{t("youtube.youTubeChannels")}</h2>
         {d?.enabled && (
           <button type="button" className="btn-secondary" onClick={() => connect.mutate()} disabled={connect.isPending}>
-            {connect.isPending ? <Spinner /> : <Plus className="size-4" />} Connect a channel
+            {connect.isPending ? <Spinner /> : <Plus className="size-4" />} {t("youtube.connectAChannel")}{" "}
           </button>
         )}
       </div>
       {q.error && <ErrorBox error={q.error} onRetry={() => q.refetch()} />}
       {d && !d.enabled && (
-        <p className="muted text-sm">
-          YouTube stats are not set up on this server. An administrator registers a Google Cloud OAuth client and sets
-          GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET (see the deployment guide).
-        </p>
+        <p className="muted text-sm">{t("youtube.youTubeStatsAreNotSetUpOnThisServerAnAdministrat")} </p>
       )}
       {d?.enabled && (
         <p className="muted text-xs">
-          Read-only access to views, analytics and reach. A Google account that manages several brand channels connects
-          each one separately.{d.mock && " Mock mode: channels connect through a fake Google consent screen."}
+          {t("youtube.readOnlyAccessToViewsAnalyticsAndReachAGoogleAcc")}
+          {d.mock && " Mock mode: channels connect through a fake Google consent screen."}
         </p>
       )}
-      {d?.channels.length === 0 && d.enabled && <p className="muted text-sm">No channel connected yet.</p>}
+      {d?.channels.length === 0 && d.enabled && <p className="muted text-sm">{t("youtube.noChannelConnectedYet")}</p>}
       <ul className="divide-y divide-[var(--border)] text-sm">
         {d?.channels.map((c) => (
           <li key={c.id} className="flex items-center gap-2 py-2">
@@ -138,11 +136,11 @@ export function YoutubeChannels({ returnTo }: { returnTo: string }) {
               <div className="truncate font-medium">{c.title}</div>
               {c.status === "revoked" ? (
                 <div className="text-xs text-red-700 dark:text-red-300">
-                  Access was withdrawn in the Google account: connect it again, or disconnect.
+                  {t("youtube.accessWasWithdrawnInTheGoogleAccountConnectItAga")}{" "}
                 </div>
               ) : c.reportingError ? (
                 <div className="text-xs text-amber-800 [overflow-wrap:anywhere] dark:text-amber-300">
-                  Reach reports unavailable: {c.reportingError}
+                  {t("youtube.reachReportsUnavailable")} {c.reportingError}
                 </div>
               ) : (
                 <div className="muted text-xs">
@@ -158,7 +156,7 @@ export function YoutubeChannels({ returnTo }: { returnTo: string }) {
               onClick={() => setRemoving(c)}
               aria-label={`Disconnect ${c.title}`}
             >
-              <Unplug className="size-4" /> Disconnect
+              <Unplug className="size-4" /> {t("youtube.disconnect")}{" "}
             </button>
           </li>
         ))}
@@ -166,14 +164,13 @@ export function YoutubeChannels({ returnTo }: { returnTo: string }) {
       <ConfirmDialog
         open={Boolean(removing)}
         title={`Disconnect ${removing?.title ?? ""}?`}
-        confirmLabel="Disconnect"
+        confirmLabel={t("youtube.disconnect")}
         danger
         busy={remove.isPending}
         onConfirm={() => removing && remove.mutate(removing.id)}
         onClose={() => setRemoving(null)}
       >
-        Access is revoked at Google, and the reach reports and authorized snapshots stored for this channel are deleted.
-        Linked videos stay, with public counters only.
+        {t("youtube.accessIsRevokedAtGoogleAndTheReachReportsAndAuth")}{" "}
       </ConfirmDialog>
     </section>
   );
@@ -214,7 +211,7 @@ function SourcePicker({
     )?.repurpose?.items ?? [];
   const current = value.exportId ? `e:${value.exportId}` : value.shortId ? `s:${value.shortId}` : "";
   return (
-    <Field label="Came from" hint="The export file or the Short of the repurposing plan it was made from.">
+    <Field label={t("youtube.cameFrom")} hint={t("youtube.theExportFileOrTheShortOfTheRepurposingPlanItWas")}>
       <select
         className="input"
         value={current}
@@ -226,9 +223,9 @@ function SourcePicker({
           });
         }}
       >
-        <option value="">Not recorded</option>
+        <option value="">{t("youtube.notRecorded")}</option>
         {shorts.length > 0 && (
-          <optgroup label="Repurposing plan">
+          <optgroup label={t("youtube.repurposingPlan")}>
             {shorts.map((s) => (
               <option key={s.id} value={`s:${s.id}`}>
                 {s.label || s.title || s.kind}
@@ -237,7 +234,7 @@ function SourcePicker({
           </optgroup>
         )}
         {files.length > 0 && (
-          <optgroup label="Export files">
+          <optgroup label={t("labels.retention.export")}>
             {files.map((f) => (
               <option key={f.id} value={`e:${f.id}`}>
                 {f.fileName}
@@ -304,31 +301,31 @@ function AddVideo({ open, onClose, linked }: { open: boolean; onClose: () => voi
     },
   );
   return (
-    <Modal open={open} onClose={onClose} title="Link a YouTube video">
+    <Modal open={open} onClose={onClose} title={t("youtube.linkAYouTubeVideo")}>
       <div className="space-y-3">
         <Tabs
           value={tab}
           onChange={setTab}
           tabs={[
-            { value: "paste", label: "Paste a link" },
-            { value: "uploads", label: "From my channel" },
+            { value: "paste", label: t("youtube.pasteALink") },
+            { value: "uploads", label: t("youtube.fromMyChannel") },
           ]}
         />
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Kind" hint="Detect: a /shorts/ link or a video up to 3 minutes is a Short.">
+          <Field label={t("project.kind")} hint={t("youtube.detectAShortsLinkOrAVideoUpTo3MinutesIsAShort")}>
             <select className="input" value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
-              <option value="">Detect</option>
-              <option value="film">Film</option>
-              <option value="short">Short</option>
+              <option value="">{t("youtube.detect")}</option>
+              <option value="film">{t("youtube.film")}</option>
+              <option value="short">{t("exports.kindShort")}</option>
             </select>
           </Field>
-          <Field label="Label (optional)">
+          <Field label={t("ai.labelOptional")}>
             <input
               className="input"
               value={label}
               maxLength={120}
               onChange={(e) => setLabel(e.target.value)}
-              placeholder="e.g. German dub"
+              placeholder={t("youtube.labelPlaceholder")}
             />
           </Field>
         </div>
@@ -342,7 +339,7 @@ function AddVideo({ open, onClose, linked }: { open: boolean; onClose: () => voi
             }}
           >
             <Field
-              label="Video link or id"
+              label={t("youtube.videoLinkOrId")}
               hint="watch?v=, youtu.be, /shorts/, /live/, /embed/ links or the 11-character id."
             >
               <input
@@ -355,17 +352,17 @@ function AddVideo({ open, onClose, linked }: { open: boolean; onClose: () => voi
               />
             </Field>
             <button type="submit" className="btn-primary" disabled={add.isPending || !video.trim()}>
-              {add.isPending ? <Spinner /> : <Link2 className="size-4" />} Link video
+              {add.isPending ? <Spinner /> : <Link2 className="size-4" />} {t("youtube.linkVideo")}{" "}
             </button>
           </form>
         ) : active.length === 0 ? (
-          <p className="muted text-sm">Connect a channel first (Account → YouTube channels, or below on this page).</p>
+          <p className="muted text-sm">{t("youtube.connectAChannelFirstAccountYouTubeChannelsOrBelo")}</p>
         ) : (
           <div className="space-y-2">
             {active.length > 1 && (
               <select
                 className="input"
-                aria-label="Channel"
+                aria-label={t("youtube.channel")}
                 value={chosen}
                 onChange={(e) => {
                   setChannelId(e.target.value);
@@ -390,7 +387,7 @@ function AddVideo({ open, onClose, linked }: { open: boolean; onClose: () => voi
                     </div>
                   </div>
                   {linked.has(u.videoId) ? (
-                    <span className="muted text-xs">Linked</span>
+                    <span className="muted text-xs">{t("youtube.linked")}</span>
                   ) : (
                     <button
                       type="button"
@@ -398,7 +395,7 @@ function AddVideo({ open, onClose, linked }: { open: boolean; onClose: () => voi
                       disabled={add.isPending}
                       onClick={() => add.mutate(u.videoId)}
                     >
-                      Link
+                      {t("youtube.link")}{" "}
                     </button>
                   )}
                 </li>
@@ -411,7 +408,7 @@ function AddVideo({ open, onClose, linked }: { open: boolean; onClose: () => voi
             </ul>
             {uploads.data?.next && (
               <button type="button" className="btn-ghost" onClick={() => setPages([...pages, uploads.data!.next!])}>
-                Load more
+                {t("youtube.loadMore")}{" "}
               </button>
             )}
           </div>
@@ -440,18 +437,18 @@ function EditLink({ link, onClose }: { link: LinkItem; onClose: () => void }) {
           save.mutate();
         }}
       >
-        <Field label="Kind">
+        <Field label={t("project.kind")}>
           <select className="input" value={kind} onChange={(e) => setKind(e.target.value as LinkItem["kind"])}>
-            <option value="film">Film</option>
-            <option value="short">Short</option>
+            <option value="film">{t("youtube.film")}</option>
+            <option value="short">{t("exports.kindShort")}</option>
           </select>
         </Field>
-        <Field label="Label">
+        <Field label={t("youtube.label")}>
           <input className="input" value={label} maxLength={120} onChange={(e) => setLabel(e.target.value)} />
         </Field>
         <SourcePicker value={source} onChange={setSource} />
         <button type="submit" className="btn-primary" disabled={save.isPending}>
-          {save.isPending && <Spinner />} Save
+          {save.isPending && <Spinner />} {t("common.save")}{" "}
         </button>
       </form>
     </Modal>
@@ -527,14 +524,14 @@ function VideoHistory({ link }: { link: LinkItem }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="muted text-xs">
           {analytics
-            ? "Daily, from YouTube Analytics (two to three days behind)."
-            : "Daily views from the stored public counters (kept 30 days for channels that are not connected)."}
+            ? t("youtube.dailyFromYouTubeAnalyticsTwoToThreeDaysBehind")
+            : t("youtube.dailyViewsFromTheStoredPublicCountersKept30DaysF")}
           {h.analyticsError && ` Analytics unavailable: ${h.analyticsError}`}
         </div>
         {analytics && (
           <select
             className="input w-auto"
-            aria-label="Metric"
+            aria-label={t("youtube.metric")}
             value={metric}
             onChange={(e) => setMetric(e.target.value)}
           >
@@ -552,7 +549,7 @@ function VideoHistory({ link }: { link: LinkItem }) {
           points={h.daily.map((d) => ({ label: dayLabel(String(d.day)), value: Number(d[m] ?? 0) }))}
         />
       ) : (
-        <p className="muted text-sm">No daily history yet.</p>
+        <p className="muted text-sm">{t("youtube.noDailyHistoryYet")}</p>
       )}
       {h.tail && h.tail.views > 0 && (
         <p className="text-sm">
@@ -563,17 +560,19 @@ function VideoHistory({ link }: { link: LinkItem }) {
       {h.reach.daily.length > 0 && (
         <div className="grid gap-4 lg:grid-cols-2">
           <div>
-            <h4 className="mb-1 text-sm font-medium">Thumbnail impressions per day</h4>
+            <h4 className="mb-1 text-sm font-medium">{t("youtube.thumbnailImpressionsPerDay")}</h4>
             <BarChart
-              label="Thumbnail impressions per day"
+              label={t("youtube.thumbnailImpressionsPerDay")}
               points={h.reach.daily.map((d) => ({ label: dayLabel(d.day), value: d.impressions }))}
             />
           </div>
           <div>
-            <h4 className="mb-1 text-sm font-medium">Click-through rate per day</h4>
+            <h4 className="mb-1 text-sm font-medium">{t("youtube.clickThroughRatePerDay")}</h4>
             <LineChart
-              label="Thumbnail click-through rate per day"
-              series={[{ name: "CTR", values: h.reach.daily.map((d) => (d.ctr === null ? null : d.ctr * 100)) }]}
+              label={t("youtube.thumbnailClickThroughRatePerDay")}
+              series={[
+                { name: t("youtube.cTR"), values: h.reach.daily.map((d) => (d.ctr === null ? null : d.ctr * 100)) },
+              ]}
               xLabel={(i) => dayLabel(h.reach.daily[i]!.day)}
               fmt={(n) => `${n.toFixed(1)}%`}
             />
@@ -584,7 +583,9 @@ function VideoHistory({ link }: { link: LinkItem }) {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Object.entries(h.splits ?? {}).map(([k, rows]) => (
             <div key={k}>
-              <h4 className="mb-1 text-sm font-medium">{SPLIT_LABELS[k] ?? k} (views)</h4>
+              <h4 className="mb-1 text-sm font-medium">
+                {SPLIT_LABELS[k] ?? k} {t("youtube.views")}
+              </h4>
               <ShareBars
                 rows={rows.map((r) => ({
                   key: k === "country" ? String(Object.values(r)[0]) : readable(String(Object.values(r)[0])),
@@ -595,7 +596,7 @@ function VideoHistory({ link }: { link: LinkItem }) {
           ))}
           {h.reach.bySource.length > 0 && (
             <div>
-              <h4 className="mb-1 text-sm font-medium">Impressions by traffic source</h4>
+              <h4 className="mb-1 text-sm font-medium">{t("youtube.impressionsByTrafficSource")}</h4>
               <ShareBars
                 rows={h.reach.bySource.map((r) => ({ key: readable(r.trafficSource), value: r.impressions }))}
               />
@@ -630,13 +631,13 @@ export function YoutubePage() {
   return (
     <div className="mx-auto max-w-6xl space-y-4 p-4 sm:p-6">
       <PageHeader
-        title="YouTube stats"
-        subtitle="How this project's published film and Shorts do, across every channel they are on."
+        title={t("route.youTubeStats")}
+        subtitle={t("youtube.howThisProjectsPublishedFilmAndShortsDoAcrossEve")}
         actions={
           canWrite &&
           s?.enabled && (
             <button type="button" className="btn-primary" onClick={() => setAdding(true)}>
-              <Plus className="size-4" /> Link a video
+              <Plus className="size-4" /> {t("youtube.linkAVideo")}{" "}
             </button>
           )
         }
@@ -644,34 +645,38 @@ export function YoutubePage() {
       {q.error && <ErrorBox error={q.error} onRetry={() => q.refetch()} />}
       {q.isLoading && <Spinner />}
       {s && !s.links.length && (
-        <EmptyState icon={<BarChart3 className="size-8" />} title="No videos linked yet">
+        <EmptyState icon={<BarChart3 className="size-8" />} title={t("youtube.noVideosLinkedYet")}>
           {s.enabled
-            ? "Link the film and Shorts you published, from a connected channel's uploads or by pasting a link."
-            : "YouTube stats are not set up on this server."}
+            ? t("youtube.linkTheFilmAndShortsYouPublishedFromAConnectedCh")
+            : t("youtube.youTubeStatsAreNotSetUpOnThisServer")}
         </EmptyState>
       )}
       {s && s.links.length > 0 && (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Stat label="Views, all videos" value={fmt.num(s.totals.all.views)} hint={sumHint(s.totals.all)} />
-            <Stat label="Film" value={fmt.num(s.totals.film.views)} hint={sumHint(s.totals.film)} />
-            <Stat label="Shorts" value={fmt.num(s.totals.short.views)} hint={sumHint(s.totals.short)} />
             <Stat
-              label="Comments"
+              label={t("youtube.viewsAllVideos")}
+              value={fmt.num(s.totals.all.views)}
+              hint={sumHint(s.totals.all)}
+            />
+            <Stat label={t("youtube.film")} value={fmt.num(s.totals.film.views)} hint={sumHint(s.totals.film)} />
+            <Stat label={t("exports.shorts")} value={fmt.num(s.totals.short.views)} hint={sumHint(s.totals.short)} />
+            <Stat
+              label={t("pages.commentsTab")}
               value={fmt.num(s.totals.all.comments)}
               hint={`${s.totals.byChannel.length} channel(s)`}
             />
           </div>
           {s.totals.byChannel.length > 1 && (
             <section className="card overflow-x-auto p-4">
-              <h2 className="mb-2 font-medium">By channel</h2>
+              <h2 className="mb-2 font-medium">{t("youtube.byChannel")}</h2>
               <table className="w-full text-sm">
                 <thead className="muted text-xs">
                   <tr>
-                    <th className="p-2 text-left font-normal">Channel</th>
-                    <th className="p-2 text-right font-normal">Videos</th>
-                    <th className="p-2 text-right font-normal">Views</th>
-                    <th className="p-2 text-right font-normal">Likes</th>
+                    <th className="p-2 text-left font-normal">{t("youtube.channel")}</th>
+                    <th className="p-2 text-right font-normal">{t("youtube.videos")}</th>
+                    <th className="p-2 text-right font-normal">{t("assets.views")}</th>
+                    <th className="p-2 text-right font-normal">{t("youtube.likes")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -689,12 +694,10 @@ export function YoutubePage() {
           )}
           {curves.length > 0 && (
             <section className="card p-4">
-              <h2 className="font-medium">First 48 hours</h2>
-              <p className="muted mb-2 text-xs">
-                Views by hour since publishing, from hourly snapshots of the public counter; gaps were not measured.
-              </p>
+              <h2 className="font-medium">{t("youtube.first48Hours")}</h2>
+              <p className="muted mb-2 text-xs">{t("youtube.viewsByHourSincePublishingFromHourlySnapshotsOfT")} </p>
               <LineChart
-                label="Views in the first 48 hours of each release"
+                label={t("youtube.viewsInTheFirst48HoursOfEachRelease")}
                 series={curves.map((l) => ({ name: l.label || l.title || l.videoId, values: l.curve48! }))}
                 xLabel={(i) => `${i} h`}
               />
@@ -722,7 +725,7 @@ export function YoutubePage() {
                           {l.title || l.videoId}
                         </a>
                       </span>
-                      <span className="chip">{l.kind === "short" ? "Short" : "Film"}</span>
+                      <span className="chip">{l.kind === "short" ? t("exports.kindShort") : t("youtube.film")}</span>
                       {l.label && <span className="chip">{l.label}</span>}
                     </div>
                     <div className="muted mt-0.5 text-xs [overflow-wrap:anywhere]">
@@ -756,18 +759,18 @@ export function YoutubePage() {
                     aria-expanded={open === l.id}
                     onClick={() => setOpen(open === l.id ? null : l.id)}
                   >
-                    <BarChart3 className="size-4" /> {open === l.id ? "Hide chart" : "Chart"}
+                    <BarChart3 className="size-4" /> {open === l.id ? t("youtube.hideChart") : t("youtube.chart")}
                   </button>
                   <a className="btn-ghost" href={l.url} target="_blank" rel="noreferrer">
-                    <ExternalLink className="size-4" /> YouTube
+                    <ExternalLink className="size-4" /> {t("youtube.youTube")}{" "}
                   </a>
                   {canWrite && (
                     <>
                       <button type="button" className="btn-ghost" onClick={() => setEditing(l)}>
-                        <Pencil className="size-4" /> Edit
+                        <Pencil className="size-4" /> {t("agents.action_write")}{" "}
                       </button>
                       <button type="button" className="btn-ghost" onClick={() => setUnlinking(l)}>
-                        <Trash2 className="size-4" /> Unlink
+                        <Trash2 className="size-4" /> {t("youtube.unlink")}{" "}
                       </button>
                     </>
                   )}
@@ -780,10 +783,7 @@ export function YoutubePage() {
               </div>
             ))}
           </section>
-          <p className="muted text-xs">
-            Counters are live (re-read at most every five minutes). Stored data follows YouTube's developer policies:
-            public counters of channels that are not connected are kept 30 days.
-          </p>
+          <p className="muted text-xs">{t("youtube.countersAreLiveReReadAtMostEveryFiveMinutesStore")} </p>
         </>
       )}
       {canWrite && s?.enabled && <YoutubeChannels returnTo={`/projects/${projectId}/youtube`} />}
@@ -791,14 +791,14 @@ export function YoutubePage() {
       {editing && <EditLink link={editing} onClose={() => setEditing(null)} />}
       <ConfirmDialog
         open={Boolean(unlinking)}
-        title="Unlink this video?"
-        confirmLabel="Unlink"
+        title={t("youtube.unlinkThisVideo")}
+        confirmLabel={t("youtube.unlink")}
         danger
         busy={unlink.isPending}
         onConfirm={() => unlinking && unlink.mutate(unlinking.id)}
         onClose={() => setUnlinking(null)}
       >
-        Its stats stop showing here. Nothing changes on YouTube.
+        {t("youtube.itsStatsStopShowingHereNothingChangesOnYouTube")}{" "}
       </ConfirmDialog>
     </div>
   );

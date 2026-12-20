@@ -4,6 +4,7 @@ import { Bot, Check, CircleStop, X } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { get, post } from "../../api/client.ts";
 import { EmptyState, ErrorBox, Field, fmt, PageHeader, Spinner, StatusChip, toast } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 import { AiChip, useAiBody } from "../ai/AiPicker.tsx";
 import { useProjectId } from "../project/ProjectLayout.tsx";
 
@@ -48,11 +49,7 @@ const STATUS_LABEL: Record<string, string> = {
   failed: "failed",
   cancelled: "cancelled",
 };
-const EXAMPLES = [
-  "Audit this project and list what is missing or broken",
-  "Fix the repeated narration but leave the art",
-  "Finish what costs under $3",
-];
+const EXAMPLES = [t("agent.exampleAudit"), t("agent.exampleFixNarration"), t("agent.exampleBudget")];
 
 /**
  * The project agent: a goal in words, a plan to approve, then the agent works through the same tools and approvals
@@ -70,17 +67,14 @@ export function AgentPage() {
   const open = (id: string) => void navigate({ to: ".", search: { run: id }, replace: true });
   return (
     <div className="mx-auto max-w-5xl p-4 sm:p-6">
-      <PageHeader
-        title="Agent"
-        subtitle="Give the project agent a goal. It plans first; nothing runs until you approve the plan, and anything that spends or changes asks again."
-      />
+      <PageHeader title={t("route.agent")} subtitle={t("agent.giveTheProjectAgentAGoalItPlansFirstNothingRunsU")} />
       <NewRun projectId={projectId} onStarted={open} />
       <div className="mt-6 grid gap-6 lg:grid-cols-[16rem_1fr]">
-        <aside aria-label="Runs" className="min-w-0">
-          <h2 className="label mb-2">Runs</h2>
+        <aside aria-label={t("agent.runs")} className="min-w-0">
+          <h2 className="label mb-2">{t("agent.runs")}</h2>
           <ErrorBox error={runs.error} />
           {runs.isLoading && <Spinner />}
-          {runs.data && !runs.data.runs.length && <p className="muted text-sm">No runs yet.</p>}
+          {runs.data && !runs.data.runs.length && <p className="muted text-sm">{t("agent.noRunsYet")}</p>}
           <ul className="space-y-1">
             {runs.data?.runs.map((r) => (
               <li key={r.id}>
@@ -102,7 +96,7 @@ export function AgentPage() {
           {search.run ? (
             <RunView key={search.run} id={search.run} projectId={projectId} />
           ) : (
-            <EmptyState title="No run open">Start one above, or open a past run.</EmptyState>
+            <EmptyState title={t("agent.noRunOpen")}>{t("agent.startOneAboveOrOpenAPastRun")}</EmptyState>
           )}
         </section>
       </div>
@@ -136,11 +130,11 @@ function NewRun({ projectId, onStarted }: { projectId: string; onStarted: (id: s
   };
   return (
     <form className="card space-y-3 p-4" onSubmit={(e) => void start(e)}>
-      <Field label="Goal">
+      <Field label={t("agent.goal")}>
         <textarea
           className="input min-h-20"
           maxLength={4000}
-          placeholder="What should the agent do in this project?"
+          placeholder={t("agent.whatShouldTheAgentDoInThisProject")}
           value={goal}
           onChange={(e) => setGoal(e.target.value)}
         />
@@ -153,23 +147,23 @@ function NewRun({ projectId, onStarted }: { projectId: string; onStarted: (id: s
         ))}
       </div>
       <div className="flex flex-wrap items-end gap-3">
-        <Field label="Budget (USD, optional)">
+        <Field label={t("agent.budgetUSDOptional")}>
           <input
             className="input w-32"
             type="number"
             min={0}
             step={0.5}
-            placeholder="no cap"
+            placeholder={t("agent.noCapPlaceholder")}
             value={budget}
             onChange={(e) => setBudget(e.target.value)}
           />
         </Field>
         <div className="pb-1">
-          <span className="label">Thinks with</span>
+          <span className="label">{t("agent.thinksWith")}</span>
           <AiChip cap="text" />
         </div>
         <button type="submit" className="btn-primary ml-auto" disabled={busy || goal.trim().length < 3}>
-          {busy ? <Spinner /> : <Bot className="size-4" />} Plan it
+          {busy ? <Spinner /> : <Bot className="size-4" />} {t("agent.planIt")}{" "}
         </button>
       </div>
     </form>
@@ -223,14 +217,14 @@ function RunView({ id, projectId }: { id: string; projectId: string }) {
               disabled={busy}
               onClick={() => void act(() => post(`/agent-runs/${id}/cancel`, {}))}
             >
-              <CircleStop className="size-3.5" /> Stop
+              <CircleStop className="size-3.5" /> {t("project.stop")}{" "}
             </button>
           )}
         </div>
         <p className="whitespace-pre-wrap text-sm">{r.goal}</p>
         {r.job?.status === "awaiting_input" && (
           <p className="text-sm text-amber-700 dark:text-amber-300">
-            Waiting for your pasted answer:{" "}
+            {t("agent.waitingForYourPastedAnswer")}{" "}
             <Link className="link" to="/projects/$projectId/generation/$jobId" params={{ projectId, jobId: r.job.id }}>
               answer this step
             </Link>
@@ -239,7 +233,7 @@ function RunView({ id, projectId }: { id: string; projectId: string }) {
         )}
         {(r.status === "planning" || r.status === "running") && r.job?.status !== "awaiting_input" && (
           <p className="muted flex items-center gap-2 text-sm">
-            <Spinner /> {r.status === "planning" ? "Writing a plan…" : "Thinking about the next step…"}
+            <Spinner /> {r.status === "planning" ? t("agent.writingAPlan") : t("agent.thinkingAboutTheNextStep")}
           </p>
         )}
         {r.summary && <p className="whitespace-pre-wrap rounded-lg bg-[var(--panel-2)] p-3 text-sm">{r.summary}</p>}
@@ -247,8 +241,8 @@ function RunView({ id, projectId }: { id: string; projectId: string }) {
       </div>
 
       {r.plan && (
-        <section aria-label="Plan" className="card space-y-2 p-4">
-          <h2 className="font-medium">Plan</h2>
+        <section aria-label={t("project.stagePlan")} className="card space-y-2 p-4">
+          <h2 className="font-medium">{t("project.stagePlan")}</h2>
           <p className="text-sm">{r.plan.summary}</p>
           <ol className="list-decimal space-y-1 pl-5 text-sm">
             {r.plan.steps.map((s, i) => (
@@ -259,7 +253,8 @@ function RunView({ id, projectId }: { id: string; projectId: string }) {
             ))}
           </ol>
           <p className="muted text-xs">
-            Estimated cost: {r.plan.estimatedCostUsd === null ? "unknown" : `$${r.plan.estimatedCostUsd.toFixed(2)}`}
+            {t("pages.estimatedCost")}{" "}
+            {r.plan.estimatedCostUsd === null ? "unknown" : `$${r.plan.estimatedCostUsd.toFixed(2)}`}
             {r.plan.risks && ` · ${r.plan.risks}`}
           </p>
           {r.status === "awaiting_plan" && (
@@ -271,13 +266,13 @@ function RunView({ id, projectId }: { id: string; projectId: string }) {
                   disabled={busy}
                   onClick={() => void act(() => post(`/agent-runs/${id}/plan`, { decision: "approve" }))}
                 >
-                  <Check className="size-4" /> Approve and start
+                  <Check className="size-4" /> {t("agent.approveAndStart")}{" "}
                 </button>
               </div>
-              <Field label="Or send it back">
+              <Field label={t("agent.orSendItBack")}>
                 <textarea
                   className="input min-h-14 text-sm"
-                  placeholder="What should change in the plan?"
+                  placeholder={t("agent.whatShouldChangeInThePlan")}
                   value={feedback}
                   onChange={(e) => setFeedback(e.target.value)}
                 />
@@ -293,7 +288,7 @@ function RunView({ id, projectId }: { id: string; projectId: string }) {
                   })
                 }
               >
-                Revise the plan
+                {t("agent.reviseThePlan")}{" "}
               </button>
             </div>
           )}
@@ -301,11 +296,17 @@ function RunView({ id, projectId }: { id: string; projectId: string }) {
       )}
 
       {r.status === "waiting_approval" && r.approval && (
-        <section aria-label="Approval needed" className="card space-y-2 border-amber-500/50 bg-amber-500/5 p-4 text-sm">
-          <h2 className="font-medium">Approval needed</h2>
+        <section
+          aria-label={t("agent.approvalNeeded")}
+          className="card space-y-2 border-amber-500/50 bg-amber-500/5 p-4 text-sm"
+        >
+          <h2 className="font-medium">{t("agent.approvalNeeded")}</h2>
           <p>{r.approval.summary}</p>
           {typeof r.approval.estimate?.estimatedUsd === "number" && (
-            <p className="muted text-xs">Estimated cost ${r.approval.estimate.estimatedUsd.toFixed(2)}</p>
+            <p className="muted text-xs">
+              {t("agent.estimatedCost")}
+              {r.approval.estimate.estimatedUsd.toFixed(2)}
+            </p>
           )}
           <div className="flex flex-wrap gap-2">
             <button
@@ -316,7 +317,7 @@ function RunView({ id, projectId }: { id: string; projectId: string }) {
                 void act(() => post(`/agents/approvals/${r.approval!.id}/decide`, { decision: "approve" }))
               }
             >
-              <Check className="size-4" /> Approve
+              <Check className="size-4" /> {t("cast.approve")}{" "}
             </button>
             <button
               type="button"
@@ -324,18 +325,18 @@ function RunView({ id, projectId }: { id: string; projectId: string }) {
               disabled={busy}
               onClick={() => void act(() => post(`/agents/approvals/${r.approval!.id}/decide`, { decision: "deny" }))}
             >
-              <X className="size-4" /> Deny
+              <X className="size-4" /> {t("agent.deny")}{" "}
             </button>
             <Link className="btn-ghost text-xs" to="/agents" search={{ tab: "pending", request: r.approval.id }}>
-              Open in Agent access
+              {t("agent.openInAgentAccess")}{" "}
             </Link>
           </div>
         </section>
       )}
 
       {r.steps.length > 0 && (
-        <section aria-label="Steps">
-          <h2 className="label mb-2">Steps</h2>
+        <section aria-label={t("agent.steps")}>
+          <h2 className="label mb-2">{t("agent.steps")}</h2>
           <ol className="space-y-2">
             {r.steps.map((s, i) => (
               <li key={i} className="card space-y-1 p-3 text-sm">
@@ -358,7 +359,7 @@ function RunView({ id, projectId }: { id: string; projectId: string }) {
                 {s.thought && <p className="muted">{s.thought}</p>}
                 {s.tool && (
                   <details>
-                    <summary className="cursor-pointer text-xs">Arguments and result</summary>
+                    <summary className="cursor-pointer text-xs">{t("agent.argumentsAndResult")}</summary>
                     <pre className="mt-1 max-h-72 overflow-auto rounded bg-[var(--panel-2)] p-2 text-xs">
                       {JSON.stringify({ arguments: s.arguments, result: s.result }, null, 2)}
                     </pre>

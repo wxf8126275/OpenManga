@@ -5,6 +5,7 @@ import { useState } from "react";
 import { get, post } from "../../api/client.ts";
 import { useAction } from "../../api/hooks.ts";
 import { AssetImage, Modal, Spinner, StatusChip } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 
 type Member = {
   assetId: string;
@@ -23,10 +24,10 @@ type Scan = {
 };
 
 const KIND: Record<string, string> = {
-  identical: "Near-identical panels",
-  pose: "Same staging (pose) in panels far apart",
-  background: "Same background in different scenes",
-  thumbnail: "Near-identical cover or thumbnail art",
+  identical: t("pages.dupIdentical"),
+  pose: t("pages.dupPose"),
+  background: t("pages.dupBackground"),
+  thumbnail: t("pages.dupThumbnail"),
 };
 
 /** Near-duplicate finder: scan the project without AI and look through the groups it found. */
@@ -49,25 +50,21 @@ export function DuplicatesButton({ projectId }: { projectId: string }) {
   return (
     <>
       <button type="button" className="btn-secondary" onClick={() => setOpen(true)}>
-        <Copy className="size-4" /> Near-duplicates
+        <Copy className="size-4" /> {t("pages.nearDuplicates")}{" "}
       </button>
       <Modal
         open={open}
         wide
         onClose={() => setOpen(false)}
-        title="Near-duplicates"
+        title={t("pages.nearDuplicates")}
         footer={
           <button type="button" className="btn-primary" disabled={scan.isPending} onClick={() => scan.mutate()}>
-            {s ? "Scan again" : "Scan the project"}
+            {s ? t("pages.scanAgain") : t("pages.scanTheProject")}
           </button>
         }
       >
         <div className="space-y-3 text-sm">
-          <p className="muted text-xs">
-            Compares every drawn panel and the cover and thumbnail art by small image features, without AI: repeats you
-            may want to redraw or vary. Neighbouring panels and backgrounds inside one scene are expected to match and
-            are left out.
-          </p>
+          <p className="muted text-xs">{t("pages.comparesEveryDrawnPanelAndTheCoverAndThumbnailAr")} </p>
           {q.isLoading && <Spinner />}
           {s && !s.result && (
             <div className="flex items-center gap-2">
@@ -80,7 +77,7 @@ export function DuplicatesButton({ projectId }: { projectId: string }) {
                 {s.result.panels} panel{s.result.panels === 1 ? "" : "s"} scanned · {s.result.groups.length} group
                 {s.result.groups.length === 1 ? "" : "s"} found
               </p>
-              {!s.result.groups.length && <p className="muted">Nothing repeats.</p>}
+              {!s.result.groups.length && <p className="muted">{t("pages.nothingRepeats")}</p>}
               <ul className="space-y-3">
                 {s.result.groups.map((g, i) => (
                   <li key={`${g.kind}-${i}`} className="rounded-lg border border-[var(--border)] p-2">

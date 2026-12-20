@@ -13,6 +13,7 @@ import type { z } from "zod";
 import { get, post } from "../../api/client.ts";
 import { qk, useAction } from "../../api/hooks.ts";
 import { ConfirmDialog, Field, Modal, Spinner, toast } from "../../components/ui.tsx";
+import { t as tr } from "../../i18n/index.tsx";
 import { useAiBody } from "../ai/AiPicker.tsx";
 import { ManualAnswer } from "../generation/JobDetailPage.tsx";
 import { CopyButton } from "../generation/shared.tsx";
@@ -33,16 +34,36 @@ export type Extraction = {
 };
 
 const ACTIONS: { action: ExpertAction; label: string; needsProject: boolean; title: string }[] = [
-  { action: "concept", label: "New project", needsProject: false, title: "Start a new project from this concept" },
-  { action: "premise", label: "Premise", needsProject: true, title: "Use as the project's premise (description)" },
-  { action: "outline", label: "Outline", needsProject: true, title: "Save as an outline revision of the story" },
-  { action: "youtube", label: "YouTube text", needsProject: true, title: "Use as the project's YouTube package text" },
+  {
+    action: "concept",
+    label: tr("route.newProject"),
+    needsProject: false,
+    title: tr("experts.startANewProjectFromThisConcept"),
+  },
+  {
+    action: "premise",
+    label: tr("experts.premise"),
+    needsProject: true,
+    title: tr("experts.useAsTheProjectsPremiseDescription"),
+  },
+  {
+    action: "outline",
+    label: tr("dashboard.outline"),
+    needsProject: true,
+    title: tr("experts.saveAsAnOutlineRevisionOfTheStory"),
+  },
+  {
+    action: "youtube",
+    label: tr("project.youtubeTextCost"),
+    needsProject: true,
+    title: tr("experts.useAsTheProjectsYouTubePackageText"),
+  },
 ];
 const LABEL: Record<ExpertAction, string> = {
-  concept: "New project",
-  premise: "Premise",
-  outline: "Outline",
-  youtube: "YouTube text",
+  concept: tr("experts.actionConcept"),
+  premise: tr("experts.premise"),
+  outline: tr("dashboard.outline"),
+  youtube: tr("exports.youtubeText"),
 };
 export const RUNNING = new Set(["queued", "processing", "submitted", "cancel_requested"]);
 
@@ -74,7 +95,7 @@ export function ExpertActions({
     <div className="mt-2 space-y-2">
       <div className="flex flex-wrap items-center gap-1 text-[11px]">
         <span className="muted inline-flex items-center gap-1">
-          <Wand2 className="size-3" /> Use as
+          <Wand2 className="size-3" /> {tr("experts.useAs")}{" "}
         </span>
         {ACTIONS.map((a) => {
           const off = a.needsProject && !projectId;
@@ -84,7 +105,7 @@ export function ExpertActions({
               type="button"
               className="chip border border-[var(--border)] disabled:opacity-50"
               disabled={off || start.isPending}
-              title={off ? "Choose the project this chat is about first" : a.title}
+              title={off ? tr("experts.chooseTheProjectThisChatIsAboutFirst") : a.title}
               onClick={() => start.mutate(a.action)}
             >
               {a.label}
@@ -119,23 +140,24 @@ function ExtractionCard({
         <span className="font-medium">{LABEL[e.action]}</span>
         {RUNNING.has(e.status) && (
           <span className="muted inline-flex items-center gap-1">
-            <Spinner /> Reading the reply…
+            <Spinner /> {tr("experts.readingTheReply")}{" "}
           </span>
         )}
         {e.status === "completed" && !e.applied && (
           <button type="button" className="btn-primary px-2 py-0.5 text-xs" onClick={() => setReviewing("first")}>
-            <Check className="size-3.5" /> Review and apply
+            <Check className="size-3.5" /> {tr("experts.reviewAndApply")}{" "}
           </button>
         )}
         {e.applied?.pending && (
           <span className="muted inline-flex items-center gap-1">
-            <Spinner /> Applying…
+            <Spinner /> {tr("experts.applying")}{" "}
           </span>
         )}
         {applied && (
           <>
             <span className="inline-flex items-center gap-1 text-emerald-600">
-              <Check className="size-3.5" /> Applied{applied.count > 1 ? ` ${applied.count} times` : ""}
+              <Check className="size-3.5" /> {tr("common.applied")}
+              {applied.count > 1 ? ` ${applied.count} times` : ""}
             </span>
             {applied.projectId && (
               <Link
@@ -143,11 +165,12 @@ function ExtractionCard({
                 params={{ projectId: applied.projectId }}
                 className="inline-flex items-center gap-1 hover:underline"
               >
-                {applied.revisionId ? "Open the revision" : "Open the project"} <ExternalLink className="size-3" />
+                {applied.revisionId ? tr("experts.openTheRevision") : tr("experts.openTheProject")}{" "}
+                <ExternalLink className="size-3" />
               </Link>
             )}
             <button type="button" className="btn-ghost px-1 py-0 text-xs" onClick={() => setConfirmAgain(true)}>
-              Apply again
+              {tr("story.applyAgain")}{" "}
             </button>
           </>
         )}
@@ -155,7 +178,7 @@ function ExtractionCard({
           <>
             <span className="text-red-500">{e.failureReason ?? `The extraction ${e.status}.`}</span>
             <button type="button" className="btn-ghost px-1 py-0 text-xs" onClick={onRetry}>
-              Try again
+              {tr("experts.tryAgain")}{" "}
             </button>
           </>
         )}
@@ -165,7 +188,7 @@ function ExtractionCard({
             params={{ projectId: e.projectId, jobId: e.id }}
             className="muted ml-auto inline-flex items-center gap-1 hover:underline"
           >
-            Job <ExternalLink className="size-3" />
+            {tr("route.job")} <ExternalLink className="size-3" />
           </Link>
         )}
       </div>
@@ -181,16 +204,16 @@ function ExtractionCard({
       )}
       <ConfirmDialog
         open={confirmAgain}
-        title="Apply this again?"
-        confirmLabel="Review and apply again"
+        title={tr("experts.applyThisAgain")}
+        confirmLabel={tr("experts.reviewAndApplyAgain")}
         onConfirm={() => {
           setConfirmAgain(false);
           setReviewing("again");
         }}
         onClose={() => setConfirmAgain(false)}
       >
-        It was already applied
-        {applied ? ` on ${new Date(applied.at).toLocaleString()}` : ""}. Applying it again{" "}
+        {tr("experts.itWasAlreadyApplied")} {applied ? ` on ${new Date(applied.at).toLocaleString()}` : ""}. Applying it
+        again{" "}
         {e.action === "concept"
           ? "creates another project"
           : e.action === "outline"
@@ -215,8 +238,8 @@ function PasteStep({ jobId, onSubmitted }: { jobId: string; onSubmitted: () => v
   return (
     <div className="mt-2 space-y-2">
       <div className="flex items-center gap-2">
-        <span className="muted">Copy this prompt into any chat, then paste its reply below.</span>
-        <CopyButton text={manual.data.prompt} label="Copy prompt" />
+        <span className="muted">{tr("experts.copyThisPromptIntoAnyChatThenPasteItsReplyBelow")}</span>
+        <CopyButton text={manual.data.prompt} label={tr("experts.copyPrompt")} />
       </div>
       <ManualAnswer
         jobId={jobId}
@@ -240,7 +263,7 @@ function checked<T>(schema: z.ZodType<T>, value: unknown): T | null {
   const r = schema.safeParse(value);
   if (r.success) return r.data;
   const i = r.error.issues[0];
-  toast.error(`${i?.path.join(".") || "Value"}: ${i?.message ?? "invalid"}`);
+  toast.error(`${i?.path.join(".") || tr("experts.valueFallback")}: ${i?.message ?? tr("experts.invalidFallback")}`);
   return null;
 }
 
@@ -277,10 +300,10 @@ function Review({
       onSuccess: (r) => {
         toast.success(
           {
-            concept: "Project created",
-            premise: "Project description replaced",
-            outline: "Outline saved as a new story revision",
-            youtube: "YouTube package text replaced",
+            concept: tr("experts.doneProjectCreated"),
+            premise: tr("experts.donePremiseReplaced"),
+            outline: tr("experts.doneOutlineSaved"),
+            youtube: tr("experts.doneYoutubeReplaced"),
           }[e.action],
         );
         onClose();
@@ -292,16 +315,14 @@ function Review({
   const apply: Apply = (data, opts) => run.mutate({ data, ...opts });
   const busy = run.isPending;
   const title = {
-    concept: "New project from this concept",
+    concept: tr("experts.applyConcept"),
     premise: "Replace the project's premise",
-    outline: "Save as an outline revision",
-    youtube: "Replace the YouTube package text",
+    outline: tr("experts.applyOutline"),
+    youtube: tr("experts.applyYoutube"),
   }[e.action];
   return (
     <Modal open onClose={onClose} title={title} wide>
-      <p className="muted mb-3 text-xs">
-        Read through what was taken from the reply and change anything you like. Nothing is changed until you apply it.
-      </p>
+      <p className="muted mb-3 text-xs">{tr("experts.readThroughWhatWasTakenFromTheReplyAndChangeAnyt")} </p>
       {e.action === "concept" && <ConceptForm value={result as ProjectConcept} apply={apply} busy={busy} />}
       {e.action === "premise" && e.projectId && (
         <PremiseForm
@@ -331,17 +352,17 @@ function ConceptForm({ value, apply, busy }: { value: ProjectConcept; apply: App
   };
   return (
     <div className="space-y-3">
-      <Field label="Title">
+      <Field label={tr("series.title")}>
         <input className="input" value={v.title} onChange={set("title")} />
       </Field>
-      <Field label="Logline">
+      <Field label={tr("experts.logline")}>
         <input className="input" value={v.logline} onChange={set("logline")} />
       </Field>
-      <Field label="Premise" hint="With the logline, this becomes the project description.">
+      <Field label={tr("experts.premise")} hint={tr("experts.withTheLoglineThisBecomesTheProjectDescription")}>
         <textarea className="input min-h-28 text-sm" value={v.premise} onChange={set("premise")} />
       </Field>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Type">
+        <Field label={tr("project.typeLabel")}>
           <select className="input" value={v.projectType} onChange={set("projectType")}>
             {["manhwa", "manga", "webtoon", "comic", "illustrated_story"].map((t) => (
               <option key={t} value={t}>
@@ -350,24 +371,24 @@ function ConceptForm({ value, apply, busy }: { value: ProjectConcept; apply: App
             ))}
           </select>
         </Field>
-        <Field label="Format">
+        <Field label={tr("dashboard.format")}>
           <select className="input" value={v.format} onChange={set("format")}>
-            <option value="comic">Comic pages</option>
-            <option value="film">Film (16:9 shots)</option>
-            <option value="vertical">Vertical strip</option>
+            <option value="comic">{tr("dashboard.comicPages")}</option>
+            <option value="film">{tr("experts.film169Shots")}</option>
+            <option value="vertical">{tr("experts.verticalStrip")}</option>
           </select>
         </Field>
       </div>
-      <Field label="Story idea" hint="Saved as the project's first story revision, to analyse or develop.">
+      <Field label={tr("experts.storyIdea")} hint={tr("experts.savedAsTheProjectsFirstStoryRevisionToAnalyseOrD")}>
         <textarea className="input min-h-40 text-sm" value={v.storyIdea} onChange={set("storyIdea")} />
       </Field>
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={attach} onChange={(x) => setAttach(x.target.checked)} />
-        Continue this chat about the new project
+        {tr("experts.continueThisChatAboutTheNewProject")}{" "}
       </label>
       <div className="flex justify-end">
         <button type="button" className="btn-primary" disabled={busy} onClick={submit}>
-          {busy ? <Spinner /> : <Plus className="size-4" />} Create project
+          {busy ? <Spinner /> : <Plus className="size-4" />} {tr("experts.createProject")}{" "}
         </button>
       </div>
     </div>
@@ -396,10 +417,10 @@ function PremiseForm({
   };
   return (
     <div className="space-y-3">
-      <Field label="Logline">
+      <Field label={tr("experts.logline")}>
         <input className="input" value={v.logline} onChange={(x) => setV({ ...v, logline: x.target.value })} />
       </Field>
-      <Field label="Premise">
+      <Field label={tr("experts.premise")}>
         <textarea
           className="input min-h-32 text-sm"
           value={v.premise}
@@ -408,13 +429,13 @@ function PremiseForm({
       </Field>
       {current.data?.project.description && (
         <details className="text-xs">
-          <summary className="muted cursor-pointer">The description it replaces</summary>
+          <summary className="muted cursor-pointer">{tr("experts.theDescriptionItReplaces")}</summary>
           <p className="mt-1 whitespace-pre-wrap">{current.data.project.description}</p>
         </details>
       )}
       <div className="flex justify-end">
         <button type="button" className="btn-primary" disabled={busy} onClick={submit}>
-          {busy ? <Spinner /> : <Check className="size-4" />} Replace description
+          {busy ? <Spinner /> : <Check className="size-4" />} {tr("experts.replaceDescription")}{" "}
         </button>
       </div>
     </div>
@@ -431,7 +452,7 @@ function OutlineForm({ value, apply, busy }: { value: z.infer<typeof StoryOutlin
   };
   return (
     <div className="space-y-3">
-      <Field label="Revision title">
+      <Field label={tr("experts.revisionTitle")}>
         <input className="input" value={v.title} onChange={(x) => setV({ ...v, title: x.target.value })} />
       </Field>
       <ol className="space-y-2">
@@ -441,14 +462,14 @@ function OutlineForm({ value, apply, busy }: { value: z.infer<typeof StoryOutlin
               <span className="muted text-xs">{i + 1}.</span>
               <input
                 className="input flex-1"
-                aria-label={`Chapter ${i + 1} title`}
+                aria-label={tr("experts.chapterTitleAria", { number: i + 1 })}
                 value={c.title}
                 onChange={(x) => setChapter(i, "title", x.target.value)}
               />
               <button
                 type="button"
                 className="btn-ghost p-1.5 text-red-500"
-                aria-label={`Remove chapter ${i + 1}`}
+                aria-label={tr("experts.removeChapterAria", { number: i + 1 })}
                 disabled={v.chapters.length === 1}
                 onClick={() => setV({ ...v, chapters: v.chapters.filter((_, n) => n !== i) })}
               >
@@ -457,7 +478,7 @@ function OutlineForm({ value, apply, busy }: { value: z.infer<typeof StoryOutlin
             </div>
             <textarea
               className="input mt-1 min-h-16 text-sm"
-              aria-label={`Chapter ${i + 1} summary`}
+              aria-label={tr("experts.chapterSummaryAria", { number: i + 1 })}
               value={c.summary}
               onChange={(x) => setChapter(i, "summary", x.target.value)}
             />
@@ -470,10 +491,10 @@ function OutlineForm({ value, apply, busy }: { value: z.infer<typeof StoryOutlin
           className="btn-secondary"
           onClick={() => setV({ ...v, chapters: [...v.chapters, { title: "", summary: "" }] })}
         >
-          <Plus className="size-4" /> Chapter
+          <Plus className="size-4" /> {tr("qa.chapterFallback")}{" "}
         </button>
         <button type="button" className="btn-primary" disabled={busy} onClick={submit}>
-          {busy ? <Spinner /> : <Check className="size-4" />} Save outline
+          {busy ? <Spinner /> : <Check className="size-4" />} {tr("experts.saveOutline")}{" "}
         </button>
       </div>
     </div>
@@ -501,28 +522,28 @@ function YoutubeForm({ value, apply, busy }: { value: z.infer<typeof YoutubePack
   };
   return (
     <div className="space-y-3">
-      <Field label="Titles" hint="One per line, strongest first.">
+      <Field label={tr("experts.titles")} hint={tr("experts.onePerLineStrongestFirst")}>
         <textarea className="input min-h-20 text-sm" value={titles} onChange={(x) => setTitles(x.target.value)} />
       </Field>
-      <Field label="Description">
+      <Field label={tr("dashboard.description")}>
         <textarea
           className="input min-h-32 text-sm"
           value={description}
           onChange={(x) => setDescription(x.target.value)}
         />
       </Field>
-      <Field label="Tags" hint="Comma separated.">
+      <Field label={tr("experts.tags")} hint={tr("experts.commaSeparated")}>
         <input className="input" value={tags} onChange={(x) => setTags(x.target.value)} />
       </Field>
-      <Field label="Pinned comment">
+      <Field label={tr("exports.pinnedComment")}>
         <input className="input" value={pinnedComment} onChange={(x) => setPinnedComment(x.target.value)} />
       </Field>
-      <Field label="Thumbnail headlines" hint="One per line.">
+      <Field label={tr("experts.thumbnailHeadlines")} hint={tr("experts.onePerLine")}>
         <textarea className="input min-h-16 text-sm" value={headlines} onChange={(x) => setHeadlines(x.target.value)} />
       </Field>
       <div className="flex justify-end">
         <button type="button" className="btn-primary" disabled={busy} onClick={submit}>
-          {busy ? <Spinner /> : <Check className="size-4" />} Replace YouTube text
+          {busy ? <Spinner /> : <Check className="size-4" />} {tr("experts.replaceYouTubeText")}{" "}
         </button>
       </div>
     </div>

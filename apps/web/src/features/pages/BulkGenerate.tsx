@@ -4,6 +4,7 @@ import { Sparkles } from "lucide-react";
 import { useState } from "react";
 import { post } from "../../api/client.ts";
 import { ConfirmDialog, fmt, Spinner, toast } from "../../components/ui.tsx";
+import { t as tr } from "../../i18n/index.tsx";
 import { AiChip, useAiBody } from "../ai/AiPicker.tsx";
 import { useInvalidateBatches } from "../generation/BatchStatus.tsx";
 
@@ -19,7 +20,11 @@ type Scope = {
 
 /** What the run makes, in the words the dialog uses. */
 type Noun = { one: string; many: string; missing: string };
-const PANELS: Noun = { one: "panel", many: "panels", missing: "Only panels without artwork" };
+const PANELS: Noun = {
+  one: tr("pages.nounPanel"),
+  many: tr("pages.nounPanels"),
+  missing: tr("pages.nounPanelsMissing"),
+};
 type Estimate = {
   confirmRequired?: boolean;
   count: number;
@@ -63,14 +68,18 @@ export function PreflightNotes({ preflight: f }: { preflight: Preflight }) {
   const notes: string[] = [];
   for (const c of f.characterWarnings)
     notes.push(
-      `${c.name} v${c.versionNumber} (in ${c.panels} panel${c.panels === 1 ? "" : "s"}) is described with ${c.terms.map((t) => `“${t}”`).join(", ")}`,
+      tr("pages.warnCharacter", {
+        name: c.name,
+        version: c.versionNumber,
+        panels: tr("cast.panelCount", { count: c.panels }),
+        terms: c.terms.map((x) => `“${x}”`).join(", "),
+      }),
     );
   const panelTerms = f.harmVocabulary.terms.filter((t) => !f.characterWarnings.some((c) => c.terms.includes(t.term)));
-  if (panelTerms.length) notes.push(`Panel text uses ${panelTerms.map((t) => `“${t.term}” (${t.panels})`).join(", ")}`);
+  if (panelTerms.length)
+    notes.push(tr("pages.warnPanelTerms", { list: panelTerms.map((x) => `“${x.term}” (${x.panels})`).join(", ") }));
   if (f.distress.panels)
-    notes.push(
-      `${f.distress.panels} panel${f.distress.panels === 1 ? "" : "s"} combine a lone figure with dark or underlit lighting and a distressed mood or high/tilted camera`,
-    );
+    notes.push(tr("pages.warnDistress", { panels: tr("cast.panelCount", { count: f.distress.panels }) }));
   for (const r of f.staleReferences)
     notes.push(
       `${r.name} v${r.versionNumber}'s approved reference was made from an older description (${r.panels} panels)`,
@@ -82,16 +91,13 @@ export function PreflightNotes({ preflight: f }: { preflight: Preflight }) {
   if (!notes.length) return null;
   return (
     <div className="rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs">
-      <p className="mb-1 font-medium text-amber-700 dark:text-amber-300">Likely to be blocked or drift</p>
+      <p className="mb-1 font-medium text-amber-700 dark:text-amber-300">{tr("pages.likelyToBeBlockedOrDrift")}</p>
       <ul className="list-disc space-y-0.5 pl-4">
         {notes.map((n) => (
           <li key={n}>{n}</li>
         ))}
       </ul>
-      <p className="muted mt-1">
-        Image content filters (Meta Muse especially) block these combinations some of the time even in harmless scenes.
-        Fix the wording or regenerate the reference first, or generate anyway.
-      </p>
+      <p className="muted mt-1">{tr("pages.imageContentFiltersMetaMuseEspeciallyBlockTheseC")} </p>
     </div>
   );
 }
@@ -162,17 +168,19 @@ export function BulkGenerateButton({
         { ...aiImage(), scope: kind ? { ...scope, referenceKind: kind } : scope, onlyMissing, confirm: true, batch },
       );
       setEstimate(null);
-      if (!r.batchId) toast.info("Nothing to generate");
+      if (!r.batchId) toast.info(tr("pages.nothingToGenerate"));
       else {
         await invalidateBatches();
         toast.success(
           batch
-            ? `Sent ${r.jobs.length} ${r.jobs.length === 1 ? noun.one : noun.many} to a provider batch — results within 24h`
-            : `Queued ${r.jobs.length} ${r.jobs.length === 1 ? noun.one : noun.many}`,
+            ? tr("pages.batchSent", { count: r.jobs.length, noun: r.jobs.length === 1 ? noun.one : noun.many })
+            : tr("pages.queuedCount", { count: r.jobs.length, noun: r.jobs.length === 1 ? noun.one : noun.many }),
         );
       }
       if (r.failures?.length)
-        toast.error(`${r.failures.length} ${noun.many} could not be queued: ${r.failures[0]!.error}`);
+        toast.error(
+          tr("pages.queueFailures", { count: r.failures.length, noun: noun.many, error: r.failures[0]!.error }),
+        );
     } catch (e) {
       toast.error(e);
     } finally {
@@ -190,7 +198,7 @@ export function BulkGenerateButton({
       <ConfirmDialog
         open={Boolean(estimate)}
         title={label}
-        confirmLabel={nothing ? "Nothing to queue" : `Generate ${estimate?.count ?? 0}`}
+        confirmLabel={nothing ? tr("pages.nothingToQueue") : `Generate ${estimate?.count ?? 0}`}
         busy={busy}
         disabled={nothing}
         onClose={() => setEstimate(null)}
@@ -201,7 +209,7 @@ export function BulkGenerateButton({
             {kinds && (
               <div className="space-y-1 rounded-md bg-[var(--panel-2)] p-2 text-sm">
                 <label className="flex items-center gap-2">
-                  <span className="shrink-0">Draw</span>
+                  <span className="shrink-0">{tr("pages.draw")}</span>
                   <select
                     className="input"
                     value={kind}
@@ -220,7 +228,7 @@ export function BulkGenerateButton({
                 </label>
                 {estimate.existing && (
                   <p className="muted text-xs">
-                    Already have:{" "}
+                    {tr("pages.alreadyHave")}{" "}
                     {kinds
                       .map((k) => `${estimate.existing?.[k.value] ?? 0} with a ${k.label.toLowerCase()}`)
                       .join(", ")}
@@ -231,35 +239,35 @@ export function BulkGenerateButton({
             )}
             {nothing ? (
               <p>
-                <strong>Nothing to generate.</strong> All {estimate.total ?? estimate.skipped} {noun.many} are skipped
+                <strong>{tr("pages.nothingToGenerate2")}</strong> {tr("comments.all")}{" "}
+                {estimate.total ?? estimate.skipped} {noun.many} are skipped
                 {skippedText(estimate) ? `: ${skippedText(estimate)}` : ""}.
                 {estimate.skippedReasons?.inProgress
-                  ? " Their progress is shown in the batch status on this screen and at the bottom of the window."
+                  ? tr("pages.theirProgressIsShownInTheBatchStatusOnThisScreen")
                   : ""}
               </p>
             ) : (
               <>
                 <p>
-                  This will queue <strong>{estimate.count}</strong> individual image generation
+                  {tr("pages.thisWillQueue")} <strong>{estimate.count}</strong> individual image generation
                   {estimate.count === 1 ? "" : "s"}
                   {skippedText(estimate) ? ` (skipped: ${skippedText(estimate)})` : ""}.
                 </p>
                 <p>
-                  Estimated cost:{" "}
+                  {tr("pages.estimatedCost")}{" "}
                   <strong>
                     {/* The response says which mode it priced, so a price is never shown against the other one. */}
                     {estimate.batch !== batch
-                      ? "re-pricing…"
+                      ? tr("pages.repricing")
                       : estimate.estimatedUsd === null
-                        ? "unknown (no rate snapshot)"
+                        ? tr("pages.unknownPrice")
                         : `≈ ${fmt.usd(estimate.estimatedUsd)}`}
                   </strong>
-                  <span className="muted"> — rough estimate; actual provider usage is recorded per job.</span>
+                  <span className="muted"> — {tr("pages.roughEstimate")}</span>
                 </p>
                 {estimate.credentials && !estimate.credentials.image && !estimate.credentials.mockMode && (
                   <p className="rounded-md bg-amber-500/10 p-2 text-xs text-amber-700 dark:text-amber-300">
-                    You have no image-capable API key saved. This server has no shared keys, so these jobs will fail
-                    until you add one in Account → AI providers.
+                    {tr("pages.youHaveNoImageCapableAPIKeySavedThisServerHasNoS")}{" "}
                   </p>
                 )}
                 <label className="flex items-start gap-2 rounded-md bg-[var(--panel-2)] p-2 text-sm">
@@ -277,7 +285,7 @@ export function BulkGenerateButton({
                     }}
                   />
                   <span>
-                    <strong>Send as a provider batch</strong> — half price, results within 24h (often sooner).
+                    <strong>{tr("pages.sendAsAProviderBatch")}</strong> — half price, results within 24h (often sooner).
                     <span className="muted">
                       {" "}
                       {noun.many[0]!.toUpperCase() + noun.many.slice(1)} wait at the provider instead of generating now.
@@ -288,7 +296,7 @@ export function BulkGenerateButton({
                 {estimate.preflight && <PreflightNotes preflight={estimate.preflight} />}
                 {estimate.provider && (
                   <p className="muted text-xs">
-                    Using {estimate.provider.provider} · {estimate.provider.model}
+                    {tr("pages.using")} {estimate.provider.provider} · {estimate.provider.model}
                   </p>
                 )}
                 {estimate.budget?.limitUsd != null && (
@@ -299,7 +307,8 @@ export function BulkGenerateButton({
                         : "muted text-sm"
                     }
                   >
-                    Project budget: {fmt.usd(estimate.budget.spentUsd)} of {fmt.usd(estimate.budget.limitUsd)} spent
+                    {tr("pages.projectBudget")} {fmt.usd(estimate.budget.spentUsd)} of{" "}
+                    {fmt.usd(estimate.budget.limitUsd)} spent
                     {estimate.budget.spentUsd + (estimate.estimatedUsd ?? 0) >= estimate.budget.limitUsd
                       ? " — this batch would go over; you'll be asked to confirm."
                       : ` — ${fmt.usd(estimate.budget.remainingUsd ?? 0)} left.`}

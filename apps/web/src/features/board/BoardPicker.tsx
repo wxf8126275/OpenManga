@@ -3,6 +3,7 @@ import { useState } from "react";
 import { post } from "../../api/client.ts";
 import { useAction } from "../../api/hooks.ts";
 import { AssetImage } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 import { useProjectId } from "../project/ProjectLayout.tsx";
 import { useBoard } from "./BoardPage.tsx";
 
@@ -23,24 +24,24 @@ export function BoardGuidePicker({
   const board = useBoard(projectId);
   const use = useAction((id: string) => post(`/board-items/${id}/use`, { target: "guide", panelId, strength }), {
     invalidate,
-    success: "Layout guide set from the board",
+    success: t("board.layoutGuideFromBoard"),
     onSuccess: () => setOpen(false),
   });
   if (!board.data?.length) return null;
   return (
     <>
       <button type="button" className="btn-secondary text-xs" disabled={disabled} onClick={() => setOpen(!open)}>
-        <LayoutDashboard className="size-3.5" /> From board
+        <LayoutDashboard className="size-3.5" /> {t("board.fromBoard")}{" "}
       </button>
       {open && (
-        <div className="grid w-full grid-cols-4 gap-1" role="listbox" aria-label="Board images">
+        <div className="grid w-full grid-cols-4 gap-1" role="listbox" aria-label={t("board.boardImages")}>
           {board.data.map((it) => (
             <button
               key={it.id}
               type="button"
               role="option"
               aria-selected={false}
-              aria-label={it.note || "Board image"}
+              aria-label={it.note || t("board.boardImage")}
               className="rounded border border-[var(--border)] hover:border-accent-500"
               disabled={use.isPending}
               onClick={() => use.mutate(it.id)}

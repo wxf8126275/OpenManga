@@ -18,6 +18,7 @@ import {
   toast,
   useAutosave,
 } from "../../components/ui.tsx";
+import { t as tr } from "../../i18n/index.tsx";
 import { AiChip, useAiBody } from "../ai/AiPicker.tsx";
 import { useProject, useProjectId } from "../project/ProjectLayout.tsx";
 import { StaleChapters, useStaleness } from "../project/StaleChapters.tsx";
@@ -39,12 +40,12 @@ export function StoryPage() {
     () =>
       onProjectEvent((e) => {
         if (e.type === "job.updated" && e.kind === "story_rewrite" && e.status === "completed")
-          toast.success("AI rewrite saved as a new revision");
+          toast.success(tr("story.aIRewriteSavedAsANewRevision"));
         if (e.type === "job.updated" && e.kind === "ad_script") {
           if (e.status === "completed") {
-            toast.success("Ad script saved as a new revision");
+            toast.success(tr("story.adScriptSavedAsANewRevision"));
             void qc.invalidateQueries({ queryKey: qk.story(projectId) });
-          } else if (e.status === "failed") toast.error("The ad script could not be written");
+          } else if (e.status === "failed") toast.error(tr("story.theAdScriptCouldNotBeWritten"));
         }
         if (e.type === "analysis.updated" && e.status === "completed") setAnalysisId(String(e.analysisId));
       }),
@@ -78,7 +79,7 @@ export function StoryPage() {
       const r = await post<{ analysis: StoryAnalysisRow }>(`/story-revisions/${latest.id}/analyze`, aiText());
       setAnalysisId(r.analysis.id);
       await qc.invalidateQueries({ queryKey: qk.story(projectId) });
-      toast.info("Analysis queued");
+      toast.info(tr("story.analysisQueued"));
     } catch (e) {
       toast.error(e);
     } finally {
@@ -89,26 +90,27 @@ export function StoryPage() {
   return (
     <div className="mx-auto max-w-7xl p-4 sm:p-6">
       <PageHeader
-        title="Story"
-        subtitle="Every analysis references a specific revision. Analyzed revisions are locked; editing forks a new revision."
+        title={tr("project.stageStory")}
+        subtitle={tr("story.everyAnalysisReferencesASpecificRevisionAnalyzed")}
         actions={
           <>
             <button
               type="button"
               className="btn-secondary"
               onClick={() => setAdOpen(true)}
-              title="Write an ad's script from a brief"
+              title={tr("story.writeAnAdsScriptFromABrief")}
             >
-              <Megaphone className="size-4" /> Ad from a brief
+              <Megaphone className="size-4" /> {tr("story.adFromABrief")}{" "}
             </button>
             {latest && (
               <>
                 <button type="button" className="btn-secondary" onClick={() => setRewriteOpen(true)}>
-                  <Wand2 className="size-4" /> AI rewrite
+                  <Wand2 className="size-4" /> {tr("story.aIRewrite")}{" "}
                 </button>
                 <AiChip cap="text" />
                 <button type="button" className="btn-primary" onClick={analyze} disabled={analyzing}>
-                  {analyzing ? <Spinner /> : <Sparkles className="size-4" />} Analyze revision {latest.revisionNumber}
+                  {analyzing ? <Spinner /> : <Sparkles className="size-4" />} {tr("story.analyzeRevision")}{" "}
+                  {latest.revisionNumber}
                 </button>
               </>
             )}
@@ -129,7 +131,7 @@ export function StoryPage() {
           <aside className="space-y-4">
             <div className="card p-3">
               <h3 className="mb-2 flex items-center gap-1.5 text-sm font-medium">
-                <History className="size-4" /> Revisions
+                <History className="size-4" /> {tr("story.revisions")}{" "}
               </h3>
               <ul className="max-h-72 space-y-1 overflow-y-auto">
                 {data.revisions.map((r) => (
@@ -143,7 +145,9 @@ export function StoryPage() {
                       )}
                     >
                       <div className="flex items-center justify-between gap-1">
-                        <span className="font-medium">Rev {r.revisionNumber}</span>
+                        <span className="font-medium">
+                          {tr("story.rev")} {r.revisionNumber}
+                        </span>
                         <span className="muted text-[11px]">{r.source.replace("_", " ")}</span>
                       </div>
                       <div className="muted text-[11px]">
@@ -155,9 +159,9 @@ export function StoryPage() {
               </ul>
             </div>
             <div className="card p-3">
-              <h3 className="mb-2 text-sm font-medium">Analyses</h3>
+              <h3 className="mb-2 text-sm font-medium">{tr("story.analyses")}</h3>
               {!data.analyses.length && (
-                <p className="muted text-xs">Run an analysis to extract cast, world and chapters.</p>
+                <p className="muted text-xs">{tr("story.runAnAnalysisToExtractCastWorldAndChapters")}</p>
               )}
               <ul className="space-y-1">
                 {data.analyses.map((a) => {
@@ -173,7 +177,7 @@ export function StoryPage() {
                         )}
                       >
                         <span>
-                          Rev {rev?.revisionNumber ?? "?"} · {fmt.ago(a.createdAt)}
+                          {tr("story.rev")} {rev?.revisionNumber ?? "?"} · {fmt.ago(a.createdAt)}
                         </span>
                         <StatusChip status={a.status} />
                       </button>
@@ -187,7 +191,7 @@ export function StoryPage() {
       )}
       {selectedAnalysis && (selectedAnalysis.status === "completed" || selectedAnalysis.status === "applied") && (
         <section className="mt-8">
-          <h2 className="mb-3 text-lg font-semibold">Analysis review</h2>
+          <h2 className="mb-3 text-lg font-semibold">{tr("story.analysisReview")}</h2>
           <AnalysisReview analysis={selectedAnalysis} projectId={projectId} />
         </section>
       )}
@@ -197,13 +201,15 @@ export function StoryPage() {
           onShowSpan={(revisionId, start, end) => {
             if (revisionId !== latest?.id) {
               setViewRevisionId(revisionId);
-              toast.info(`The report is for an earlier revision: characters ${start}–${end} of it`);
+              toast.info(tr("story.reportEarlierRevision", { start, end }));
               return;
             }
             setViewRevisionId(null);
             // The editor holds the latest revision; select the span in it and bring it into view.
             requestAnimationFrame(() => {
-              const t = document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Story content"]');
+              const t = document.querySelector<HTMLTextAreaElement>(
+                `textarea[aria-label="${tr("story.storyContent")}"]`,
+              );
               if (!t) return;
               t.focus();
               t.setSelectionRange(start, end);
@@ -217,7 +223,7 @@ export function StoryPage() {
       <ChangedChapters projectId={projectId} />
       {data.analyses.some((a) => a.status === "pending") && (
         <div className="card mt-6 flex items-center gap-2 p-3 text-sm">
-          <Spinner /> An analysis is running. Results appear here automatically.
+          <Spinner /> {tr("story.anAnalysisIsRunningResultsAppearHereAutomaticall")}{" "}
         </div>
       )}
       {latest && <RewriteModal open={rewriteOpen} onClose={() => setRewriteOpen(false)} revisionId={latest.id} />}
@@ -244,7 +250,7 @@ function StoryEditor({ revision, projectId }: { revision: StoryRevisionRow; proj
     });
     setBase({ id: r.revision.id, sha: r.revision.contentSha256, locked: Boolean(r.revision.lockedAt) });
     if (r.forked) {
-      toast.info(`Saved as new revision ${r.revision.revisionNumber} (previous revision is locked by an analysis)`);
+      toast.info(tr("story.savedAsNewRevisionLocked", { number: r.revision.revisionNumber }));
     }
     await qc.invalidateQueries({ queryKey: qk.story(projectId) });
   });
@@ -255,12 +261,12 @@ function StoryEditor({ revision, projectId }: { revision: StoryRevisionRow; proj
           className="input max-w-sm font-medium"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="Untitled"
-          aria-label="Story title"
+          placeholder={tr("story.untitled")}
+          aria-label={tr("story.storyTitle")}
         />
         <span className="muted text-xs">
-          Rev {revision.revisionNumber} · {revision.inputKind}
-          {base.locked ? " · locked (edits fork a new revision)" : ""}
+          {tr("story.rev")} {revision.revisionNumber} · {revision.inputKind}
+          {base.locked ? tr("story.lockedSuffix") : ""}
         </span>
         <span className="ml-auto">
           <SaveIndicator state={state} />
@@ -269,8 +275,10 @@ function StoryEditor({ revision, projectId }: { revision: StoryRevisionRow; proj
       {newer && (
         <div className="mb-3 flex items-center justify-between gap-2 rounded-lg border border-accent-500/40 bg-accent-600/10 p-2 text-sm">
           <span>
-            Revision {revision.revisionNumber} ({revision.source.replace("_", " ")}) is newer than the text you are
-            editing.
+            {tr("story.newerRevisionNotice", {
+              number: revision.revisionNumber,
+              source: revision.source.replace("_", " "),
+            })}
           </span>
           <button
             type="button"
@@ -282,7 +290,7 @@ function StoryEditor({ revision, projectId }: { revision: StoryRevisionRow; proj
               setBase({ id: revision.id, sha: revision.contentSha256, locked: Boolean(revision.lockedAt) });
             }}
           >
-            Load revision {revision.revisionNumber}
+            {tr("story.loadRevision")} {revision.revisionNumber}
           </button>
         </div>
       )}
@@ -290,10 +298,12 @@ function StoryEditor({ revision, projectId }: { revision: StoryRevisionRow; proj
         className="input min-h-[60vh] font-mono text-sm leading-relaxed"
         value={content}
         onChange={(e) => setContent(e.target.value)}
-        aria-label="Story content"
+        aria-label={tr("story.storyContent")}
         spellCheck
       />
-      <div className="muted mt-1 text-right text-xs">{content.length.toLocaleString()} characters</div>
+      <div className="muted mt-1 text-right text-xs">
+        {tr("story.charactersCount", { count: content.length.toLocaleString() })}
+      </div>
     </div>
   );
 }
@@ -311,14 +321,14 @@ function RevisionViewer({ id, projectId, onClose }: { id: string; projectId: str
     <div className="card p-4">
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <div className="font-medium">
-          Revision {r.revisionNumber}{" "}
+          {tr("story.revision")} {r.revisionNumber}{" "}
           <span className="muted text-xs">
-            ({r.source.replace("_", " ")}, {fmt.date(r.createdAt)}) · read-only
+            ({r.source.replace("_", " ")}, {fmt.date(r.createdAt)}) · {tr("story.readOnly")}
           </span>
         </div>
         <div className="ml-auto flex gap-2">
           <button type="button" className="btn-secondary" onClick={onClose}>
-            Back to latest
+            {tr("story.backToLatest")}{" "}
           </button>
           <button
             type="button"
@@ -333,7 +343,7 @@ function RevisionViewer({ id, projectId, onClose }: { id: string; projectId: str
                   inputKind: r.inputKind,
                 });
                 await qc.invalidateQueries({ queryKey: qk.story(projectId) });
-                toast.success("Restored as a new revision");
+                toast.success(tr("story.restoredAsANewRevision"));
                 onClose();
               } catch (e) {
                 toast.error(e);
@@ -342,7 +352,7 @@ function RevisionViewer({ id, projectId, onClose }: { id: string; projectId: str
               }
             }}
           >
-            Restore as new revision
+            {tr("story.restoreAsNewRevision")}{" "}
           </button>
         </div>
       </div>
@@ -358,14 +368,14 @@ function NewStory({ projectId }: { projectId: string }) {
   const [content, setContent] = useState("");
   const [busy, setBusy] = useState(false);
   return (
-    <EmptyState title="No story yet" action={null}>
+    <EmptyState title={tr("story.noStoryYet")} action={null}>
       <div className="mt-2 w-full max-w-2xl text-left">
         <textarea
           className="input min-h-60 font-mono text-sm"
           value={content}
           onChange={(e) => setContent(e.target.value)}
-          placeholder="Paste a story, chapter, outline, screenplay or idea…"
-          aria-label="Story content"
+          placeholder={tr("story.pasteAStoryChapterOutlineScreenplayOrIdea")}
+          aria-label={tr("story.storyContent")}
         />
         <button
           type="button"
@@ -383,7 +393,7 @@ function NewStory({ projectId }: { projectId: string }) {
             }
           }}
         >
-          {busy && <Spinner />} Save story
+          {busy && <Spinner />} {tr("story.saveStory")}{" "}
         </button>
       </div>
     </EmptyState>
@@ -398,12 +408,12 @@ function RewriteModal({ open, onClose, revisionId }: { open: boolean; onClose: (
     <Modal
       open={open}
       onClose={onClose}
-      title="AI rewrite"
+      title={tr("story.aIRewrite")}
       footer={
         <>
           <AiChip cap="text" className="mr-auto" />
           <button type="button" className="btn-secondary" onClick={onClose}>
-            Cancel
+            {tr("common.cancel")}{" "}
           </button>
           <button
             type="button"
@@ -413,7 +423,7 @@ function RewriteModal({ open, onClose, revisionId }: { open: boolean; onClose: (
               setBusy(true);
               try {
                 await post(`/story-revisions/${revisionId}/rewrite`, { ...aiRewrite(), instruction });
-                toast.info("Rewrite queued. It will appear as a new revision.");
+                toast.info(tr("story.rewriteQueuedItWillAppearAsANewRevision"));
                 setInstruction("");
                 onClose();
               } catch (e) {
@@ -423,20 +433,18 @@ function RewriteModal({ open, onClose, revisionId }: { open: boolean; onClose: (
               }
             }}
           >
-            {busy && <Spinner />} Queue rewrite
+            {busy && <Spinner />} {tr("story.queueRewrite")}{" "}
           </button>
         </>
       }
     >
-      <p className="muted mb-2 text-sm">
-        The text model rewrites the current revision into a new revision. The original is never overwritten.
-      </p>
+      <p className="muted mb-2 text-sm">{tr("story.theTextModelRewritesTheCurrentRevisionIntoANewRe")} </p>
       <textarea
         className="input min-h-28"
         value={instruction}
         onChange={(e) => setInstruction(e.target.value)}
-        placeholder="e.g. Tighten pacing, add more dialogue between Woo Jin and Do-yun, end on a cliffhanger."
-        aria-label="Rewrite instruction"
+        placeholder={tr("story.rewritePlaceholder")}
+        aria-label={tr("story.rewriteInstruction")}
       />
     </Modal>
   );
@@ -514,12 +522,12 @@ function AdBriefModal({ open, onClose, projectId }: { open: boolean; onClose: ()
     <Modal
       open={open}
       onClose={onClose}
-      title="Ad from a brief"
+      title={tr("story.adFromABrief")}
       footer={
         <>
           <AiChip cap="text" className="mr-auto" />
           <button type="button" className="btn-secondary" onClick={onClose}>
-            Cancel
+            {tr("common.cancel")}{" "}
           </button>
           <button
             type="button"
@@ -529,7 +537,7 @@ function AdBriefModal({ open, onClose, projectId }: { open: boolean; onClose: ()
               setBusy(true);
               try {
                 await post(`/projects/${projectId}/ad-script`, { ...aiText(), brief });
-                toast.info("Writing the ad script. It will appear as a new revision.");
+                toast.info(tr("story.writingTheAdScriptItWillAppearAsANewRevision"));
                 onClose();
               } catch (e) {
                 toast.error(e);
@@ -538,38 +546,35 @@ function AdBriefModal({ open, onClose, projectId }: { open: boolean; onClose: ()
               }
             }}
           >
-            {busy && <Spinner />} Write the script
+            {busy && <Spinner />} {tr("story.writeTheScript")}{" "}
           </button>
         </>
       }
     >
       <div className="space-y-2">
-        <p className="muted text-sm">
-          The script comes back as scenes, each with what is seen, the voiceover and any text on screen, timed to the
-          length. It is saved as a new revision of the story. Then analyse and plan it, draw the shots and animate them.
-        </p>
-        {field("product", "Product or service", "e.g. Glowtide, a desk lamp that wakes you with sunrise light", true)}
-        {field("audience", "Audience", "e.g. people who work late and wake up tired")}
-        {field("message", "The one thing to remember", "e.g. wake up with light, not an alarm")}
+        <p className="muted text-sm">{tr("story.theScriptComesBackAsScenesEachWithWhatIsSeenTheV")} </p>
+        {field("product", tr("story.adProduct"), tr("story.adProductPlaceholder"), true)}
+        {field("audience", tr("story.adAudience"), tr("story.adAudiencePlaceholder"))}
+        {field("message", tr("story.adMessage"), tr("story.adMessagePlaceholder"))}
         <div className="grid grid-cols-2 gap-2">
-          {field("offer", "Offer", "e.g. 30% off this week")}
-          {field("callToAction", "Call to action", "e.g. Order at glowtide.com")}
+          {field("offer", tr("story.adOffer"), tr("story.adOfferPlaceholder"))}
+          {field("callToAction", tr("story.adCta"), tr("story.adCtaPlaceholder"))}
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <Field label="Length (seconds)">
+          <Field label={tr("story.lengthSeconds")}>
             <input
               className="input"
               type="number"
               min={10}
               max={600}
-              aria-label="Length (seconds)"
+              aria-label={tr("story.lengthSeconds")}
               value={brief.lengthSeconds}
               onChange={set("lengthSeconds")}
             />
           </Field>
-          {field("tone", "Tone", "e.g. warm, calm, premium")}
+          {field("tone", tr("story.adTone"), tr("story.adTonePlaceholder"))}
         </div>
-        {field("notes", "Notes", "Brand rules, claims to avoid, words to use", true)}
+        {field("notes", tr("story.adNotes"), tr("story.adNotesPlaceholder"), true)}
       </div>
     </Modal>
   );

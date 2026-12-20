@@ -15,6 +15,7 @@ import {
   StatusChip,
   TagInput,
 } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 import { BulkGenerateButton } from "../pages/BulkGenerate.tsx";
 import { useProjectId } from "../project/ProjectLayout.tsx";
 
@@ -33,7 +34,7 @@ export function CastPage() {
   });
   const restore = useAction((id: string) => post(`/characters/${id}/restore`), {
     invalidate: [qk.cast(projectId)],
-    success: "Character restored",
+    success: t("cast.characterRestored"),
   });
   const q = text.trim().toLowerCase();
   const list = (data?.characters ?? []).filter(
@@ -45,34 +46,34 @@ export function CastPage() {
   return (
     <div className="p-6">
       <PageHeader
-        title="Cast"
-        subtitle="Canonical characters, their appearance versions and identity references."
+        title={t("route.cast")}
+        subtitle={t("cast.canonicalCharactersTheirAppearanceVersionsAndIde")}
         actions={
           <>
             <button type="button" className="btn-secondary" onClick={() => setTrash(!trash)}>
-              {trash ? "Show active" : "Trash"}
+              {trash ? t("cast.showActive") : t("dashboard.trash")}
             </button>
             {!trash && (
               <BulkGenerateButton
                 projectId={projectId}
                 scope={{ references: "character" }}
-                label="Generate all character references"
+                label={t("cast.generateAllCharacterReferences")}
                 className="btn-secondary"
                 noun={{
-                  one: "character reference",
-                  many: "character references",
-                  missing: "Only characters without this kind of reference",
+                  one: t("cast.referenceNounOne"),
+                  many: t("cast.referenceNounMany"),
+                  missing: t("cast.referenceNounMissing"),
                 }}
                 kinds={[
-                  { value: "full_body", label: "Full body" },
-                  { value: "portrait", label: "Portrait" },
-                  { value: "multi_angle", label: "Turnaround" },
-                  { value: "expression_sheet", label: "Expression sheet" },
+                  { value: "full_body", label: t("cast.fullBody") },
+                  { value: "portrait", label: t("cast.portrait") },
+                  { value: "multi_angle", label: t("cast.turnaround") },
+                  { value: "expression_sheet", label: t("cast.expressionSheet") },
                 ]}
               />
             )}
             <button type="button" className="btn-primary" onClick={() => setAdding(true)}>
-              <Plus className="size-4" /> Add character
+              <Plus className="size-4" /> {t("cast.addCharacter")}{" "}
             </button>
           </>
         }
@@ -80,18 +81,18 @@ export function CastPage() {
       <div className="mb-4 flex flex-wrap gap-2">
         <input
           className="input max-w-xs"
-          placeholder="Filter by name or alias"
+          placeholder={t("cast.filterByNameOrAlias")}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          aria-label="Filter characters"
+          aria-label={t("cast.filterCharacters")}
         />
         <select
           className="input w-auto"
           value={role}
           onChange={(e) => setRole(e.target.value)}
-          aria-label="Filter by role"
+          aria-label={t("cast.filterByRole")}
         >
-          <option value="">All roles</option>
+          <option value="">{t("cast.allRoles")}</option>
           {ROLES.map((r) => (
             <option key={r} value={r}>
               {r}
@@ -102,8 +103,11 @@ export function CastPage() {
       <ErrorBox error={error} onRetry={() => refetch()} />
       {isLoading && <Spinner className="size-6" />}
       {data && !list.length && (
-        <EmptyState icon={<Users className="size-8" />} title={trash ? "Trash is empty" : "No characters yet"}>
-          {trash ? null : "Analyze your story to extract the cast automatically, or add characters manually."}
+        <EmptyState
+          icon={<Users className="size-8" />}
+          title={trash ? t("cast.trashIsEmpty") : t("cast.noCharactersYet")}
+        >
+          {trash ? null : t("cast.analyzeYourStoryToExtractTheCastAutomaticallyOrA")}
         </EmptyState>
       )}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
@@ -140,14 +144,14 @@ export function CastPage() {
               <div className="flex flex-wrap items-center gap-1 text-xs">
                 <StatusChip status={c.referenceStatus} label={`ref: ${c.referenceStatus}`} />
                 {c.sourceId && (
-                  <span className="chip" title="Follows the series library: change it there, then sync">
+                  <span className="chip" title={t("cast.followsTheSeriesLibraryChangeItThereThenSync")}>
                     from series
                   </span>
                 )}
                 {c.staleReferences > 0 && (
                   <span
                     className="chip bg-amber-500/15 text-amber-600"
-                    title="Reference made from an older description"
+                    title={t("cast.referenceMadeFromAnOlderDescription")}
                   >
                     stale ref
                   </span>
@@ -155,14 +159,12 @@ export function CastPage() {
                 {c.contentWarnings > 0 && (
                   <span
                     className="chip bg-amber-500/15 text-amber-600"
-                    title="Description wording that image moderators often block"
+                    title={t("cast.descriptionWordingThatImageModeratorsOftenBlock")}
                   >
-                    {c.contentWarnings} wording warning{c.contentWarnings === 1 ? "" : "s"}
+                    {t("cast.wordingWarnings", { count: c.contentWarnings })}
                   </span>
                 )}
-                <span className="muted">
-                  {c.appearances} panel{c.appearances === 1 ? "" : "s"}
-                </span>
+                <span className="muted">{t("cast.panelCount", { count: c.appearances })}</span>
               </div>
               {c.aliases.length > 0 && (
                 <div className="muted truncate text-xs" title={c.aliases.map((a) => a.alias).join(", ")}>
@@ -175,7 +177,7 @@ export function CastPage() {
                   className="btn-secondary mt-1 w-full text-xs"
                   onClick={() => restore.mutate(c.id)}
                 >
-                  <RotateCcw className="size-3" /> Restore
+                  <RotateCcw className="size-3" /> {t("dashboard.restore")}{" "}
                 </button>
               )}
             </div>
@@ -219,7 +221,7 @@ function AddCharacterModal({ open, onClose, projectId }: { open: boolean; onClos
       }),
     {
       invalidate: [qk.cast(projectId)],
-      success: "Character added",
+      success: t("cast.characterAdded"),
       onSuccess: () => {
         setF(empty);
         onClose();
@@ -236,11 +238,11 @@ function AddCharacterModal({ open, onClose, projectId }: { open: boolean; onClos
     <Modal
       open={open}
       onClose={onClose}
-      title="Add character"
+      title={t("cast.addCharacter")}
       footer={
         <>
           <button type="button" className="btn-secondary" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}{" "}
           </button>
           <button
             type="button"
@@ -248,7 +250,7 @@ function AddCharacterModal({ open, onClose, projectId }: { open: boolean; onClos
             disabled={!f.name.trim() || create.isPending}
             onClick={() => create.mutate()}
           >
-            {create.isPending && <Spinner />} Create
+            {create.isPending && <Spinner />} {t("series.create")}{" "}
           </button>
         </>
       }
@@ -256,7 +258,7 @@ function AddCharacterModal({ open, onClose, projectId }: { open: boolean; onClos
       <div className="grid gap-3 sm:grid-cols-2">
         {text("name", "Name")}
         <label className="block">
-          <span className="label">Role</span>
+          <span className="label">{t("project.role")}</span>
           <select className="input" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}>
             {ROLES.map((r) => (
               <option key={r} value={r}>
@@ -272,15 +274,15 @@ function AddCharacterModal({ open, onClose, projectId }: { open: boolean; onClos
         {text("build", "Build")}
         {text("wardrobe", "Default wardrobe")}
         <div className="sm:col-span-2">
-          <span className="label">Aliases</span>
+          <span className="label">{t("cast.aliases")}</span>
           <TagInput
             value={f.aliases}
             onChange={(aliases) => setF({ ...f, aliases })}
-            placeholder="the boy, the student…"
+            placeholder={t("cast.aliasesPlaceholder")}
           />
         </div>
         <label className="block sm:col-span-2">
-          <span className="label">Summary</span>
+          <span className="label">{t("cast.summary")}</span>
           <textarea
             className="input min-h-16"
             value={f.summary}

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { get, post } from "../../../api/client.ts";
 import { qk, useAction } from "../../../api/hooks.ts";
 import { AssetImage, fmt, StatusChip } from "../../../components/ui.tsx";
+import { t } from "../../../i18n/index.tsx";
 import { useAiChoices, useAiOptions } from "../../ai/AiPicker.tsx";
 
 type Run = {
@@ -72,13 +73,13 @@ export function CompareModels({
           model: r.model || modelsOf(r.credentialId)[0] || null,
         })),
       }),
-    { invalidate: [key], success: "Drawing with each model" },
+    { invalidate: [key], success: t("pages.drawingWithEach") },
   );
   const pick = useAction(
     (jobId: string) =>
       post<{ credentialId: string | null; model: string | null }>(`/panels/${panelId}/compare/pick`, { jobId }),
     {
-      success: "Using that one: it is also your image model now",
+      success: t("pages.usingThatOne"),
       onSuccess: (r) => {
         setChoice("image", { credentialId: r.credentialId, model: r.model ?? "" });
         for (const k of invalidate) void qc.invalidateQueries({ queryKey: k });
@@ -86,26 +87,23 @@ export function CompareModels({
     },
   );
   const label = (r: { credentialId: string | null }) =>
-    creds.find((c) => c.id === r.credentialId)?.label ?? "Server default";
+    creds.find((c) => c.id === r.credentialId)?.label ?? t("pages.serverDefault");
   return (
     <details className="rounded-lg border border-[var(--border)] p-2">
-      <summary className="cursor-pointer text-sm font-medium">Compare models</summary>
+      <summary className="cursor-pointer text-sm font-medium">{t("pages.compareModels")}</summary>
       <div className="mt-2 space-y-2 text-xs">
-        <p className="muted">
-          Draw this panel with several image models at once, then keep the best. Each run spends that key's credits; the
-          panel keeps its artwork until you pick one.
-        </p>
+        <p className="muted">{t("pages.drawThisPanelWithSeveralImageModelsAtOnceThenKee")} </p>
         {rows.map((r, i) => (
           <div key={i} className="flex gap-1">
             <select
               className="input py-1 text-xs"
-              aria-label={`Model ${i + 1}: key`}
+              aria-label={t("pages.modelKeyAria", { index: i + 1 })}
               value={r.credentialId ?? ""}
               onChange={(e) =>
                 setRows((rs) => rs.map((x, k) => (k === i ? { credentialId: e.target.value || null, model: "" } : x)))
               }
             >
-              {opts.data?.defaults.image && <option value="">Server default</option>}
+              {opts.data?.defaults.image && <option value="">{t("pages.serverDefault")}</option>}
               {creds.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.label}
@@ -114,7 +112,7 @@ export function CompareModels({
             </select>
             <input
               className="input py-1 text-xs"
-              aria-label={`Model ${i + 1}: model`}
+              aria-label={t("pages.modelModelAria", { index: i + 1 })}
               list={`models-${panelId}-${i}`}
               placeholder={modelsOf(r.credentialId)[0] ?? "model"}
               value={r.model}
@@ -129,7 +127,7 @@ export function CompareModels({
               <button
                 type="button"
                 className="btn-ghost p-1"
-                aria-label={`Remove model ${i + 1}`}
+                aria-label={t("pages.removeModelAria", { index: i + 1 })}
                 onClick={() => setRows((rs) => rs.filter((_, k) => k !== i))}
               >
                 <Trash2 className="size-3.5" />
@@ -144,7 +142,7 @@ export function CompareModels({
               className="btn-ghost px-2 py-1 text-xs"
               onClick={() => setRows((rs) => [...rs, { credentialId: first, model: "" }])}
             >
-              <Plus className="size-3.5" /> Model
+              <Plus className="size-3.5" /> {t("project.model")}{" "}
             </button>
           )}
           <button
@@ -153,11 +151,11 @@ export function CompareModels({
             disabled={locked || run.isPending}
             onClick={() => run.mutate()}
           >
-            Draw with {rows.length} models
+            {t("pages.drawWith")} {rows.length} models
           </button>
         </div>
         {Boolean(q.data?.runs.length) && (
-          <ul className="grid grid-cols-2 gap-2" aria-label="Comparison">
+          <ul className="grid grid-cols-2 gap-2" aria-label={t("pages.comparison")}>
             {q.data!.runs.map((r) => (
               <li key={r.jobId} className="space-y-1 rounded-md border border-[var(--border)] p-1">
                 {r.assetId ? (
@@ -180,7 +178,7 @@ export function CompareModels({
                 </div>
                 {r.check?.verdict && (
                   <div className={r.check.verdict === "ok" ? "text-emerald-600" : "text-amber-600"}>
-                    Check: {r.check.verdict}
+                    {t("pages.check")} {r.check.verdict}
                     {r.check.problems?.length ? ` (${r.check.problems.length})` : ""}
                   </div>
                 )}
@@ -191,7 +189,7 @@ export function CompareModels({
                   disabled={!r.assetId || locked || pick.isPending}
                   onClick={() => pick.mutate(r.jobId)}
                 >
-                  Use this one
+                  {t("pages.useThisOne")}{" "}
                 </button>
               </li>
             ))}

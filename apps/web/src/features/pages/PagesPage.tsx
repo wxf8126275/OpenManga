@@ -15,6 +15,7 @@ import {
   Spinner,
   StatusChip,
 } from "../../components/ui.tsx";
+import { t as tr } from "../../i18n/index.tsx";
 import { CommentBadge, useCommentCounts } from "../comments/comments.tsx";
 import { ActiveBatches } from "../generation/BatchStatus.tsx";
 import { useProject, useProjectId } from "../project/ProjectLayout.tsx";
@@ -33,7 +34,7 @@ function PagePreview({ page }: { page: ChapterDetailPage }) {
       viewBox={`0 0 ${W} ${H}`}
       className="block w-full bg-white"
       role="img"
-      aria-label={`Page ${page.order} preview`}
+      aria-label={tr("pages.pagePreviewAria", { order: page.order })}
     >
       {page.panels.map((p) => {
         const x = p.frame.x * W;
@@ -106,14 +107,14 @@ export function PagesPage() {
 
   const addPage = useAction(
     (layoutTemplate: string) => post<{ page: { id: string } }>(`/chapters/${chapterId}/pages`, { layoutTemplate }),
-    { invalidate: inv, success: "Page added", onSuccess: () => setAdding(false) },
+    { invalidate: inv, success: tr("pages.pageAdded"), onSuccess: () => setAdding(false) },
   );
   const move = useAction((v: { id: string; order: number }) => patch(`/pages/${v.id}`, { order: v.order }), {
     invalidate: inv,
   });
   const remove = useAction((id: string) => del(`/pages/${id}`), {
     invalidate: inv,
-    success: "Page deleted",
+    success: tr("pages.pageDeleted"),
     onSuccess: () => setDeleting(null),
   });
 
@@ -134,14 +135,14 @@ export function PagesPage() {
       <div className="p-6">
         <EmptyState
           icon={<LayoutGrid className="size-8" />}
-          title="No chapters yet"
+          title={tr("chapters.noChaptersYet")}
           action={
             <Link to="/projects/$projectId/chapters" params={{ projectId }} className="btn-primary">
-              Go to chapters
+              {tr("pages.goToChapters")}{" "}
             </Link>
           }
         >
-          Analyze your story or create a chapter, then plan its pages.
+          {tr("pages.analyzeYourStoryOrCreateAChapterThenPlanItsPages")}{" "}
         </EmptyState>
       </div>
     );
@@ -153,12 +154,12 @@ export function PagesPage() {
   return (
     <div className="p-6">
       <PageHeader
-        title="Pages"
+        title={tr("project.statPages")}
         subtitle={chapter.data ? `${pages.length} pages · ${ready} / ${totalPanels} panels with artwork` : undefined}
         actions={
           <>
             <label className="sr-only" htmlFor="chapter-select">
-              Chapter
+              {tr("qa.chapterFallback")}{" "}
             </label>
             <SnapshotsButton projectId={projectId} chapterId={chapterId} />
             <select
@@ -175,7 +176,7 @@ export function PagesPage() {
             >
               {chapters.data.map((c) => (
                 <option key={c.id} value={c.id}>
-                  Ch. {c.order} — {c.title}
+                  {tr("comments.chapterNumber", { order: c.order })} — {c.title}
                 </option>
               ))}
             </select>
@@ -183,10 +184,10 @@ export function PagesPage() {
               <PreviewVideoButton
                 projectId={projectId}
                 scope={{ chapterId }}
-                label="Play chapter"
+                label={tr("narration.playChapter")}
                 title={(() => {
                   const c = chapters.data.find((x) => x.id === chapterId);
-                  return c ? `Preview — Chapter ${c.order}: ${c.title}` : "Preview";
+                  return c ? tr("pages.previewTitle", { order: c.order, title: c.title }) : tr("pages.previewFallback");
                 })()}
               />
             )}
@@ -194,7 +195,7 @@ export function PagesPage() {
               <BulkGenerateButton
                 projectId={projectId}
                 scope={{ chapterId }}
-                label="Generate chapter"
+                label={tr("pages.generateChapter")}
                 className="btn-secondary"
               />
             )}
@@ -205,11 +206,11 @@ export function PagesPage() {
                 search={{ chapterId }}
                 className="btn-secondary"
               >
-                <BookOpen className="size-4" /> Read strip
+                <BookOpen className="size-4" /> {tr("pages.readStrip")}{" "}
               </Link>
             )}
             <button type="button" className="btn-primary" onClick={() => setAdding(true)} disabled={!chapterId}>
-              <Plus className="size-4" /> Add page
+              <Plus className="size-4" /> {tr("pages.addPage")}{" "}
             </button>
           </>
         }
@@ -220,18 +221,18 @@ export function PagesPage() {
       {chapter.data && !pages.length && (
         <EmptyState
           icon={<LayoutGrid className="size-8" />}
-          title="No pages in this chapter"
+          title={tr("pages.noPagesInThisChapter")}
           action={
             <Link
               to="/projects/$projectId/chapters/$chapterId"
               params={{ projectId, chapterId: chapterId! }}
               className="btn-secondary"
             >
-              Plan chapter with AI
+              {tr("pages.planChapterWithAI")}{" "}
             </Link>
           }
         >
-          Plan the chapter to create scenes, pages and panels automatically, or add a page manually.
+          {tr("pages.planTheChapterToCreateScenesPagesAndPanelsAutoma")}{" "}
         </EmptyState>
       )}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
@@ -241,7 +242,7 @@ export function PagesPage() {
               to="/projects/$projectId/pages/$pageId"
               params={{ projectId, pageId: p.id }}
               search={{}}
-              aria-label={`Open page ${p.order} in editor`}
+              aria-label={tr("pages.openPageEditorAria", { order: p.order })}
               className="block focus-visible:outline-2 focus-visible:outline-accent-500"
             >
               <PagePreview page={p} />
@@ -249,7 +250,7 @@ export function PagesPage() {
             <div className="flex items-center justify-between gap-1 p-2 text-sm">
               <div className="min-w-0">
                 <div className="flex items-center gap-1 font-medium">
-                  Page {p.order} <CommentBadge n={commentCounts?.pages[p.id]} />
+                  {tr("reader.page")} {p.order} <CommentBadge n={commentCounts?.pages[p.id]} />
                 </div>
                 <div className="muted truncate text-xs">
                   {p.readyCount}/{p.panelCount} ready
@@ -261,7 +262,7 @@ export function PagesPage() {
               <button
                 type="button"
                 className="btn-ghost p-1"
-                aria-label="Move page earlier"
+                aria-label={tr("pages.movePageEarlier")}
                 disabled={i === 0 || move.isPending}
                 onClick={() => move.mutate({ id: p.id, order: p.order - 1 })}
               >
@@ -270,7 +271,7 @@ export function PagesPage() {
               <button
                 type="button"
                 className="btn-ghost p-1"
-                aria-label="Move page later"
+                aria-label={tr("pages.movePageLater")}
                 disabled={i === pages.length - 1 || move.isPending}
                 onClick={() => move.mutate({ id: p.id, order: p.order + 1 })}
               >
@@ -279,7 +280,7 @@ export function PagesPage() {
               <button
                 type="button"
                 className="btn-ghost p-1 text-red-500"
-                aria-label="Delete page"
+                aria-label={tr("pages.deletePage")}
                 onClick={() => setDeleting(p.id)}
               >
                 <Trash2 className="size-3.5" />
@@ -289,7 +290,7 @@ export function PagesPage() {
         ))}
       </div>
 
-      <Modal open={adding} onClose={() => setAdding(false)} title="Add page — choose a layout" wide>
+      <Modal open={adding} onClose={() => setAdding(false)} title={tr("pages.addPageChooseALayout")} wide>
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
           {meta?.layouts.map((t) => (
             <button
@@ -307,14 +308,14 @@ export function PagesPage() {
       </Modal>
       <ConfirmDialog
         open={Boolean(deleting)}
-        title="Delete page?"
+        title={tr("pages.deletePage2")}
         danger
-        confirmLabel="Delete page"
+        confirmLabel={tr("pages.deletePage")}
         busy={remove.isPending}
         onClose={() => setDeleting(null)}
         onConfirm={() => deleting && remove.mutate(deleting)}
       >
-        The page, its panels and lettering are removed. Generated artwork stays in the asset library.
+        {tr("pages.thePageItsPanelsAndLetteringAreRemovedGeneratedA")}{" "}
       </ConfirmDialog>
     </div>
   );

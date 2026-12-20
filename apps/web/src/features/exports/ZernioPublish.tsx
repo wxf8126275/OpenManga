@@ -6,6 +6,7 @@ import { get, post } from "../../api/client.ts";
 import { qk, useAction } from "../../api/hooks.ts";
 import type { ExportListItem } from "../../api/types.ts";
 import { ErrorBox, Field, Modal, Spinner } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 import { useAiOptions } from "../ai/AiPicker.tsx";
 import { useProject, useProjectId } from "../project/ProjectLayout.tsx";
 
@@ -26,7 +27,7 @@ export function ZernioPublishButton({ job }: { job: ExportListItem }) {
   return (
     <>
       <button type="button" className="btn-secondary" onClick={() => setOpen(true)}>
-        <Send className="size-4" /> Publish
+        <Send className="size-4" /> {t("exports.publish")}{" "}
       </button>
       {open && <PublishDialog job={job} onClose={() => setOpen(false)} />}
     </>
@@ -60,14 +61,14 @@ function PublishDialog({ job, onClose }: { job: ExportListItem; onClose: () => v
   const has = (p: string) => chosen.some((a) => a.platform === p);
   const publish = useAction(
     () => post(`/exports/${job.id}/publish`, { ...form, credentialId: cred, accountIds: picked }),
-    { invalidate: [qk.exports(projectId)], success: "Publishing queued", onSuccess: onClose },
+    { invalidate: [qk.exports(projectId)], success: t("exports.publishingQueued"), onSuccess: onClose },
   );
 
   return (
     <Modal
       open
       onClose={onClose}
-      title="Publish with Zernio"
+      title={t("exports.publishWithZernio")}
       footer={
         keys.length > 0 && (
           <button
@@ -76,18 +77,18 @@ function PublishDialog({ job, onClose }: { job: ExportListItem; onClose: () => v
             disabled={publish.isPending || !picked.length || (has("tiktok") && !form.tiktokConsent)}
             onClick={() => publish.mutate()}
           >
-            {publish.isPending ? <Spinner /> : <Send className="size-4" />} Publish now
+            {publish.isPending ? <Spinner /> : <Send className="size-4" />} {t("series.publishNow")}{" "}
           </button>
         )
       }
     >
       {!keys.length ? (
         <p className="text-sm">
-          Add your Zernio API key under{" "}
+          {t("exports.addYourZernioAPIKeyUnder")}{" "}
           <Link to="/account" className="underline">
-            Account → AI providers
+            {t("exports.accountAIProviders")}{" "}
           </Link>{" "}
-          (provider "Zernio"), and connect your social accounts on{" "}
+          {t("exports.providerZernioAndConnectYourSocialAccountsOn")}{" "}
           <a className="underline" href="https://zernio.com/dashboard" target="_blank" rel="noreferrer">
             zernio.com
           </a>
@@ -96,7 +97,7 @@ function PublishDialog({ job, onClose }: { job: ExportListItem; onClose: () => v
       ) : (
         <div className="space-y-3">
           {keys.length > 1 && (
-            <Field label="Zernio key">
+            <Field label={t("exports.zernioKey")}>
               <select
                 className="input"
                 value={cred}
@@ -115,17 +116,17 @@ function PublishDialog({ job, onClose }: { job: ExportListItem; onClose: () => v
             </Field>
           )}
           <Field
-            label="Accounts"
+            label={t("exports.accounts")}
             hint={
               <a className="underline" href="https://zernio.com/dashboard" target="_blank" rel="noreferrer">
-                Connect more accounts on zernio.com
+                {t("exports.connectMoreAccountsOnZernioCom")}{" "}
               </a>
             }
           >
             {accounts.isLoading && <Spinner />}
             <ErrorBox error={accounts.error} onRetry={() => accounts.refetch()} />
             {accounts.data && !accounts.data.accounts.length && (
-              <p className="muted text-sm">No accounts connected on Zernio yet.</p>
+              <p className="muted text-sm">{t("exports.noAccountsConnectedOnZernioYet")}</p>
             )}
             <ul className="space-y-1">
               {accounts.data?.accounts.map((a) => {
@@ -145,15 +146,15 @@ function PublishDialog({ job, onClose }: { job: ExportListItem; onClose: () => v
                       <span className="chip">{a.platform}</span>
                       <span>{a.displayName}</span>
                       <span className="muted text-xs">@{a.username}</span>
-                      {!a.usable && <span className="text-xs text-amber-600">reconnect on Zernio</span>}
-                      {a.usable && !a.supported && <span className="muted text-xs">no video posts</span>}
+                      {!a.usable && <span className="text-xs text-amber-600">{t("exports.reconnectOnZernio")}</span>}
+                      {a.usable && !a.supported && <span className="muted text-xs">{t("exports.noVideoPosts")}</span>}
                     </label>
                   </li>
                 );
               })}
             </ul>
           </Field>
-          <Field label="Title (YouTube, Facebook)">
+          <Field label={t("exports.titleYouTubeFacebook")}>
             <input
               className="input"
               maxLength={100}
@@ -161,7 +162,7 @@ function PublishDialog({ job, onClose }: { job: ExportListItem; onClose: () => v
               onChange={(e) => setForm({ ...form, title: e.target.value })}
             />
           </Field>
-          <Field label="Caption / description">
+          <Field label={t("exports.captionDescription")}>
             <textarea
               className="input min-h-28"
               maxLength={5000}
@@ -170,15 +171,15 @@ function PublishDialog({ job, onClose }: { job: ExportListItem; onClose: () => v
             />
           </Field>
           {has("youtube") && (
-            <Field label="YouTube visibility">
+            <Field label={t("exports.youTubeVisibility")}>
               <select
                 className="input"
                 value={form.visibility}
                 onChange={(e) => setForm({ ...form, visibility: e.target.value as typeof form.visibility })}
               >
-                <option value="public">Public</option>
-                <option value="unlisted">Unlisted</option>
-                <option value="private">Private</option>
+                <option value="public">{t("series.public")}</option>
+                <option value="unlisted">{t("exports.unlisted")}</option>
+                <option value="private">{t("exports.private")}</option>
               </select>
             </Field>
           )}
@@ -188,7 +189,7 @@ function PublishDialog({ job, onClose }: { job: ExportListItem; onClose: () => v
               checked={form.aiGenerated}
               onChange={(e) => setForm({ ...form, aiGenerated: e.target.checked })}
             />
-            Label as AI-generated where the platform supports it
+            {t("exports.labelAsAIGeneratedWhereThePlatformSupportsIt")}{" "}
           </label>
           {has("tiktok") && (
             <label className="flex items-start gap-2 text-sm">
@@ -198,13 +199,11 @@ function PublishDialog({ job, onClose }: { job: ExportListItem; onClose: () => v
                 checked={form.tiktokConsent}
                 onChange={(e) => setForm({ ...form, tiktokConsent: e.target.checked })}
               />
-              I have watched this video and agree to post it publicly to TikTok.
+              {t("exports.iHaveWatchedThisVideoAndAgreeToPostItPubliclyToT")}{" "}
             </label>
           )}
           <ErrorBox error={publish.error} />
-          <p className="muted text-xs">
-            Posts immediately. Zernio refuses the same video to the same account twice in 24 h.
-          </p>
+          <p className="muted text-xs">{t("exports.postsImmediatelyZernioRefusesTheSameVideoToTheSa")} </p>
         </div>
       )}
     </Modal>

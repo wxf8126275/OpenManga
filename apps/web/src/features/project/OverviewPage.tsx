@@ -17,6 +17,8 @@ import {
   StatusChip,
   toast,
 } from "../../components/ui.tsx";
+import { currentLang, t as tr } from "../../i18n/index.tsx";
+import { localizedLanguageName, stylePresetName } from "../../i18n/labels.ts";
 import { AiChip, useAiBody } from "../ai/AiPicker.tsx";
 import { ProfileCard } from "../profiles/ApplyProfile.tsx";
 import { HealthCard } from "./HealthPage.tsx";
@@ -25,6 +27,25 @@ import { ProductionRunCard } from "./ProductionRun.tsx";
 import { useProject, useProjectId } from "./ProjectLayout.tsx";
 import { ShareDialog } from "./ShareDialog.tsx";
 import { SnapshotsButton } from "./Snapshots.tsx";
+
+const projectTypeLabel = (v: string) =>
+  ({
+    manhwa: tr("project.ptManhwa"),
+    manga: tr("project.ptManga"),
+    webtoon: tr("project.ptWebtoon"),
+    comic: tr("project.ptComic"),
+    illustrated_story: tr("project.ptIllustrated"),
+  })[v] ?? v.replace("_", " ");
+const readingLabel = (v: string) =>
+  v === "rtl" ? tr("project.readingRTL") : v === "vertical" ? tr("project.readingVertical") : tr("project.readingLTR");
+const colorLabel = (v: string) =>
+  v === "grayscale"
+    ? tr("project.colorGrayscale")
+    : v === "bw_manga"
+      ? tr("project.colorBwManga")
+      : tr("project.colorFullColor");
+const qualityLabel = (v: string) =>
+  v === "low" ? tr("project.qualityLow") : v === "medium" ? tr("project.qualityMedium") : tr("project.qualityHigh");
 
 export function OverviewPage() {
   const projectId = useProjectId();
@@ -50,68 +71,68 @@ export function OverviewPage() {
   const steps: { done: boolean; label: string; to: string; hint: string }[] = [
     {
       done: (c.storyRevisions ?? 0) > 0,
-      label: "Add your story",
+      label: tr("project.addYourStory"),
       to: "/projects/$projectId/story",
-      hint: "Paste story, chapter, outline, screenplay or idea",
+      hint: tr("project.pasteStoryChapterOutlineScreenplayOrIdea"),
     },
     {
       done: (c.characters ?? 0) > 0,
-      label: "Analyze & apply cast/world",
+      label: tr("project.analyzeApplyCastWorld"),
       to: "/projects/$projectId/story",
-      hint: "The text model extracts characters, locations and chapters",
+      hint: tr("project.theTextModelExtractsCharactersLocationsAndChapte"),
     },
     {
       done: approvedCast > 0 && approvedCast === (cast.data?.characters.length ?? -1),
-      label: "Design and approve character references",
+      label: tr("project.designAndApproveCharacterReferences"),
       to: "/projects/$projectId/cast",
       hint: `${approvedCast}/${cast.data?.characters.length ?? 0} characters approved`,
     },
     {
       done: (c.pages ?? 0) > 0,
-      label: "Plan chapters into scenes, pages and panels",
+      label: tr("project.planChaptersIntoScenesPagesAndPanels"),
       to: "/projects/$projectId/chapters",
       hint: `${c.chapters ?? 0} chapters · ${c.pages ?? 0} pages`,
     },
     {
       done: (c.panelsWithArt ?? 0) > 0,
-      label: "Review panels and generate artwork",
+      label: tr("project.reviewPanelsAndGenerateArtwork"),
       to: "/projects/$projectId/pages",
       hint: `${c.panelsWithArt ?? 0}/${c.panels ?? 0} panels have artwork`,
     },
     {
       done: (c.narrationSegments ?? 0) > 0,
-      label: "Letter pages and write narration",
+      label: tr("project.letterPagesAndWriteNarration"),
       to: "/projects/$projectId/narration",
       hint: `${c.narrationSegments ?? 0} narration segments`,
     },
     {
       done: false,
-      label: "Export",
+      label: tr("dashboard.export"),
       to: "/projects/$projectId/exports",
-      hint: "PNG, PDF, webtoon strip, narration, project package",
+      hint: tr("project.pNGPDFWebtoonStripNarrationProjectPackage"),
     },
   ];
   return (
     <div className="mx-auto max-w-7xl p-4 sm:p-6">
       <PageHeader
         title={p.title}
-        subtitle={p.description || "No description"}
+        subtitle={p.description || tr("project.noDescription")}
         actions={
           <>
             <button type="button" className="btn-secondary" onClick={() => setMembersOpen(true)}>
-              <Users className="size-4" /> Members
+              <Users className="size-4" /> {tr("project.members")}{" "}
             </button>
             <SnapshotsButton projectId={projectId} />
             {(data.role === "owner" || data.role === "admin") && (
               <button type="button" className="btn-secondary" onClick={() => setShareOpen(true)}>
-                <Share2 className="size-4" /> Share
+                <Share2 className="size-4" /> {tr("project.share")}{" "}
               </button>
             )}
             <button type="button" className="btn-secondary" onClick={() => setThumbOpen(true)}>
-              <MonitorPlay className="size-4" /> Generate thumbnail
+              <MonitorPlay className="size-4" /> {tr("project.generateThumbnail")}{" "}
             </button>
             <button type="button" className="btn-secondary" onClick={() => setCoverOpen(true)}>
-              <ImagePlus className="size-4" /> Generate cover
+              <ImagePlus className="size-4" /> {tr("project.generateCover")}{" "}
             </button>
           </>
         }
@@ -120,14 +141,14 @@ export function OverviewPage() {
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
-              ["Chapters", c.chapters],
-              ["Pages", c.pages],
-              ["Panels", `${c.panelsWithArt}/${c.panels}`],
-              ["Characters", c.characters],
-              ["Locations", c.locations],
-              ["Generations", c.generations],
-              ["Active jobs", c.activeJobs],
-              ["API spend", fmt.usd(c.spendUsd)],
+              [tr("project.statChapters"), c.chapters],
+              [tr("project.statPages"), c.pages],
+              [tr("project.statPanels"), `${c.panelsWithArt}/${c.panels}`],
+              [tr("project.statCharacters"), c.characters],
+              [tr("project.statLocations"), c.locations],
+              [tr("project.statGenerations"), c.generations],
+              [tr("project.statActiveJobs"), c.activeJobs],
+              [tr("project.statApiSpend"), fmt.usd(c.spendUsd)],
             ].map(([k, v]) => (
               <div key={String(k)} className="card p-3">
                 <div className="muted text-xs">{k}</div>
@@ -143,7 +164,7 @@ export function OverviewPage() {
             unpricedCalls={c.unpricedCalls ?? 0}
           />
           <div className="card p-4">
-            <h2 className="mb-3 font-medium">Production pipeline</h2>
+            <h2 className="mb-3 font-medium">{tr("project.productionPipeline")}</h2>
             <ol className="space-y-2">
               {steps.map((s) => (
                 <li key={s.label}>
@@ -168,17 +189,17 @@ export function OverviewPage() {
           </div>
           <div className="card p-4">
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="font-medium">Recent generations</h2>
+              <h2 className="font-medium">{tr("project.recentGenerations")}</h2>
               <Link
                 to="/projects/$projectId/generation"
                 params={{ projectId }}
                 className="text-sm text-accent-500 hover:underline"
               >
-                View all
+                {tr("project.viewAll")}{" "}
               </Link>
             </div>
             {jobs.isLoading && <Spinner />}
-            {jobs.data && !jobs.data.jobs.length && <p className="muted text-sm">No generations yet.</p>}
+            {jobs.data && !jobs.data.jobs.length && <p className="muted text-sm">{tr("project.noGenerationsYet")}</p>}
             <ul className="divide-y divide-[var(--border)]">
               {jobs.data?.jobs.map((j) => (
                 <li key={j.id}>
@@ -204,29 +225,35 @@ export function OverviewPage() {
           <ProductionRunCard projectId={projectId} format={p.settings.format} />
           {p.settings.thumbnail && <ThumbnailCard projectId={projectId} saved={p.settings.thumbnail} />}
           <div className="card overflow-hidden">
-            <AssetImage assetId={p.coverAssetId} variant={null} alt="Cover artwork" className="aspect-[2/3] w-full" />
-            <div className="muted p-2 text-xs">
-              Cover artwork is generated without text; titles are composited on export.
-            </div>
+            <AssetImage
+              assetId={p.coverAssetId}
+              variant={null}
+              alt={tr("project.coverArtwork")}
+              className="aspect-[2/3] w-full"
+            />
+            <div className="muted p-2 text-xs">{tr("project.coverArtworkIsGeneratedWithoutTextTitlesAreCompo")} </div>
           </div>
           <ProfileCard projectId={projectId} from={p.settings.channelProfile} />
           <div className="card p-4">
-            <h3 className="mb-2 text-sm font-medium">Project</h3>
+            <h3 className="mb-2 text-sm font-medium">{tr("project.project")}</h3>
             <KeyValue
               items={[
                 [
-                  "Type",
+                  tr("project.typeLabel"),
                   <span key="t" className="capitalize">
-                    {p.projectType.replace("_", " ")}
+                    {projectTypeLabel(p.projectType)}
                   </span>,
                 ],
-                ["Reading", p.readingDirection.toUpperCase()],
-                ["Color", p.colorMode.replace("_", " ")],
-                ["Style", style?.preset?.name ?? "Custom"],
-                ["Language", p.language],
-                ["Page size", `${p.settings.pageWidth}×${p.settings.pageHeight}`],
-                ["Image quality", p.settings.imageQuality],
-                ["Created", fmt.date(p.createdAt)],
+                [tr("project.readingLabel"), readingLabel(p.readingDirection)],
+                [tr("project.colorLabel"), colorLabel(p.colorMode)],
+                [
+                  tr("project.styleLabel"),
+                  style?.preset ? stylePresetName(style.preset, currentLang()) : tr("project.customStyle"),
+                ],
+                [tr("project.languageLabel"), localizedLanguageName(p.language, currentLang())],
+                [tr("project.pageSizeLabel"), `${p.settings.pageWidth}×${p.settings.pageHeight}`],
+                [tr("project.imageQualityLabel"), qualityLabel(p.settings.imageQuality)],
+                [tr("project.createdLabel"), fmt.date(p.createdAt)],
               ]}
             />
           </div>
@@ -282,20 +309,24 @@ function ThumbnailCard({ projectId, saved }: { projectId: string; saved: Thumbna
   const dirty = t.title !== saved.title || t.subtitle !== saved.subtitle || t.side !== saved.side;
   return (
     <div className="card overflow-hidden">
-      <img src={url(false)} alt="Video thumbnail" className="aspect-video w-full bg-[var(--panel-2)] object-cover" />
+      <img
+        src={url(false)}
+        alt={tr("project.videoThumbnail")}
+        className="aspect-video w-full bg-[var(--panel-2)] object-cover"
+      />
       <div className="space-y-2 p-2">
         <input
           className="input"
-          aria-label="Headline"
-          placeholder="Headline"
+          aria-label={tr("project.headline")}
+          placeholder={tr("project.headline")}
           value={t.title}
           maxLength={120}
           onChange={(e) => setT({ ...t, title: e.target.value })}
         />
         <input
           className="input"
-          aria-label="Subtitle"
-          placeholder="Subtitle (optional)"
+          aria-label={tr("project.subtitle")}
+          placeholder={tr("project.subtitleOptional")}
           value={t.subtitle}
           maxLength={120}
           onChange={(e) => setT({ ...t, subtitle: e.target.value })}
@@ -303,12 +334,12 @@ function ThumbnailCard({ projectId, saved }: { projectId: string; saved: Thumbna
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <select
             className="input w-auto"
-            aria-label="Headline side"
+            aria-label={tr("project.headlineSide")}
             value={t.side}
             onChange={(e) => setT({ ...t, side: e.target.value as Thumbnail["side"] })}
           >
-            <option value="left">Headline left</option>
-            <option value="right">Headline right</option>
+            <option value="left">{tr("project.headlineLeft")}</option>
+            <option value="right">{tr("project.headlineRight")}</option>
           </select>
           {dirty && (
             <button
@@ -323,7 +354,7 @@ function ThumbnailCard({ projectId, saved }: { projectId: string; saved: Thumbna
                 }
               }}
             >
-              Save
+              {tr("common.save")}{" "}
             </button>
           )}
           <a className="btn-secondary ml-auto" href={url(true)}>
@@ -364,12 +395,12 @@ function CoverModal({
     <Modal
       open={open}
       onClose={onClose}
-      title={thumbnail ? "Generate video thumbnail" : "Generate cover"}
+      title={thumbnail ? tr("project.generateVideoThumbnail") : tr("project.generateCover")}
       footer={
         <>
           <AiChip cap="image" className="mr-auto" />
           <button type="button" className="btn-secondary" onClick={onClose}>
-            Cancel
+            {tr("common.cancel")}{" "}
           </button>
           <button
             type="button"
@@ -385,7 +416,7 @@ function CoverModal({
                   ...(thumbnail ? { side } : {}),
                 });
                 await qc.invalidateQueries({ queryKey: qk.generations(projectId) });
-                toast.info(thumbnail ? "Thumbnail generation queued" : "Cover generation queued");
+                toast.info(thumbnail ? tr("project.thumbnailQueued") : tr("project.coverQueued"));
                 onClose();
               } catch (e) {
                 setError(e);
@@ -394,46 +425,46 @@ function CoverModal({
               }
             }}
           >
-            {busy && <Spinner />} Generate
+            {busy && <Spinner />} {tr("project.generate")}{" "}
           </button>
         </>
       }
     >
       <div className="space-y-3">
         {thumbnail && (
-          <Field label="Headline side (the art keeps that side clear)">
+          <Field label={tr("project.headlineSideTheArtKeepsThatSideClear")}>
             <select className="input" value={side} onChange={(e) => setSide(e.target.value as "left" | "right")}>
-              <option value="left">Left</option>
-              <option value="right">Right</option>
+              <option value="left">{tr("project.left")}</option>
+              <option value="right">{tr("project.right")}</option>
             </select>
           </Field>
         )}
         <Field
           label={
             thumbnail
-              ? "Headline (composited by the app, editable later for free)"
-              : "Title (composited by the app, not drawn by the model)"
+              ? tr("project.headlineCompositedByTheAppEditableLaterForFree")
+              : tr("project.titleCompositedByTheAppNotDrawnByTheModel")
           }
         >
           <input className="input" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
         </Field>
-        <Field label="Subtitle">
+        <Field label={tr("project.subtitle")}>
           <input
             className="input"
             value={form.subtitle}
             onChange={(e) => setForm({ ...form, subtitle: e.target.value })}
           />
         </Field>
-        <Field label="Composition request">
+        <Field label={tr("project.compositionRequest")}>
           <textarea
             className="input min-h-16"
             value={form.composition}
             onChange={(e) => setForm({ ...form, composition: e.target.value })}
-            placeholder="Protagonist in the foreground, rival silhouetted behind, rainy city at night"
+            placeholder={tr("project.protagonistInTheForegroundRivalSilhouettedBehind")}
           />
         </Field>
         <fieldset>
-          <legend className="label">Characters (approved references are attached as small derivatives)</legend>
+          <legend className="label">{tr("project.charactersApprovedReferencesAreAttachedAsSmallDe")}</legend>
           <div className="flex flex-wrap gap-2">
             {cast.map((ch) => (
               <label key={ch.id} className="chip cursor-pointer bg-[var(--panel-2)] px-2 py-1 text-xs">
@@ -493,38 +524,35 @@ function ReadinessCard({
   return (
     <div className="card p-4">
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <h2 className="mr-auto font-medium">Export readiness</h2>
+        <h2 className="mr-auto font-medium">{tr("project.exportReadiness")}</h2>
         {budgetUsd !== null && (
           <span className={spentUsd >= budgetUsd ? "chip bg-red-500/15 text-red-600" : "chip"}>
-            Budget {fmt.usd(spentUsd)} / {fmt.usd(budgetUsd)}
+            {tr("project.budget2")} {fmt.usd(spentUsd)} / {fmt.usd(budgetUsd)}
           </span>
         )}
         <Link to="/projects/$projectId/exports" params={{ projectId }} className="btn-ghost text-xs">
-          Exports
+          {tr("series.exports")}{" "}
         </Link>
       </div>
       {unpricedCalls > 0 && (
-        <p className="muted mb-2 text-sm">
-          {unpricedCalls} call{unpricedCalls === 1 ? "" : "s"} could not be priced (no rate snapshot for that model), so
-          spend is understated and the budget cap may not trip.
-        </p>
+        <p className="muted mb-2 text-sm">{tr("project.unpricedCalls", { count: unpricedCalls })}</p>
       )}
       {q.data?.credentials &&
         !q.data.credentials.mockMode &&
         !(q.data.credentials.text && q.data.credentials.image) && (
           <p className="mb-2 rounded-md bg-amber-500/10 p-2 text-sm text-amber-700 dark:text-amber-300">
-            No usable API key for {!q.data.credentials.image ? "image" : "text"} generation. This server has no shared
-            keys —{" "}
+            {!q.data.credentials.image ? tr("project.noUsableAPIKeyForImage") : tr("project.noUsableAPIKeyForText")}{" "}
+            {tr("project.noSharedKeys")}{" "}
             <Link to="/account" className="underline">
-              add your own
+              {tr("project.addYourOwn")}
             </Link>{" "}
-            before generating.
+            {tr("project.beforeGenerating")}
           </p>
         )}
       {q.isLoading ? (
         <Spinner />
       ) : !blocking.length ? (
-        <p className="text-sm text-emerald-600">Nothing missing — every chapter has artwork, narration and audio.</p>
+        <p className="text-sm text-emerald-600">{tr("project.nothingMissingEveryChapterHasArtworkNarrationAnd")}</p>
       ) : (
         <ul className="max-h-48 list-disc space-y-0.5 overflow-auto pl-5 text-sm text-amber-700 dark:text-amber-300">
           {blocking.map((i) => (
@@ -542,17 +570,17 @@ function ReadinessCard({
 /** What the project's files take on disk: every stored original and derived copy, including the trash. */
 function DiskUsage({ disk }: { disk: NonNullable<ProjectOverview["disk"]> }) {
   const parts: [string, number][] = [
-    ["Artwork", disk.byCategory.artwork],
-    ["References", disk.byCategory.references],
-    ["Narration audio", disk.byCategory.narration],
-    ["Exports", disk.byCategory.exports],
-    ["Video render cache", disk.byCategory.renderCache],
-    ["Previews and thumbnails", disk.byCategory.derived],
+    [tr("project.diskArtwork"), disk.byCategory.artwork],
+    [tr("project.diskReferences"), disk.byCategory.references],
+    [tr("project.diskNarrationAudio"), disk.byCategory.narration],
+    [tr("project.diskExports"), disk.byCategory.exports],
+    [tr("project.diskRenderCache"), disk.byCategory.renderCache],
+    [tr("project.diskPreviews"), disk.byCategory.derived],
   ];
   return (
     <div className="card flex flex-wrap items-baseline gap-x-4 gap-y-1 p-3">
       <div>
-        <span className="muted text-xs">On disk </span>
+        <span className="muted text-xs">{tr("project.onDisk")} </span>
         <span className="text-lg font-semibold">{fmt.bytes(disk.totalBytes)}</span>
       </div>
       <div className="muted flex flex-wrap gap-x-3 gap-y-1 text-xs">

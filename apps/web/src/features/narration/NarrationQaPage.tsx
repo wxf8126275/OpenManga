@@ -9,6 +9,7 @@ import { get, patch, post } from "../../api/client.ts";
 import { qk, useAction } from "../../api/hooks.ts";
 import type { ChapterListItem } from "../../api/types.ts";
 import { EmptyState, ErrorBox, Modal, PageHeader, Spinner, Tabs, toast } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 import { AiChip, useAiBody } from "../ai/AiPicker.tsx";
 import { useProject, useProjectId } from "../project/ProjectLayout.tsx";
 
@@ -47,33 +48,32 @@ type JobView = { job: { id: string; kind: string; status: string; failureReason:
 type Proposal = { lineId: string; key: string; before: string; after: string };
 
 const KIND_LABEL: Record<string, string> = {
-  repeated_opening: "Repeated openings",
-  flat_rhythm: "Flat rhythm",
-  name_overuse: "Name used too often",
-  near_duplicate: "Near-duplicate lines",
-  restates_dialogue: "Restates the dialogue",
-  chapter_opening: "Chapter opens alike",
-  chapter_ending: "Chapter ends alike",
-  dense_shot: "Crowded shot",
-  silent_stretch: "Silent stretch",
-  pace: "Pace",
-  repeated_meaning: "Meaning repeated",
-  cross_chapter_repeat: "Repeats an earlier chapter",
-  fact_overexplained: "Fact explained again",
-  describes_frame: "Only describes the frame",
-  audio_silent: "Silent audio",
-  audio_clipping: "Clipping",
-  audio_gap: "Stall inside a line",
-  audio_level: "Level out of step",
-  audio_loudness: "Chapter loudness",
+  repeated_opening: t("qa.kind.repeated_opening"),
+  flat_rhythm: t("qa.kind.flat_rhythm"),
+  name_overuse: t("qa.kind.name_overuse"),
+  near_duplicate: t("qa.kind.near_duplicate"),
+  restates_dialogue: t("qa.kind.restates_dialogue"),
+  chapter_opening: t("qa.kind.chapter_opening"),
+  chapter_ending: t("qa.kind.chapter_ending"),
+  dense_shot: t("qa.kind.dense_shot"),
+  silent_stretch: t("qa.kind.silent_stretch"),
+  pace: t("qa.kind.pace"),
+  repeated_meaning: t("qa.kind.repeated_meaning"),
+  cross_chapter_repeat: t("qa.kind.cross_chapter_repeat"),
+  fact_overexplained: t("qa.kind.fact_overexplained"),
+  describes_frame: t("qa.kind.describes_frame"),
+  audio_silent: t("qa.kind.audio_silent"),
+  audio_clipping: t("qa.kind.audio_clipping"),
+  audio_gap: t("qa.kind.audio_gap"),
+  audio_level: t("qa.kind.audio_level"),
+  audio_loudness: t("qa.kind.audio_loudness"),
 };
 const SEVERITY_STYLE: Record<string, string> = {
   high: "bg-red-500/15 text-red-700 dark:text-red-300",
   medium: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
   low: "bg-slate-500/15 text-slate-700 dark:text-slate-300",
 };
-const summary = (c: Comparison) =>
-  `${c.found} found · ${c.introduced} new · ${c.resolved} resolved since the last check`;
+const summary = (c: Comparison) => t("qa.summary", { found: c.found, introduced: c.introduced, resolved: c.resolved });
 const sumComparisons = (rows: Comparison[]) =>
   rows.reduce(
     (a, r) => ({
@@ -134,13 +134,13 @@ export function NarrationQaPage() {
         if (job.status === "completed" && j.kind === "fix") {
           const proposals = (job.result as { proposals?: Proposal[] } | null)?.proposals ?? [];
           if (proposals.length) setReview({ jobId: j.id, chapterId: j.chapterId, proposals });
-          else toast.success("The model found nothing to change in those lines");
+          else toast.success(t("narration.theModelFoundNothingToChangeInThoseLines"));
         }
         if (job.status === "completed" && j.kind === "lint")
-          toast.success(`AI check: ${summary(job.result as Comparison)}`);
+          toast.success(t("qa.aiCheckResult", { summary: summary(job.result as Comparison) }));
         if (job.status === "completed" && j.kind === "audio")
-          toast.success(`Audio check: ${summary(job.result as Comparison)}`);
-        if (job.status === "failed") toast.error(new Error(job.failureReason ?? "The job failed"));
+          toast.success(t("qa.audioCheckResult", { summary: summary(job.result as Comparison) }));
+        if (job.status === "failed") toast.error(new Error(job.failureReason ?? t("qa.jobFailed")));
         if (["completed", "failed", "cancelled"].includes(job.status)) {
           setJobs((all) => all.filter((x) => x.id !== j.id));
           await qc.invalidateQueries({ queryKey: findingsKey });
@@ -153,7 +153,8 @@ export function NarrationQaPage() {
   const lintUrl = chapterId ? `/chapters/${chapterId}/narration/lint` : `/projects/${projectId}/narration/lint`;
   const runRules = useAction(() => post<{ rules: Comparison | Comparison[] }>(lintUrl, { language: lang }), {
     invalidate: [findingsKey],
-    success: (r) => `Checks: ${summary(Array.isArray(r.rules) ? sumComparisons(r.rules) : r.rules)}`,
+    success: (r) =>
+      t("qa.checksSummary", { summary: summary(Array.isArray(r.rules) ? sumComparisons(r.rules) : r.rules) }),
   });
   const runAi = useAction(
     () =>
@@ -167,7 +168,7 @@ export function NarrationQaPage() {
       success: (r) => {
         const started = r.jobs ?? (r.job ? [r.job] : []);
         setJobs((all) => [...all, ...started.map((j) => ({ id: j.id, kind: "lint" as const, chapterId: j.targetId }))]);
-        return `AI check queued for ${started.length} chapter(s); paste-mode jobs wait in Generation`;
+        return t("qa.aiQueued", { count: started.length });
       },
     },
   );
@@ -177,7 +178,7 @@ export function NarrationQaPage() {
       invalidate: [findingsKey],
       success: (r) => {
         setJobs((all) => [...all, { id: r.audioJob.id, kind: "audio", chapterId: r.audioJob.targetId }]);
-        return "Audio check queued";
+        return t("qa.audioQueued");
       },
     },
   );
@@ -191,7 +192,7 @@ export function NarrationQaPage() {
         language: lang,
         ...aiTts(),
       }),
-    { success: (r) => `${r.queued} segment(s) queued for a new take — check the audio again once they are done` },
+    { success: (r) => t("qa.revoiceQueued", { count: r.queued }) },
   );
   const setFindingStatus = useAction(
     (v: { id: string; status: "open" | "ignored" }) => patch(`/narration-findings/${v.id}`, { status: v.status }),
@@ -217,7 +218,7 @@ export function NarrationQaPage() {
       success: (started) => {
         setJobs((all) => [...all, ...started.map((s) => ({ ...s, kind: "fix" as const }))]);
         setSelected(new Set());
-        return `Fix queued for ${started.length} chapter(s): the proposal opens here for review`;
+        return t("qa.fixQueued", { count: started.length });
       },
     },
   );
@@ -225,19 +226,21 @@ export function NarrationQaPage() {
   const all = findings.data?.findings ?? [];
   const shown = all.filter((f) => f.status === status && (!kind || f.kind === kind));
   const lineText = new Map((findings.data?.lines ?? []).map((l) => [l.id, l]));
-  const chapterName = new Map((chapters.data?.chapters ?? []).map((c) => [c.id, `Ch. ${c.order} — ${c.title}`]));
+  const chapterName = new Map(
+    (chapters.data?.chapters ?? []).map((c) => [c.id, t("story.chapterLine", { order: c.order, title: c.title })]),
+  );
   const busy = jobs.length > 0;
 
   return (
     <div className="mx-auto max-w-5xl p-4 sm:p-6">
       <PageHeader
-        title="Narration QA"
-        subtitle="Repetition, restated dialogue, crowded or silent shots and pace — reviewed, ignored or fixed line by line."
+        title={t("route.narrationQA")}
+        subtitle={t("narration.repetitionRestatedDialogueCrowdedOrSilentShotsAn")}
         actions={
           <>
             <select
               className="input w-auto max-w-full"
-              aria-label="Chapter"
+              aria-label={t("route.chapter")}
               value={chapterId ?? ""}
               onChange={(e) =>
                 navigate({
@@ -247,16 +250,16 @@ export function NarrationQaPage() {
                 })
               }
             >
-              <option value="">All chapters</option>
+              <option value="">{t("comments.allChapters")}</option>
               {chapters.data?.chapters.map((c) => (
                 <option key={c.id} value={c.id}>
-                  Ch. {c.order} — {c.title}
+                  {t("comments.chapterNumber", { order: c.order })} — {c.title}
                 </option>
               ))}
             </select>
             <select
               className="input w-auto"
-              aria-label="Narration language"
+              aria-label={t("narration.narrationLanguage")}
               value={lang}
               onChange={(e) => setLanguage(e.target.value)}
             >
@@ -272,7 +275,7 @@ export function NarrationQaPage() {
               search={chapterId ? { chapterId } : {}}
               className="btn-ghost"
             >
-              Narration →
+              {t("narration.narration")}{" "}
             </Link>
           </>
         }
@@ -284,27 +287,27 @@ export function NarrationQaPage() {
           className="btn-primary"
           onClick={() => runRules.mutate()}
           disabled={runRules.isPending}
-          title="Counting and comparing checks: no model, nothing spent"
+          title={t("narration.countingAndComparingChecksNoModelNothingSpent")}
         >
-          {runRules.isPending ? <Spinner /> : <ListChecks className="size-4" />} Run checks
+          {runRules.isPending ? <Spinner /> : <ListChecks className="size-4" />} {t("bible.runChecks")}{" "}
         </button>
         <button
           type="button"
           className="btn-secondary"
           onClick={() => runAi.mutate()}
           disabled={runAi.isPending}
-          title="Meaning repeated in other words, facts explained again and lines that only describe the frame: a text job per chapter"
+          title={t("narration.meaningRepeatedInOtherWordsFactsExplainedAgainAn")}
         >
-          <Sparkles className="size-4" /> Check with AI
+          <Sparkles className="size-4" /> {t("narration.checkWithAI")}{" "}
         </button>
         <button
           type="button"
           className="btn-secondary"
           onClick={() => runAudio.mutate()}
           disabled={runAudio.isPending}
-          title="Silent, clipped or stalled takes, uneven levels and each chapter's loudness, measured in the voiced audio: no model, nothing spent"
+          title={t("narration.silentClippedOrStalledTakesUnevenLevelsAndEachCh")}
         >
-          <AudioLines className="size-4" /> Check audio
+          <AudioLines className="size-4" /> {t("narration.checkAudio")}{" "}
         </button>
         <AiChip cap="text" />
         {busy && (
@@ -312,7 +315,7 @@ export function NarrationQaPage() {
             to="/projects/$projectId/generation"
             params={{ projectId }}
             className="muted flex items-center gap-1 text-xs underline"
-            title="Paste-mode jobs wait for your answer there"
+            title={t("narration.pasteModeJobsWaitForYourAnswerThere")}
           >
             <Spinner className="size-3" /> {jobs.length} job(s) running · Generation
           </Link>
@@ -323,9 +326,9 @@ export function NarrationQaPage() {
         value={tab}
         onChange={setTab}
         tabs={[
-          { value: "findings", label: `Findings (${findings.data?.counts.byStatus.open ?? 0} open)` },
-          { value: "density", label: "Density" },
-          { value: "loudness", label: "Loudness" },
+          { value: "findings", label: t("qa.findingsTab", { count: findings.data?.counts.byStatus.open ?? 0 }) },
+          { value: "density", label: t("narration.density") },
+          { value: "loudness", label: t("narration.loudness") },
         ]}
       />
 
@@ -346,7 +349,7 @@ export function NarrationQaPage() {
               className={clsx("chip", !kind && "ring-2 ring-accent-500")}
               onClick={() => setKind(null)}
             >
-              All open · {findings.data?.counts.byStatus.open ?? 0}
+              {t("narration.allOpen")} {findings.data?.counts.byStatus.open ?? 0}
             </button>
             {Object.entries(findings.data?.counts.openByKind ?? {}).map(([k, n]) => (
               <button
@@ -362,16 +365,25 @@ export function NarrationQaPage() {
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <select
               className="input w-auto"
-              aria-label="Status"
+              aria-label={t("series.status")}
               value={status}
               onChange={(e) => {
                 setStatus(e.target.value as typeof status);
                 setSelected(new Set());
               }}
             >
-              <option value="open">Open ({findings.data?.counts.byStatus.open ?? 0})</option>
-              <option value="ignored">Ignored ({findings.data?.counts.byStatus.ignored ?? 0})</option>
-              <option value="fixed">Fixed ({findings.data?.counts.byStatus.fixed ?? 0})</option>
+              <option value="open">
+                {t("narration.open")}
+                {findings.data?.counts.byStatus.open ?? 0})
+              </option>
+              <option value="ignored">
+                {t("narration.ignored")}
+                {findings.data?.counts.byStatus.ignored ?? 0})
+              </option>
+              <option value="fixed">
+                {t("narration.fixed")}
+                {findings.data?.counts.byStatus.fixed ?? 0})
+              </option>
             </select>
             {status === "open" && (
               <button
@@ -379,9 +391,10 @@ export function NarrationQaPage() {
                 className="btn-secondary ml-auto"
                 disabled={!selected.size || fix.isPending}
                 onClick={() => fix.mutate()}
-                title="Rewrite only the selected findings' lines; you review the changes before anything is saved"
+                title={t("narration.rewriteOnlyTheSelectedFindingsLinesYouReviewTheC")}
               >
-                <Wand2 className="size-4" /> Fix selected ({selected.size})
+                <Wand2 className="size-4" /> {t("narration.fixSelected")}
+                {selected.size})
               </button>
             )}
           </div>
@@ -389,7 +402,7 @@ export function NarrationQaPage() {
             <Spinner />
           ) : !shown.length ? (
             <EmptyState icon={<ListChecks className="size-8" />} title={`No ${status} findings`}>
-              {all.length ? "Nothing here with this filter." : "Run the checks to review this narration."}
+              {all.length ? t("narration.nothingHereWithThisFilter") : t("narration.runTheChecksToReviewThisNarration")}
             </EmptyState>
           ) : (
             <ul className="space-y-2">
@@ -399,11 +412,11 @@ export function NarrationQaPage() {
                     <input
                       type="checkbox"
                       className="mt-1 shrink-0"
-                      aria-label="Select to fix"
+                      aria-label={t("narration.selectToFix")}
                       disabled={!f.fixable}
                       title={
                         f.fixable
-                          ? "Select to fix"
+                          ? t("narration.selectToFix")
                           : f.check === "audio"
                             ? "Needs a new take of the audio, not a rewrite"
                             : "Needs lines added or the voice changed, not a rewrite"
@@ -429,7 +442,7 @@ export function NarrationQaPage() {
                           search={{ chapterId: f.chapterId }}
                           className="muted text-xs underline"
                         >
-                          {chapterName.get(f.chapterId) ?? "Chapter"}
+                          {chapterName.get(f.chapterId) ?? t("qa.chapterFallback")}
                         </Link>
                       )}
                     </div>
@@ -441,7 +454,8 @@ export function NarrationQaPage() {
                     ))}
                     {f.relatedChapterIds.length > 0 && (
                       <p className="muted text-xs">
-                        Also: {f.relatedChapterIds.map((id) => chapterName.get(id) ?? "a chapter").join(", ")}
+                        {t("narration.also")}{" "}
+                        {f.relatedChapterIds.map((id) => chapterName.get(id) ?? "a chapter").join(", ")}
                       </p>
                     )}
                   </div>
@@ -451,10 +465,10 @@ export function NarrationQaPage() {
                         type="button"
                         className="btn-ghost text-xs"
                         disabled={revoice.isPending}
-                        title="Synthesize these lines again, even where the same take is cached"
+                        title={t("narration.synthesizeTheseLinesAgainEvenWhereTheSameTakeIsC")}
                         onClick={() => revoice.mutate(f)}
                       >
-                        <Mic className="size-3.5" /> New take
+                        <Mic className="size-3.5" /> {t("narration.newTake")}{" "}
                       </button>
                     )}
                     {f.status === "ignored" || f.status === "fixed" ? (
@@ -463,7 +477,7 @@ export function NarrationQaPage() {
                         className="btn-ghost text-xs"
                         onClick={() => setFindingStatus.mutate({ id: f.id, status: "open" })}
                       >
-                        Reopen
+                        {t("comments.reopen")}{" "}
                       </button>
                     ) : (
                       <button
@@ -471,7 +485,7 @@ export function NarrationQaPage() {
                         className="btn-ghost text-xs"
                         onClick={() => setFindingStatus.mutate({ id: f.id, status: "ignored" })}
                       >
-                        Ignore
+                        {t("bible.ignore")}{" "}
                       </button>
                     )}
                   </div>
@@ -484,7 +498,7 @@ export function NarrationQaPage() {
       {review && (
         <FixReview
           review={review}
-          chapter={chapterName.get(review.chapterId) ?? "Chapter"}
+          chapter={chapterName.get(review.chapterId) ?? t("qa.chapterFallback")}
           ttsBody={aiTts}
           onClose={() => setReview(null)}
           onApplied={(r) => {
@@ -536,8 +550,12 @@ function FixReview({
       }),
     {
       success: (r) =>
-        `Applied ${r.applied.length} line(s)${r.skipped.length ? `, skipped ${r.skipped.length} edited since` : ""}` +
-        `${r.revoiced ? ` · re-voicing ${r.revoiced} segment(s)` : ""} · checks: ${summary(r.rules)}`,
+        t("qa.appliedSummary", {
+          applied: r.applied.length,
+          skipped: r.skipped.length ? `, ${t("qa.skippedEdited", { count: r.skipped.length })}` : "",
+          revoiced: r.revoiced ? ` · ${t("qa.revoicing", { count: r.revoiced })}` : "",
+          summary: summary(r.rules),
+        }),
       onSuccess: onApplied,
     },
   );
@@ -546,11 +564,11 @@ function FixReview({
       open
       wide
       onClose={onClose}
-      title={`Proposed fixes · ${chapter}`}
+      title={t("qa.proposedFixesTitle", { chapter })}
       footer={
         <>
           <button type="button" className="btn-secondary" onClick={onClose}>
-            Discard
+            {t("bible.discard")}{" "}
           </button>
           <button
             type="button"
@@ -558,15 +576,12 @@ function FixReview({
             disabled={!accepted.size || apply.isPending}
             onClick={() => apply.mutate()}
           >
-            {apply.isPending && <Spinner />} Apply {accepted.size} line(s)
+            {apply.isPending && <Spinner />} {t("narration.apply")} {accepted.size} line(s)
           </button>
         </>
       }
     >
-      <p className="muted mb-3 text-sm">
-        Only the flagged lines are rewritten. After applying, the checks run again on the chapter so you can see whether
-        the fix brought new findings.
-      </p>
+      <p className="muted mb-3 text-sm">{t("narration.onlyTheFlaggedLinesAreRewrittenAfterApplyingTheC")} </p>
       <ul className="space-y-3">
         {review.proposals.map((p) => (
           <li key={p.lineId} className="rounded-lg border border-[var(--border)] p-3">
@@ -581,7 +596,7 @@ function FixReview({
                   setAccepted(next);
                 }}
               />
-              Line {p.key.slice(1)}
+              {t("narration.line")} {p.key.slice(1)}
             </label>
             <p className="rounded bg-red-500/10 p-2 text-sm text-red-800 line-through decoration-red-500/60 dark:text-red-200">
               {p.before}
@@ -595,12 +610,12 @@ function FixReview({
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={revoice} onChange={(e) => setRevoice(e.target.checked)} />
-          Re-voice the changed sentences
+          {t("narration.reVoiceTheChangedSentences")}{" "}
         </label>
         {revoice && <AiChip cap="tts" />}
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={recheck} onChange={(e) => setRecheck(e.target.checked)} />
-          Check again with AI (same model as the fix)
+          {t("narration.checkAgainWithAISameModelAsTheFix")}{" "}
         </label>
       </div>
     </Modal>
@@ -625,12 +640,12 @@ function DensityView({
         <table className="w-full min-w-[34rem] text-sm">
           <thead className="muted text-left text-xs">
             <tr>
-              <th className="p-2">Chapter</th>
-              <th className="p-2 text-right">Words</th>
-              <th className="p-2 text-right">Shots</th>
-              <th className="p-2 text-right">Words / shot</th>
-              <th className="p-2 text-right">Silent shots</th>
-              <th className="p-2 text-right">Words / min</th>
+              <th className="p-2">{t("route.chapter")}</th>
+              <th className="p-2 text-right">{t("narration.words")}</th>
+              <th className="p-2 text-right">{t("route.shots")}</th>
+              <th className="p-2 text-right">{t("narration.wordsShot")}</th>
+              <th className="p-2 text-right">{t("narration.silentShots")}</th>
+              <th className="p-2 text-right">{t("narration.wordsMin")}</th>
             </tr>
           </thead>
           <tbody>
@@ -641,7 +656,7 @@ function DensityView({
               return (
                 <tr key={c.id} className="border-t border-[var(--border)]">
                   <td className="p-2">
-                    Ch. {c.order} — {c.title}
+                    {t("comments.chapterNumber", { order: c.order })} — {c.title}
                   </td>
                   <td className="p-2 text-right tabular-nums">{c.words}</td>
                   <td className="p-2 text-right tabular-nums">{c.shotCount}</td>
@@ -659,18 +674,21 @@ function DensityView({
         </table>
       </div>
       <p className="muted text-xs">
-        Target: about {data.target.wordsPerShot} words a shot and {data.target.wordsPerMinute} words a minute. Words a
-        minute come from current audio only; "—" until the chapter is voiced.
+        {t("qa.targetSummary", { perShot: data.target.wordsPerShot, perMinute: data.target.wordsPerMinute })}
       </p>
       {one?.shots && (
         <div className="card p-3">
-          <h2 className="mb-2 text-sm font-medium">Shot by shot</h2>
+          <h2 className="mb-2 text-sm font-medium">{t("narration.shotByShot")}</h2>
           <div className="overflow-x-auto">
             <div className="flex h-28 items-end gap-px" style={{ minWidth: `${one.shots.length * 6}px` }}>
               {one.shots.map((s, i) => (
                 <div
                   key={s.id}
-                  title={`Shot ${i + 1}: ${s.words} words${s.silent ? " (silent)" : ""}`}
+                  title={t("qa.shotTitle", {
+                    index: i + 1,
+                    words: s.words,
+                    silent: s.silent ? ` (${t("qa.silent")})` : "",
+                  })}
                   className={clsx(
                     "min-w-[4px] flex-1 rounded-t-sm",
                     s.silent
@@ -684,12 +702,12 @@ function DensityView({
               ))}
             </div>
           </div>
-          <p className="muted mt-2 text-xs">
-            Bars are words per shot; amber shots have no narration, red ones carry more than twice the target.
-          </p>
+          <p className="muted mt-2 text-xs">{t("narration.barsAreWordsPerShotAmberShotsHaveNoNarrationRedO")} </p>
         </div>
       )}
-      {chapterId && !one?.shots?.length && <p className="muted text-sm">This chapter has no planned shots yet.</p>}
+      {chapterId && !one?.shots?.length && (
+        <p className="muted text-sm">{t("narration.thisChapterHasNoPlannedShotsYet")}</p>
+      )}
     </div>
   );
 }
@@ -708,8 +726,8 @@ function LoudnessView({
   const list = chapters.filter((c) => (chapterId ? c.id === chapterId : by.has(c.id)));
   if (!rows.length)
     return (
-      <EmptyState icon={<AudioLines className="size-8" />} title="Not measured yet">
-        Run <b>Check audio</b> to measure each voiced chapter's loudness and true peak.
+      <EmptyState icon={<AudioLines className="size-8" />} title={t("narration.notMeasuredYet")}>
+        {t("narration.run")} <b>{t("narration.checkAudio")}</b> to measure each voiced chapter's loudness and true peak.
       </EmptyState>
     );
   const num = (n: number | null, unit: string) => (n === null ? "—" : `${n.toFixed(1)} ${unit}`);
@@ -719,11 +737,11 @@ function LoudnessView({
         <table className="w-full min-w-[30rem] text-sm">
           <thead className="muted text-left text-xs">
             <tr>
-              <th className="p-2">Chapter</th>
-              <th className="p-2 text-right">Loudness</th>
-              <th className="p-2 text-right">Range</th>
-              <th className="p-2 text-right">True peak</th>
-              <th className="p-2 text-right">Measured</th>
+              <th className="p-2">{t("route.chapter")}</th>
+              <th className="p-2 text-right">{t("narration.loudness")}</th>
+              <th className="p-2 text-right">{t("narration.range")}</th>
+              <th className="p-2 text-right">{t("narration.truePeak")}</th>
+              <th className="p-2 text-right">{t("narration.measured")}</th>
             </tr>
           </thead>
           <tbody>
@@ -732,7 +750,7 @@ function LoudnessView({
               return (
                 <tr key={c.id} className="border-t border-[var(--border)]">
                   <td className="p-2">
-                    Ch. {c.order} — {c.title}
+                    {t("comments.chapterNumber", { order: c.order })} — {c.title}
                   </td>
                   <td className="p-2 text-right tabular-nums">{num(r?.lufs ?? null, "LUFS")}</td>
                   <td className="p-2 text-right tabular-nums">{num(r?.lra ?? null, "LU")}</td>
@@ -753,11 +771,7 @@ function LoudnessView({
           </tbody>
         </table>
       </div>
-      <p className="muted text-xs">
-        Measured on the voiced narration with its pauses (EBU R128). A video export normalises the whole film to -14
-        LUFS with peaks under -1.5 dBTP, so what matters here is that chapters sit close together; a true peak above -1
-        dBTP (amber) is close to clipping before normalisation.
-      </p>
+      <p className="muted text-xs">{t("narration.measuredOnTheVoicedNarrationWithItsPausesEBUR128")} </p>
     </div>
   );
 }

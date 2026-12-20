@@ -15,6 +15,7 @@ import {
   StatusChip,
   toast,
 } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 
 type SeriesItem = { id: string; title: string; description: string; episodes: number; libraryProjectId: string };
 type Episode = {
@@ -68,7 +69,7 @@ export function SeriesListPage() {
       await post("/series", { title: title.trim(), channelProfileId: profileId || null });
       setTitle("");
       await qc.invalidateQueries({ queryKey: ["series"] });
-      toast.success("Series created");
+      toast.success(t("series.seriesCreated"));
     } catch (err) {
       toast.error(err);
     } finally {
@@ -77,22 +78,19 @@ export function SeriesListPage() {
   };
   return (
     <div className="mx-auto max-w-4xl p-4 sm:p-6">
-      <PageHeader
-        title="Series"
-        subtitle="Episodes that share one library: cast, places, props, style and story bible, and a channel profile."
-      />
+      <PageHeader title={t("route.series")} subtitle={t("series.listSubtitle")} />
       <form className="card mb-6 flex flex-wrap items-end gap-3 p-4" onSubmit={(e) => void create(e)}>
-        <Field label="New series">
+        <Field label={t("series.newSeries")}>
           <input
             className="input w-72 max-w-full"
-            placeholder="Title"
+            placeholder={t("series.title")}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
           />
         </Field>
-        <Field label="Channel profile">
+        <Field label={t("series.channelProfile")}>
           <select className="input" value={profileId} onChange={(e) => setProfileId(e.target.value)}>
-            <option value="">None</option>
+            <option value="">{t("series.none")}</option>
             {profiles.data?.profiles.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
@@ -101,13 +99,15 @@ export function SeriesListPage() {
           </select>
         </Field>
         <button type="submit" className="btn-primary" disabled={busy || !title.trim()}>
-          {busy ? <Spinner /> : <Plus className="size-4" />} Create
+          {busy ? <Spinner /> : <Plus className="size-4" />} {t("series.create")}{" "}
         </button>
       </form>
       <ErrorBox error={q.error} />
       {q.isLoading && <Spinner />}
       {q.data && !q.data.series.length && (
-        <EmptyState title="No series yet">Create one, then add episodes or adopt projects you already have.</EmptyState>
+        <EmptyState title={t("series.noSeriesYet")}>
+          {t("series.createOneThenAddEpisodesOrAdoptProjectsYouAlread")}
+        </EmptyState>
       )}
       <ul className="grid gap-3 sm:grid-cols-2">
         {q.data?.series.map((s) => (
@@ -157,29 +157,29 @@ export function SeriesDetailPage() {
     <div className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
       <PageHeader
         title={s.title}
-        subtitle={s.description || "A series of episodes sharing one library."}
+        subtitle={s.description || t("series.seriesSubtitle")}
         actions={
           <>
             <button
               type="button"
               className="btn-secondary"
               disabled={busy || !episodes.length}
-              onClick={() => void run(() => post(`/series/${s.id}/sync`, {}), "Episodes synced with the library")}
+              onClick={() => void run(() => post(`/series/${s.id}/sync`, {}), t("series.episodesSynced"))}
             >
-              <RefreshCw className="size-4" /> Sync all
+              <RefreshCw className="size-4" /> {t("series.syncAll")}{" "}
             </button>
             <SeriesSettings dashboard={q.data} onSaved={() => void qc.invalidateQueries({ queryKey: key })} />
           </>
         }
       />
 
-      <section aria-label="Totals" className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <section aria-label={t("series.totals")} className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         {[
-          ["Episodes", totals.episodes],
-          ["Panels drawn", `${totals.panelsDrawn} / ${totals.panels}`],
-          ["Spent", `$${totals.spendUsd.toFixed(2)}`],
-          ["Exports", totals.exports],
-          ["Open comments", totals.openComments],
+          [t("series.episodes"), totals.episodes],
+          [t("series.panelsDrawn"), `${totals.panelsDrawn} / ${totals.panels}`],
+          [t("series.spent"), `$${totals.spendUsd.toFixed(2)}`],
+          [t("series.exports"), totals.exports],
+          [t("series.openComments"), totals.openComments],
         ].map(([label, value]) => (
           <div key={label} className="card p-3">
             <div className="muted text-xs">{label}</div>
@@ -194,23 +194,21 @@ export function SeriesDetailPage() {
         onSaved={() => void qc.invalidateQueries({ queryKey: key })}
       />
 
-      <section aria-label="Library" className="card space-y-2 p-4">
+      <section aria-label={t("series.library")} className="card space-y-2 p-4">
         <div className="flex flex-wrap items-center gap-2">
           <BookCopy className="size-4" />
-          <h2 className="font-medium">Library</h2>
+          <h2 className="font-medium">{t("series.library")}</h2>
           <span className="muted text-sm">
             {lib.characters} characters · {lib.locations} places · {lib.props} props · {lib.facts} bible facts
           </span>
         </div>
-        <p className="muted text-sm">
-          Edit the shared cast and world here; episodes follow it when synced, pointing at the same reference images.
-        </p>
+        <p className="muted text-sm">{t("series.editTheSharedCastAndWorldHereEpisodesFollowItWhe")} </p>
         <div className="flex flex-wrap gap-2 text-sm">
           {(
             [
-              ["Cast", "/projects/$projectId/cast"],
-              ["World and style", "/projects/$projectId/world"],
-              ["Bible", "/projects/$projectId/bible"],
+              [t("route.cast"), "/projects/$projectId/cast"],
+              [t("series.worldAndStyle"), "/projects/$projectId/world"],
+              [t("series.bible"), "/projects/$projectId/bible"],
             ] as const
           ).map(([label, to]) => (
             <Link key={label} className="btn-secondary" to={to} params={{ projectId: lib.projectId }}>
@@ -220,10 +218,10 @@ export function SeriesDetailPage() {
         </div>
       </section>
 
-      <section aria-label="Episodes" className="space-y-2">
-        <h2 className="font-medium">Episodes</h2>
+      <section aria-label={t("series.episodes")} className="space-y-2">
+        <h2 className="font-medium">{t("series.episodes")}</h2>
         {!episodes.length && (
-          <p className="muted text-sm">No episodes yet: add one, adopt a project, or split a story.</p>
+          <p className="muted text-sm">{t("series.noEpisodesYetAddOneAdoptAProjectOrSplitAStory")}</p>
         )}
         {episodes.length > 0 && (
           <div className="overflow-x-auto rounded-lg border border-[var(--border)]">
@@ -231,13 +229,13 @@ export function SeriesDetailPage() {
               <thead className="muted text-left text-xs">
                 <tr className="[&>th]:px-3 [&>th]:py-2">
                   <th>#</th>
-                  <th>Episode</th>
-                  <th>Status</th>
-                  <th className="text-right">Drawn</th>
-                  <th className="text-right">Spent</th>
-                  <th className="text-right">Exports</th>
-                  <th className="text-right">Comments</th>
-                  <th>Library</th>
+                  <th>{t("series.episode")}</th>
+                  <th>{t("series.status")}</th>
+                  <th className="text-right">{t("series.drawn")}</th>
+                  <th className="text-right">{t("series.spent")}</th>
+                  <th className="text-right">{t("route.exports")}</th>
+                  <th className="text-right">{t("route.comments")}</th>
+                  <th>{t("series.library")}</th>
                   <th />
                 </tr>
               </thead>
@@ -265,24 +263,24 @@ export function SeriesDetailPage() {
                         <button
                           type="button"
                           className="chip bg-amber-500/15 text-amber-700 dark:text-amber-300"
-                          title="Library entries, style or facts this episode has not taken yet. Click to sync it."
+                          title={t("series.libraryEntriesStyleOrFactsThisEpisodeHasNotTaken")}
                           disabled={busy}
                           onClick={() =>
-                            void run(() => post(`/series/${s.id}/sync`, { projectId: e.id }), "Episode synced")
+                            void run(() => post(`/series/${s.id}/sync`, { projectId: e.id }), t("series.episodeSynced"))
                           }
                         >
-                          {e.behind} behind · sync
+                          {t("series.behindSync", { count: e.behind })}
                         </button>
                       ) : (
-                        <span className="chip bg-emerald-500/15 text-emerald-600">in step</span>
+                        <span className="chip bg-emerald-500/15 text-emerald-600">{t("series.inStep")}</span>
                       )}
                     </td>
                     <td>
                       <button
                         type="button"
                         className="btn-ghost p-1"
-                        aria-label={`Detach ${e.title}`}
-                        title="Take it out of the series"
+                        aria-label={t("series.detachAria", { title: e.title })}
+                        title={t("series.takeItOutOfTheSeries")}
                         onClick={() => setDetach(e)}
                       >
                         <Link2Off className="size-4" />
@@ -305,17 +303,17 @@ export function SeriesDetailPage() {
 
       <ConfirmDialog
         open={Boolean(detach)}
-        title={`Detach "${detach?.title}"?`}
-        confirmLabel="Detach"
+        title={t("series.detachTitle", { title: detach?.title ?? "" })}
+        confirmLabel={t("series.detach")}
         onClose={() => setDetach(null)}
         onConfirm={() =>
           void run(
             () => post(`/series/${s.id}/episodes/${detach!.id}/detach`, {}).then(() => setDetach(null)),
-            "Episode detached",
+            t("series.episodeDetached"),
           )
         }
       >
-        It leaves the series and keeps its cast and world as its own: they stop following the library.
+        {t("series.itLeavesTheSeriesAndKeepsItsCastAndWorldAsItsOwn")}{" "}
       </ConfirmDialog>
     </div>
   );
@@ -329,7 +327,7 @@ function SeriesSettings({ dashboard, onSaved }: { dashboard: Dashboard; onSaved:
     <>
       <select
         className="input w-48"
-        aria-label="Channel profile"
+        aria-label={t("series.channelProfile")}
         value={s.channelProfileId ?? ""}
         onChange={(e) =>
           void patch(`/series/${s.id}`, { channelProfileId: e.target.value || null })
@@ -337,7 +335,7 @@ function SeriesSettings({ dashboard, onSaved }: { dashboard: Dashboard; onSaved:
             .catch(toast.error)
         }
       >
-        <option value="">No channel profile</option>
+        <option value="">{t("series.noChannelProfile")}</option>
         {profiles.data?.profiles.map((p) => (
           <option key={p.id} value={p.id}>
             {p.name}
@@ -346,13 +344,13 @@ function SeriesSettings({ dashboard, onSaved }: { dashboard: Dashboard; onSaved:
       </select>
       {!dashboard.episodes.length && (
         <button type="button" className="btn-ghost text-red-600" onClick={() => setConfirmDelete(true)}>
-          Delete
+          {t("series.delete")}{" "}
         </button>
       )}
       <ConfirmDialog
         open={confirmDelete}
-        title={`Delete "${s.title}"?`}
-        confirmLabel="Delete series"
+        title={t("series.deleteTitle", { title: s.title })}
+        confirmLabel={t("series.deleteSeries")}
         danger
         onClose={() => setConfirmDelete(false)}
         onConfirm={() =>
@@ -363,7 +361,7 @@ function SeriesSettings({ dashboard, onSaved }: { dashboard: Dashboard; onSaved:
             .catch(toast.error)
         }
       >
-        The library project goes to the trash.
+        {t("series.theLibraryProjectGoesToTheTrash")}{" "}
       </ConfirmDialog>
     </>
   );
@@ -384,7 +382,7 @@ function AddEpisode({ seriesId, onDone }: { seriesId: string; onDone: () => void
       setTitle("");
       setStory("");
       onDone();
-      toast.success("Episode added, linked to the library");
+      toast.success(t("series.episodeAddedLinkedToTheLibrary"));
     } catch (err) {
       toast.error(err);
     } finally {
@@ -392,16 +390,16 @@ function AddEpisode({ seriesId, onDone }: { seriesId: string; onDone: () => void
     }
   };
   return (
-    <form aria-label="Add episode" className="card space-y-2 p-4" onSubmit={(e) => void add(e)}>
-      <h3 className="font-medium">Add an episode</h3>
-      <Field label="Title">
+    <form aria-label={t("series.addEpisode")} className="card space-y-2 p-4" onSubmit={(e) => void add(e)}>
+      <h3 className="font-medium">{t("series.addAnEpisode")}</h3>
+      <Field label={t("series.title")}>
         <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} />
       </Field>
-      <Field label="Story (optional)">
+      <Field label={t("series.storyOptional")}>
         <textarea className="input min-h-20 text-sm" value={story} onChange={(e) => setStory(e.target.value)} />
       </Field>
       <button type="submit" className="btn-primary" disabled={busy || !title.trim()}>
-        {busy ? <Spinner /> : <Plus className="size-4" />} Add episode
+        {busy ? <Spinner /> : <Plus className="size-4" />} {t("series.addEpisode")}{" "}
       </button>
     </form>
   );
@@ -437,18 +435,16 @@ function AdoptProject({ seriesId, onDone }: { seriesId: string; onDone: () => vo
     }
   };
   return (
-    <form aria-label="Adopt project" className="card space-y-2 p-4" onSubmit={(e) => void adopt(e)}>
-      <h3 className="font-medium">Adopt a project</h3>
-      <p className="muted text-xs">
-        It becomes the next episode. Its characters, places and props named like the library's become linked to them.
-      </p>
+    <form aria-label={t("series.adoptProject")} className="card space-y-2 p-4" onSubmit={(e) => void adopt(e)}>
+      <h3 className="font-medium">{t("series.adoptAProject")}</h3>
+      <p className="muted text-xs">{t("series.itBecomesTheNextEpisodeItsCharactersPlacesAndPro")} </p>
       <select
         className="input"
-        aria-label="Project to adopt"
+        aria-label={t("series.projectToAdopt")}
         value={projectId}
         onChange={(e) => setProjectId(e.target.value)}
       >
-        <option value="">Choose one of your projects…</option>
+        <option value="">{t("series.chooseOneOfYourProjects")}</option>
         {free.map((p) => (
           <option key={p.id} value={p.id}>
             {p.title}
@@ -457,10 +453,10 @@ function AdoptProject({ seriesId, onDone }: { seriesId: string; onDone: () => vo
       </select>
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={applyProfile} onChange={(e) => setApplyProfile(e.target.checked)} />
-        Also apply the series' channel profile
+        {t("series.alsoApplyTheSeriesChannelProfile")}{" "}
       </label>
       <button type="submit" className="btn-secondary" disabled={busy || !projectId}>
-        Adopt
+        {t("series.adopt")}{" "}
       </button>
     </form>
   );
@@ -491,12 +487,12 @@ function SplitStory({ seriesId, onDone }: { seriesId: string; onDone: () => void
     }
   };
   return (
-    <section aria-label="Split a story" className="card space-y-2 p-4">
-      <h3 className="font-medium">Split a long story into episodes</h3>
+    <section aria-label={t("series.splitAStory")} className="card space-y-2 p-4">
+      <h3 className="font-medium">{t("series.splitALongStoryIntoEpisodes")}</h3>
       <textarea
         className="input min-h-24 text-sm"
-        aria-label="Long story"
-        placeholder="Paste the whole story; it is cut at its chapter headings."
+        aria-label={t("series.longStory")}
+        placeholder={t("series.pasteTheWholeStoryItIsCutAtItsChapterHeadings")}
         value={story}
         onChange={(e) => {
           setStory(e.target.value);
@@ -504,7 +500,7 @@ function SplitStory({ seriesId, onDone }: { seriesId: string; onDone: () => void
         }}
       />
       <div className="flex flex-wrap items-end gap-2">
-        <Field label="Chapters per episode">
+        <Field label={t("series.chaptersPerEpisode")}>
           <input
             className="input w-24"
             type="number"
@@ -518,11 +514,11 @@ function SplitStory({ seriesId, onDone }: { seriesId: string; onDone: () => void
           />
         </Field>
         <button type="button" className="btn-secondary" disabled={busy || !story.trim()} onClick={() => void go(false)}>
-          <Scissors className="size-4" /> Preview
+          <Scissors className="size-4" /> {t("series.preview")}{" "}
         </button>
         {preview && (
           <button type="button" className="btn-primary" disabled={busy} onClick={() => void go(true)}>
-            Create {preview.length} episodes
+            {t("series.create")} {preview.length} episodes
           </button>
         )}
       </div>
@@ -564,12 +560,17 @@ function Appearances({ seriesId, libraryId }: { seriesId: string; libraryId: str
       }>(`/series/${seriesId}/appearances?kind=character&id=${id}`),
   });
   return (
-    <section aria-label="Appearances" className="card space-y-2 p-4">
+    <section aria-label={t("series.appearances")} className="card space-y-2 p-4">
       <h3 className="flex items-center gap-2 font-medium">
-        <Search className="size-4" /> Where a character appears
+        <Search className="size-4" /> {t("series.whereACharacterAppears")}{" "}
       </h3>
-      <select className="input" aria-label="Library character" value={id} onChange={(e) => setId(e.target.value)}>
-        <option value="">Choose a library character…</option>
+      <select
+        className="input"
+        aria-label={t("series.libraryCharacter")}
+        value={id}
+        onChange={(e) => setId(e.target.value)}
+      >
+        <option value="">{t("series.chooseALibraryCharacter")}</option>
         {cast.data?.characters.map((c) => (
           <option key={c.id} value={c.id}>
             {c.name}
@@ -578,7 +579,7 @@ function Appearances({ seriesId, libraryId }: { seriesId: string; libraryId: str
       </select>
       {q.isFetching && <Spinner />}
       <ErrorBox error={q.error} />
-      {q.data && !q.data.episodes.length && <p className="muted text-sm">Not in any episode yet.</p>}
+      {q.data && !q.data.episodes.length && <p className="muted text-sm">{t("series.notInAnyEpisodeYet")}</p>}
       <ul className="space-y-1.5 text-sm">
         {q.data?.episodes.map((e) => (
           <li key={e.projectId}>
@@ -595,7 +596,7 @@ function Appearances({ seriesId, libraryId }: { seriesId: string; libraryId: str
                     params={{ projectId: e.projectId }}
                     search={{ chapterId: ch.id }}
                   >
-                    Ch. {ch.order} {ch.title}
+                    {t("comments.chapterNumber", { order: ch.order })} {ch.title}
                   </Link>{" "}
                   · {ch.panels} panels
                 </li>
@@ -622,31 +623,28 @@ function ReaderPage({ dashboard, onSaved }: { dashboard: Dashboard; onSaved: () 
         visibility,
         ...(slug.trim() && slug.trim() !== s.publicSlug ? { publicSlug: slug.trim() } : {}),
       }),
-    { success: "Reader page saved", onSuccess: onSaved },
+    { success: t("series.readerPageSaved"), onSuccess: onSaved },
   );
   const share = s.publicSlug ? `${window.location.origin}/s/${s.publicSlug}` : null;
   return (
-    <section className="card space-y-3 p-4" aria-label="Reader page">
+    <section className="card space-y-3 p-4" aria-label={t("series.readerPage")}>
       <div>
-        <h2 className="font-medium">Reader page</h2>
-        <p className="muted text-xs">
-          A page where readers follow the series: its cover, description and the chapters you publish, page by page or
-          as a scroll, in every language its lettering was translated into, with an RSS feed.
-        </p>
+        <h2 className="font-medium">{t("series.readerPage")}</h2>
+        <p className="muted text-xs">{t("series.aPageWhereReadersFollowTheSeriesItsCoverDescript")} </p>
       </div>
       <div className="flex flex-wrap items-end gap-2">
-        <Field label="Visibility">
+        <Field label={t("series.visibility")}>
           <select
             className="input"
             value={visibility}
             onChange={(e) => setVisibility(e.target.value as typeof visibility)}
           >
-            <option value="off">Off</option>
-            <option value="unlisted">Unlisted: anyone with the link, not in search engines</option>
-            <option value="public">Public</option>
+            <option value="off">{t("series.off")}</option>
+            <option value="unlisted">{t("series.unlistedAnyoneWithTheLinkNotInSearchEngines")}</option>
+            <option value="public">{t("series.public")}</option>
           </select>
         </Field>
-        <Field label="Address (/s/…)" hint="Left empty, an unguessable one is made.">
+        <Field label={t("series.addressS")} hint="Left empty, an unguessable one is made.">
           <input
             className="input w-56"
             value={slug}
@@ -656,7 +654,7 @@ function ReaderPage({ dashboard, onSaved }: { dashboard: Dashboard; onSaved: () 
           />
         </Field>
         <button type="button" className="btn-primary" disabled={save.isPending} onClick={() => save.mutate()}>
-          Save
+          {t("common.save")}{" "}
         </button>
       </div>
       {s.visibility !== "off" && share && (
@@ -671,16 +669,16 @@ function ReaderPage({ dashboard, onSaved }: { dashboard: Dashboard; onSaved: () 
             target="_blank"
             rel="noreferrer"
           >
-            RSS
+            {t("series.rSS")}{" "}
           </a>
         </p>
       )}
       <div className="space-y-1">
-        <div className="label">Publishing</div>
+        <div className="label">{t("series.publishing")}</div>
         {dashboard.episodes.map((e) => (
           <details key={e.id}>
             <summary className="cursor-pointer text-sm">
-              Episode {e.episodeNumber}: {e.title}
+              {t("series.episode")} {e.episodeNumber}: {e.title}
             </summary>
             <EpisodeSchedule projectId={e.id} />
           </details>
@@ -728,7 +726,7 @@ function EpisodeSchedule({ projectId }: { projectId: string }) {
             key={ch.publishAt ?? ""}
             type="datetime-local"
             className="input w-auto py-0.5 text-xs"
-            aria-label={`Publish ${ch.title} at`}
+            aria-label={t("series.publishAtAria", { title: ch.title })}
             defaultValue={local(ch.publishAt)}
             onBlur={(e) => {
               if (e.target.value !== local(ch.publishAt))
@@ -741,12 +739,12 @@ function EpisodeSchedule({ projectId }: { projectId: string }) {
               className="btn-ghost text-xs"
               onClick={() => void set(ch.id, new Date().toISOString())}
             >
-              Publish now
+              {t("series.publishNow")}{" "}
             </button>
           )}
           {ch.publishAt && (
             <button type="button" className="btn-ghost text-xs" onClick={() => void set(ch.id, null)}>
-              Unpublish
+              {t("series.unpublish")}{" "}
             </button>
           )}
         </li>

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { post } from "../../api/client.ts";
 import { useAction } from "../../api/hooks.ts";
 import { Field, fmt } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 import { modelLabel, useVideoModels } from "../pages/editor/ClipPanel.tsx";
 
 type Estimate = { shots: number; seconds: number; usd: number; model: string };
@@ -35,20 +36,17 @@ export function AnimateShots({ chapterId }: { chapterId: string }) {
     { onSuccess: (r) => setEstimate(r.estimate) },
   );
   const run = useAction(() => post<{ estimate: Estimate }>(`/chapters/${chapterId}/clips`, body()), {
-    success: (r) => `Making ${(r as { estimate: Estimate }).estimate.shots} clips`,
+    success: (r) => t("chapters.makingClips", { count: (r as { estimate: Estimate }).estimate.shots }),
     onSuccess: () => setEstimate(null),
   });
   const changed = () => setEstimate(null);
   return (
     <details className="card p-4">
-      <summary className="cursor-pointer font-semibold">Animate shots</summary>
+      <summary className="cursor-pointer font-semibold">{t("chapters.animateShots")}</summary>
       <div className="mt-3 space-y-2 text-sm">
-        <p className="muted">
-          Make a video clip of every drawn shot of this chapter. Videos play each clip in place of its still. Check the
-          price first: paid models run on your key for their provider.
-        </p>
+        <p className="muted">{t("chapters.makeAVideoClipOfEveryDrawnShotOfThisChapterVideo")} </p>
         <div className="grid gap-2 sm:grid-cols-4">
-          <Field label="Model">
+          <Field label={t("project.model")}>
             <select
               className="input"
               value={model}
@@ -64,7 +62,10 @@ export function AnimateShots({ chapterId }: { chapterId: string }) {
               ))}
             </select>
           </Field>
-          <Field label="Length per shot (s)" hint="Longer than the model's longest clip: made in parts that continue">
+          <Field
+            label={t("chapters.lengthPerShotS")}
+            hint={t("chapters.longerThanTheModelsLongestClipMadeInPartsThatCon")}
+          >
             <input
               className="input"
               type="number"
@@ -77,7 +78,7 @@ export function AnimateShots({ chapterId }: { chapterId: string }) {
               }}
             />
           </Field>
-          <Field label="Resolution">
+          <Field label={t("chapters.resolution")}>
             <select
               className="input"
               value={resolution}
@@ -100,12 +101,12 @@ export function AnimateShots({ chapterId }: { chapterId: string }) {
                 changed();
               }}
             />
-            Only shots without a clip
+            {t("chapters.onlyShotsWithoutAClip")}{" "}
           </label>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" className="btn-secondary" disabled={price.isPending} onClick={() => price.mutate()}>
-            Check the price
+            {t("chapters.checkThePrice")}{" "}
           </button>
           {estimate && (
             <>
@@ -119,7 +120,7 @@ export function AnimateShots({ chapterId }: { chapterId: string }) {
                 disabled={!estimate.shots || run.isPending}
                 onClick={() => run.mutate()}
               >
-                Animate {estimate.shots} shots
+                {t("chapters.animate")} {estimate.shots} shots
               </button>
             </>
           )}

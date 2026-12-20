@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { post } from "../../api/client.ts";
 import { ErrorBox, fmt, Spinner } from "../../components/ui.tsx";
+import { t as tr } from "../../i18n/index.tsx";
 
 type Usd = number | null;
 type ChapterRow = {
@@ -53,7 +54,7 @@ export function CostPlan({ projectId, body }: { projectId: string; body: Record<
   if (plan.isLoading)
     return (
       <p className="muted flex items-center gap-2 text-xs">
-        <Spinner className="size-3" /> Pricing the run…
+        <Spinner className="size-3" /> {tr("project.pricingTheRun")}{" "}
       </p>
     );
   if (plan.error) return <ErrorBox error={plan.error} onRetry={() => plan.refetch()} />;
@@ -61,9 +62,9 @@ export function CostPlan({ projectId, body }: { projectId: string; body: Record<
   const t = d.totals;
   const over = t.usd !== null && d.budget.remainingUsd !== null && t.usd > d.budget.remainingUsd;
   return (
-    <section aria-label="Cost plan" className="space-y-2 rounded-lg border border-[var(--border)] p-3">
+    <section aria-label={tr("project.costPlan")} className="space-y-2 rounded-lg border border-[var(--border)] p-3">
       <p className="text-sm">
-        About <strong>{usd(t.usd)}</strong>
+        {tr("project.about")} <strong>{usd(t.usd)}</strong>
         {t.batchedUsd ? (
           <>
             {" "}
@@ -73,9 +74,9 @@ export function CostPlan({ projectId, body }: { projectId: string; body: Record<
         · {fmt.bytes(t.storageBytes)} of new files · {t.panelsToDraw} panel(s) to draw
       </p>
       <p className={over ? "text-xs text-amber-700 dark:text-amber-300" : "muted text-xs"}>
-        Budget:{" "}
+        {tr("project.budget")}{" "}
         {d.budget.limitUsd === null
-          ? "no cap"
+          ? tr("project.noCap")
           : `${fmt.usd(d.budget.remainingUsd)} left of ${fmt.usd(d.budget.limitUsd)}`}
         {t.estimatedChapters > 0 &&
           ` · ${t.estimatedChapters} chapter(s) not planned yet: their panels are estimated, so the total is too`}
@@ -87,30 +88,33 @@ export function CostPlan({ projectId, body }: { projectId: string; body: Record<
         </p>
       ))}
       <details>
-        <summary className="cursor-pointer text-xs font-medium">By chapter</summary>
+        <summary className="cursor-pointer text-xs font-medium">{tr("project.byChapter")}</summary>
         <div className="mt-2 overflow-x-auto">
           <table className="w-full min-w-[34rem] text-xs">
             <thead className="muted text-left">
               <tr>
-                <th className="py-1 pr-2">Chapter</th>
-                <th className="py-1 pr-2 text-right">Plan</th>
-                <th className="py-1 pr-2 text-right">Prompts</th>
-                <th className="py-1 pr-2 text-right">Art</th>
-                <th className="py-1 pr-2 text-right">Narration</th>
-                <th className="py-1 pr-2 text-right">Audio</th>
-                <th className="py-1 text-right">Total</th>
+                <th className="py-1 pr-2">{tr("route.chapter")}</th>
+                <th className="py-1 pr-2 text-right">{tr("project.plan")}</th>
+                <th className="py-1 pr-2 text-right">{tr("project.prompts")}</th>
+                <th className="py-1 pr-2 text-right">{tr("project.art")}</th>
+                <th className="py-1 pr-2 text-right">{tr("route.narration")}</th>
+                <th className="py-1 pr-2 text-right">{tr("project.audio")}</th>
+                <th className="py-1 text-right">{tr("project.total")}</th>
               </tr>
             </thead>
             <tbody>
               {[
-                ["Analysis", d.project.analysis.needed, d.project.analysis.usd],
+                [tr("project.analysisCost"), d.project.analysis.needed, d.project.analysis.usd],
                 [
-                  `References (${d.project.references.count}${d.project.references.estimated ? ", estimated" : ""})`,
+                  tr("project.referencesCost", {
+                    count: d.project.references.count,
+                    suffix: d.project.references.estimated ? tr("project.estimatedComma") : "",
+                  }),
                   d.project.references.count > 0,
                   d.project.references.usd,
                 ],
-                ["Thumbnail", d.project.thumbnail.needed, d.project.thumbnail.usd],
-                ["YouTube text", d.project.youtube.needed, d.project.youtube.usd],
+                [tr("project.thumbnailCost"), d.project.thumbnail.needed, d.project.thumbnail.usd],
+                [tr("project.youtubeTextCost"), d.project.youtube.needed, d.project.youtube.usd],
               ]
                 .filter(([, needed]) => needed)
                 .map(([label, , v]) => (
@@ -124,21 +128,27 @@ export function CostPlan({ projectId, body }: { projectId: string; body: Record<
               {d.chapters.map((c) => (
                 <tr key={c.id} className="border-t border-[var(--border)]">
                   <td className="py-1 pr-2">
-                    Ch. {c.order} {c.title}
-                    {c.estimated && <span className="muted"> · estimated</span>}
+                    {tr("comments.chapterNumber", { order: c.order })} {c.title}
+                    {c.estimated && <span className="muted"> · {tr("project.estimated")}</span>}
                   </td>
                   <td className="py-1 pr-2 text-right tabular-nums">{c.plan.needed ? usd(c.plan.usd) : "—"}</td>
                   <td className="py-1 pr-2 text-right tabular-nums">
-                    {c.prompts.pages ? `${c.prompts.pages} pg · ${usd(c.prompts.usd)}` : "—"}
+                    {c.prompts.pages
+                      ? `${tr("project.pagesAbbrev", { count: c.prompts.pages })} · ${usd(c.prompts.usd)}`
+                      : "—"}
                   </td>
                   <td className="py-1 pr-2 text-right tabular-nums">
-                    {c.art.panels ? `${c.art.panels} · ${usd(c.art.usd)}${c.art.batched ? " (batch)" : ""}` : "—"}
+                    {c.art.panels
+                      ? `${c.art.panels} · ${usd(c.art.usd)}${c.art.batched ? ` ${tr("project.batchSuffix")}` : ""}`
+                      : "—"}
                   </td>
                   <td className="py-1 pr-2 text-right tabular-nums">
                     {c.narration.needed ? usd(c.narration.usd) : "—"}
                   </td>
-                  <td className="py-1 pr-2 text-right tabular-nums" title="Voiced locally: nothing is spent">
-                    {c.audio.segments ? `${Math.round(c.audio.seconds / 60)} min` : "—"}
+                  <td className="py-1 pr-2 text-right tabular-nums" title={tr("project.voicedLocallyNothingIsSpent")}>
+                    {c.audio.segments
+                      ? tr("project.durationMinutes", { count: Math.round(c.audio.seconds / 60) })
+                      : "—"}
                   </td>
                   <td className="py-1 text-right font-medium tabular-nums">{usd(c.usd)}</td>
                 </tr>

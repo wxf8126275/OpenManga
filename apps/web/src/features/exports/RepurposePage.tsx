@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { assetUrl, get, patch, post } from "../../api/client.ts";
 import { qk, useAction } from "../../api/hooks.ts";
 import { clsx, EmptyState, ErrorBox, Field, NumberInput, PageHeader, Spinner } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 import { AiChip, useAiBody } from "../ai/AiPicker.tsx";
 import { useProject, useProjectId } from "../project/ProjectLayout.tsx";
 import { PreviewVideoButton } from "../video/VideoPreview.tsx";
@@ -27,11 +28,11 @@ type Job = { job: { status: string; failureReason?: string | null } };
 
 const VIDEO = new Set(["short", "trailer", "teaser"]);
 const KIND_LABEL: Record<RepurposeItem["kind"], string> = {
-  short: "Short",
-  trailer: "Trailer",
-  teaser: "Teaser",
-  carousel: "Carousel",
-  quote: "Quote image",
+  short: t("exports.kindShort"),
+  trailer: t("exports.kindTrailer"),
+  teaser: t("exports.kindTeaser"),
+  carousel: t("exports.kindCarousel"),
+  quote: t("exports.kindQuoteImage"),
 };
 const secs = (ms: number) => `${Math.round(ms / 1000)} s`;
 
@@ -93,7 +94,7 @@ export function RepurposePage() {
       await patch(`/projects/${projectId}`, { settings: { repurpose: { items: list } } });
       setDirty(false);
     },
-    { invalidate: [["repurpose", projectId], qk.project(projectId)], success: "Plan saved" },
+    { invalidate: [["repurpose", projectId], qk.project(projectId)], success: t("exports.planSaved") },
   );
   const copy = useAction(
     async () => {
@@ -101,7 +102,7 @@ export function RepurposePage() {
       if (items) await save.mutateAsync(items);
       return post<{ job: { id: string } }>(`/projects/${projectId}/repurpose/copy`, { ...aiText() });
     },
-    { success: "Writing titles and captions…", onSuccess: (r) => setJobId(r.job.id) },
+    { success: t("exports.writingTitlesCaptions"), onSuccess: (r) => setJobId(r.job.id) },
   );
   const job = useQuery({
     queryKey: ["social-copy", jobId],
@@ -131,12 +132,12 @@ export function RepurposePage() {
   return (
     <div className="mx-auto max-w-5xl p-4 sm:p-6">
       <PageHeader
-        title="Repurpose"
-        subtitle="Shorts, a trailer, a teaser, a carousel and quote images from this project's own panels. Review the picks, then render each one as an export."
+        title={t("route.repurpose")}
+        subtitle={t("exports.shortsATrailerATeaserACarouselAndQuoteImagesFrom")}
         actions={
           <>
             <label className="flex items-center gap-1 text-sm">
-              <span className="muted">Shorts</span>
+              <span className="muted">{t("exports.shorts")}</span>
               <input
                 className="input w-16 py-1"
                 type="number"
@@ -152,7 +153,7 @@ export function RepurposePage() {
               disabled={!plan.data}
               onClick={() => plan.data && edit(plan.data.suggestion)}
             >
-              <Wand2 className="size-4" /> Suggest plan
+              <Wand2 className="size-4" /> {t("exports.suggestPlan")}{" "}
             </button>
             <button
               type="button"
@@ -160,7 +161,7 @@ export function RepurposePage() {
               disabled={!items || !dirty || save.isPending}
               onClick={() => items && save.mutate(items)}
             >
-              <Save className="size-4" /> Save plan
+              <Save className="size-4" /> {t("exports.savePlan")}{" "}
             </button>
           </>
         }
@@ -168,8 +169,8 @@ export function RepurposePage() {
       {plan.error && <ErrorBox error={plan.error} onRetry={() => plan.refetch()} />}
       {plan.isLoading && <Spinner />}
       {items && !items.length && (
-        <EmptyState icon={<Share2 className="size-8" />} title="Nothing to repurpose yet">
-          Generate panel artwork and voice the narration first; the plan is picked from panels with art.
+        <EmptyState icon={<Share2 className="size-8" />} title={t("exports.nothingToRepurposeYet")}>
+          {t("exports.generatePanelArtworkAndVoiceTheNarrationFirstThe")}{" "}
         </EmptyState>
       )}
       {items && items.length > 0 && (
@@ -182,20 +183,21 @@ export function RepurposePage() {
               disabled={copy.isPending || Boolean(jobId)}
               onClick={() => copy.mutate()}
             >
-              <PenLine className="size-4" /> Write titles, captions and hooks
+              <PenLine className="size-4" /> {t("exports.writeTitlesCaptionsAndHooks")}{" "}
             </button>
             {jobId && (
               <span className="muted flex items-center gap-1 text-xs">
                 {jobStatus === "failed" || jobStatus === "cancelled" ? (
                   <span className="text-red-500">
-                    The copy job {jobStatus}: {job.data?.job.failureReason}{" "}
+                    {t("exports.theCopyJob")} {jobStatus}: {job.data?.job.failureReason}{" "}
                     <button type="button" className="btn-ghost text-xs" onClick={() => setJobId(null)}>
-                      Dismiss
+                      {t("common.dismiss")}{" "}
                     </button>
                   </span>
                 ) : (
                   <>
-                    <Spinner /> Writing… ({jobStatus ?? "queued"})
+                    <Spinner /> {t("exports.writing")}
+                    {jobStatus ?? "queued"})
                   </>
                 )}
               </span>
@@ -206,10 +208,11 @@ export function RepurposePage() {
               disabled={!ready.length || render.isPending}
               onClick={() => render.mutate(ready)}
             >
-              <Film className="size-4" /> Render all ({ready.length})
+              <Film className="size-4" /> {t("exports.renderAll")}
+              {ready.length})
             </button>
             <Link to="/projects/$projectId/exports" params={{ projectId }} className="btn-ghost text-xs">
-              Exports
+              {t("project.diskExports")}{" "}
             </Link>
           </div>
           <ul className="space-y-3">
@@ -274,13 +277,19 @@ function ItemCard({
         <span className="rounded bg-[var(--panel-2)] px-1.5 py-0.5 text-xs font-medium">{KIND_LABEL[it.kind]}</span>
         <input
           className="input min-w-0 flex-1 py-1"
-          aria-label="Name"
+          aria-label={t("world.name")}
           value={it.label}
           // The export's label is at most 60 characters: a longer name saved, then failed every render.
           maxLength={60}
           onChange={(e) => set({ label: e.target.value })}
         />
-        <button type="button" className="btn-ghost" aria-label="Remove" title="Remove" onClick={onRemove}>
+        <button
+          type="button"
+          className="btn-ghost"
+          aria-label={t("project.remove")}
+          title={t("project.remove")}
+          onClick={onRemove}
+        >
           <Trash2 className="size-4" />
         </button>
       </div>
@@ -288,7 +297,7 @@ function ItemCard({
         <div className="space-y-2">
           <div className="flex flex-wrap gap-2">
             {video && (
-              <Field label="Length (s)">
+              <Field label={t("pages.lengthS")}>
                 <NumberInput
                   className="input w-24"
                   min={15}
@@ -298,7 +307,7 @@ function ItemCard({
                 />
               </Field>
             )}
-            <Field label="Frame">
+            <Field label={t("exports.frame")}>
               <select
                 className="input"
                 value={it.aspect ?? (video ? "9:16" : "4:5")}
@@ -318,7 +327,7 @@ function ItemCard({
             )}
           </div>
           {it.kind === "quote" && (
-            <Field label="Quote">
+            <Field label={t("exports.quote")}>
               <textarea
                 className="input min-h-16"
                 maxLength={300}
@@ -329,10 +338,10 @@ function ItemCard({
                 <select
                   className="input mt-1 text-xs"
                   value=""
-                  aria-label="Use a line of this panel"
+                  aria-label={t("exports.useALineOfThisPanel")}
                   onChange={(e) => e.target.value && set({ text: e.target.value.slice(0, 300) })}
                 >
-                  <option value="">Use a line of this panel…</option>
+                  <option value="">{t("exports.useALineOfThisPanel2")}</option>
                   {quotePanel.quotes.map((q) => (
                     <option key={q} value={q}>
                       {q.length > 90 ? `${q.slice(0, 90)}…` : q}
@@ -343,17 +352,17 @@ function ItemCard({
             </Field>
           )}
           {video && (
-            <Field label="Hook line" hint="Said by the narrator before the first shot; empty for none">
+            <Field label={t("exports.hookLine")} hint={t("exports.saidByTheNarratorBeforeTheFirstShotEmptyForNone")}>
               <input
                 className="input"
                 maxLength={200}
                 value={it.hook ?? ""}
-                placeholder="What would you do if the door opened on its own?"
+                placeholder={t("exports.whatWouldYouDoIfTheDoorOpenedOnItsOwn")}
                 onChange={(e) => set({ hook: e.target.value })}
               />
             </Field>
           )}
-          <Field label="Title">
+          <Field label={t("series.title")}>
             <input
               className="input"
               maxLength={150}
@@ -361,7 +370,7 @@ function ItemCard({
               onChange={(e) => set({ title: e.target.value })}
             />
           </Field>
-          <Field label="Caption">
+          <Field label={t("pages.caption")}>
             <textarea
               className="input min-h-20"
               maxLength={2200}
@@ -383,7 +392,7 @@ function ItemCard({
           </p>
           <details onToggle={(e) => setPicking(e.currentTarget.open)}>
             <summary className="cursor-pointer text-xs font-medium">
-              {it.kind === "quote" ? "Choose the panel" : "Adjust the picks"}
+              {it.kind === "quote" ? t("exports.chooseThePanel") : t("exports.adjustThePicks")}
             </summary>
             {picking && (
               <ul className="mt-1 max-h-64 divide-y divide-[var(--border)] overflow-y-auto rounded-lg border border-[var(--border)] text-xs">
@@ -437,8 +446,8 @@ function ItemCard({
           <PreviewVideoButton
             projectId={projectId}
             scope={{ panelIds: it.panelIds }}
-            label="Preview"
-            title={`Preview — ${it.label || KIND_LABEL[it.kind]}`}
+            label={t("pages.previewFallback")}
+            title={t("exports.previewOf", { name: it.label || KIND_LABEL[it.kind] || "" })}
             defaultAspect={it.aspect === "16:9" || it.aspect === "1:1" ? it.aspect : "9:16"}
             capMs={capMs}
           />
@@ -449,7 +458,7 @@ function ItemCard({
           disabled={busy || !it.panelIds.length || (it.kind === "quote" && !it.text.trim())}
           onClick={onRender}
         >
-          <Film className="size-4" /> Render
+          <Film className="size-4" /> {t("exports.render")}{" "}
         </button>
       </div>
     </li>

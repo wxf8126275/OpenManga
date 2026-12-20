@@ -4,6 +4,8 @@ import { useState } from "react";
 import { del, get, patch } from "../../api/client.ts";
 import { qk, useAction, useMe } from "../../api/hooks.ts";
 import { ConfirmDialog, ErrorBox, Spinner, toast } from "../../components/ui.tsx";
+import type { MessageKey } from "../../i18n/en.ts";
+import { t } from "../../i18n/index.tsx";
 
 type PageRow = { route: string; visits: number; ms: number; days: number; users?: number };
 type ActionRow = {
@@ -18,10 +20,10 @@ type ActionRow = {
 type Stats = { since: string | null; enabled?: boolean; users?: number; pages: PageRow[]; actions: ActionRow[] };
 
 const RANGES = [
-  { days: 7, label: "Last 7 days" },
-  { days: 30, label: "Last 30 days" },
-  { days: 90, label: "Last 90 days" },
-  { days: 0, label: "All time" },
+  { days: 7, label: t("account.last7Days") },
+  { days: 30, label: t("account.last30Days") },
+  { days: 90, label: t("account.last90Days") },
+  { days: 0, label: t("account.allTime") },
 ];
 const SHOWN = 20;
 
@@ -74,8 +76,14 @@ function ActivityView({ path, scope }: { path: string; scope: "user" | "instance
     queryKey: ["activity", path, days],
     queryFn: () => get<Stats>(`${path}${days ? `?days=${days}` : ""}`),
   });
-  const byPath = router.routesByPath as Record<string, { options?: { staticData?: { title?: string } } } | undefined>;
-  const titleOf = (r: string) => (byPath[r] ?? byPath[r.replace(/\/$/, "")])?.options?.staticData?.title;
+  const byPath = router.routesByPath as Record<
+    string,
+    { options?: { staticData?: { titleKey?: MessageKey } } } | undefined
+  >;
+  const titleOf = (r: string) => {
+    const key = (byPath[r] ?? byPath[r.replace(/\/$/, "")])?.options?.staticData?.titleKey;
+    return key ? t(key) : undefined;
+  };
   const s = q.data;
   const exportAs = (format: "json" | "csv") => {
     if (!s) return;
@@ -100,7 +108,7 @@ function ActivityView({ path, scope }: { path: string; scope: "user" | "instance
       <div className="flex flex-wrap items-center gap-2">
         <select
           className="input w-auto"
-          aria-label="Range"
+          aria-label={t("narration.range")}
           value={days}
           onChange={(e) => setDays(Number(e.target.value))}
         >
@@ -117,27 +125,27 @@ function ActivityView({ path, scope }: { path: string; scope: "user" | "instance
         )}
         <span className="mr-auto" />
         <button type="button" className="btn-secondary" disabled={!s} onClick={() => exportAs("csv")}>
-          Export CSV
+          {t("account.exportCSV")}{" "}
         </button>
         <button type="button" className="btn-secondary" disabled={!s} onClick={() => exportAs("json")}>
-          Export JSON
+          {t("account.exportJSON")}{" "}
         </button>
       </div>
       {q.isLoading && <Spinner />}
       {q.error && <ErrorBox error={q.error} />}
       {s && !s.pages.length && !s.actions.length && (
-        <p className="muted text-sm">Nothing recorded in this range yet.</p>
+        <p className="muted text-sm">{t("account.nothingRecordedInThisRangeYet")}</p>
       )}
       {s && s.pages.length > 0 && (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <caption className="mb-1 text-left font-medium">Screens by time spent</caption>
+            <caption className="mb-1 text-left font-medium">{t("account.screensByTimeSpent")}</caption>
             <thead className="muted text-left text-xs">
               <tr>
-                <th className="py-1 pr-2 font-normal">Screen</th>
-                <th className="px-2 text-right font-normal">Visits</th>
-                <th className="px-2 text-right font-normal">Time</th>
-                {instance && <th className="pl-2 text-right font-normal">Users</th>}
+                <th className="py-1 pr-2 font-normal">{t("account.screen")}</th>
+                <th className="px-2 text-right font-normal">{t("account.visits")}</th>
+                <th className="px-2 text-right font-normal">{t("account.time")}</th>
+                {instance && <th className="pl-2 text-right font-normal">{t("admin.users")}</th>}
               </tr>
             </thead>
             <tbody>
@@ -159,15 +167,15 @@ function ActivityView({ path, scope }: { path: string; scope: "user" | "instance
       {s && s.actions.length > 0 && (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <caption className="mb-1 text-left font-medium">Actions by use</caption>
+            <caption className="mb-1 text-left font-medium">{t("account.actionsByUse")}</caption>
             <thead className="muted text-left text-xs">
               <tr>
-                <th className="py-1 pr-2 font-normal">Action</th>
-                <th className="px-2 font-normal">By</th>
-                <th className="px-2 text-right font-normal">Uses</th>
-                <th className="px-2 text-right font-normal">Failed</th>
-                <th className="px-2 text-right font-normal">Avg time</th>
-                {instance && <th className="pl-2 text-right font-normal">Users</th>}
+                <th className="py-1 pr-2 font-normal">{t("labels.stylePreset.action")}</th>
+                <th className="px-2 font-normal">{t("account.by")}</th>
+                <th className="px-2 text-right font-normal">{t("account.uses")}</th>
+                <th className="px-2 text-right font-normal">{t("pages.failed")}</th>
+                <th className="px-2 text-right font-normal">{t("account.avgTime")}</th>
+                {instance && <th className="pl-2 text-right font-normal">{t("admin.users")}</th>}
               </tr>
             </thead>
             <tbody>
@@ -175,7 +183,13 @@ function ActivityView({ path, scope }: { path: string; scope: "user" | "instance
                 <tr key={`${a.action} ${a.source}`} className="border-t border-[var(--border)]">
                   <td className="break-all py-1 pr-2 font-mono text-xs">{a.action}</td>
                   <td className="px-2 text-xs">
-                    {a.source === "web" ? (instance ? "Web" : "You") : a.source === "agent" ? "Agent" : "Run"}
+                    {a.source === "web"
+                      ? instance
+                        ? t("account.web")
+                        : t("account.you")
+                      : a.source === "agent"
+                        ? t("route.agent")
+                        : t("account.run")}
                   </td>
                   <td className="px-2 text-right tabular-nums">{a.count}</td>
                   <td className="px-2 text-right tabular-nums">{a.errors || ""}</td>
@@ -189,7 +203,7 @@ function ActivityView({ path, scope }: { path: string; scope: "user" | "instance
       )}
       {s && (s.pages.length > SHOWN || s.actions.length > SHOWN) && (
         <button type="button" className="btn-ghost text-xs" onClick={() => setAll(!all)}>
-          {all ? "Show top 20" : "Show all"}
+          {all ? t("account.showTop20") : t("account.showAll")}
         </button>
       )}
     </div>
@@ -207,12 +221,8 @@ export function MyActivity() {
   });
   return (
     <section className="card space-y-3 p-4">
-      <h2 className="font-medium">Your activity</h2>
-      <p className="muted text-xs">
-        Which screens you spend time on and which actions you use, kept on this server only and never sent anywhere
-        else. Screens are recorded by type (such as "a page in the editor"), never which project, chapter or page, and
-        nothing you write is recorded. Export it to share in a feature request.
-      </p>
+      <h2 className="font-medium">{t("account.yourActivity")}</h2>
+      <p className="muted text-xs">{t("account.whichScreensYouSpendTimeOnAndWhichActionsYouUseK")} </p>
       <label className="flex items-center gap-2 text-sm">
         <input
           type="checkbox"
@@ -220,17 +230,17 @@ export function MyActivity() {
           disabled={toggle.isPending}
           onChange={(e) => toggle.mutate(e.target.checked)}
         />
-        Record my activity
+        {t("account.recordMyActivity")}{" "}
       </label>
       <ActivityView path="/me/activity" scope="user" />
       <button type="button" className="btn-ghost text-xs text-red-600" onClick={() => setConfirm(true)}>
-        Delete my activity
+        {t("account.deleteMyActivity")}{" "}
       </button>
       <ConfirmDialog
         open={confirm}
         danger
-        title="Delete your activity?"
-        confirmLabel="Delete"
+        title={t("account.deleteYourActivity")}
+        confirmLabel={t("series.delete")}
         onClose={() => setConfirm(false)}
         onConfirm={async () => {
           try {
@@ -242,7 +252,7 @@ export function MyActivity() {
           setConfirm(false);
         }}
       >
-        Every screen and action total recorded for you is deleted. Recording continues unless you turn it off.
+        {t("account.everyScreenAndActionTotalRecordedForYouIsDeleted")}{" "}
       </ConfirmDialog>
     </section>
   );
@@ -252,11 +262,8 @@ export function MyActivity() {
 export function AdminActivity() {
   return (
     <section className="card space-y-3 p-4">
-      <h2 className="font-medium">Activity</h2>
-      <p className="muted text-xs">
-        Totals across everyone who records activity, kept on this server only. It shows how many people used each screen
-        or action, never who.
-      </p>
+      <h2 className="font-medium">{t("admin.activity")}</h2>
+      <p className="muted text-xs">{t("account.totalsAcrossEveryoneWhoRecordsActivityKeptOnThis")} </p>
       <ActivityView path="/admin/activity" scope="instance" />
     </section>
   );

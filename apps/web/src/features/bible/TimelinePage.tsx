@@ -15,6 +15,7 @@ import {
   StatusChip,
   toast,
 } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 import { AiChip, useAiBody } from "../ai/AiPicker.tsx";
 import { useProjectId } from "../project/ProjectLayout.tsx";
 
@@ -80,15 +81,15 @@ export function TimelinePage() {
   return (
     <div className="mx-auto max-w-4xl p-4 sm:p-6">
       <PageHeader
-        title="Story timeline"
-        subtitle="What happens in story-time order, not the order chapters tell it: a flashback sits where it happened. Story days give elapsed time and, with a birth, ages; bible states show where they start."
+        title={t("route.storyTimeline")}
+        subtitle={t("bible.whatHappensInStoryTimeOrderNotTheOrderChaptersTe")}
         actions={
           <>
             <button type="button" className="btn-secondary" onClick={() => setExtracting(true)}>
-              <Sparkles className="size-4" /> Extract from story
+              <Sparkles className="size-4" /> {t("bible.extractFromStory")}{" "}
             </button>
             <button type="button" className="btn-primary" onClick={() => setEdit("new")}>
-              <Plus className="size-4" /> Add event
+              <Plus className="size-4" /> {t("bible.addEvent")}{" "}
             </button>
           </>
         }
@@ -99,34 +100,36 @@ export function TimelinePage() {
         <>
           <Review key={d.extraction?.id} data={d} onDone={refresh} />
           {!d.events.length && (
-            <EmptyState title="No events yet">
-              Add the story's events in the order they happen, or extract them from the chapters.
+            <EmptyState title={t("bible.noEventsYet")}>
+              {t("bible.addTheStorysEventsInTheOrderTheyHappenOrExtractT")}{" "}
             </EmptyState>
           )}
           {statesAt(null).length > 0 && d.events.length > 0 && (
-            <StatesHere label="From the start" states={statesAt(null)} name={name} />
+            <StatesHere label={t("bible.fromTheStart")} states={statesAt(null)} name={name} />
           )}
-          <ol className="space-y-1" aria-label="Timeline">
+          <ol className="space-y-1" aria-label={t("project.timeline")}>
             {d.events.map((e, i) => {
               const ch = chapter(e.chapterId);
               return (
                 <li key={e.id}>
                   {e.outOfOrder ? (
                     <div className="py-1 pl-4 text-xs text-amber-700 dark:text-amber-300">
-                      Day {e.day !== null ? fmtDay(e.day) : "?"} is earlier than an event above it: move it, or fix its
-                      day
+                      {t("bible.day")} {e.day !== null ? fmtDay(e.day) : "?"} is earlier than an event above it: move
+                      it, or fix its day
                     </div>
                   ) : (
                     e.elapsed &&
                     e.since !== null &&
-                    e.since > 0 && <div className="muted py-1 pl-4 text-xs">{e.elapsed} later</div>
+                    e.since > 0 && (
+                      <div className="muted py-1 pl-4 text-xs">{t("bible.elapsedLater", { elapsed: e.elapsed })}</div>
+                    )
                   )}
                   <article className="card flex gap-3 p-3" aria-label={e.title}>
                     <div className="flex flex-col">
                       <button
                         type="button"
                         className="btn-ghost p-1"
-                        aria-label={`Move ${e.title} earlier`}
+                        aria-label={t("bible.moveEarlier", { title: e.title })}
                         disabled={i === 0}
                         onClick={() => move(i, -1)}
                       >
@@ -135,7 +138,7 @@ export function TimelinePage() {
                       <button
                         type="button"
                         className="btn-ghost p-1"
-                        aria-label={`Move ${e.title} later`}
+                        aria-label={t("bible.moveLater", { title: e.title })}
                         disabled={i === d.events.length - 1}
                         onClick={() => move(i, 1)}
                       >
@@ -144,10 +147,12 @@ export function TimelinePage() {
                     </div>
                     <div className="min-w-0 flex-1 space-y-1 text-sm">
                       <div className="flex flex-wrap items-baseline gap-x-2">
-                        {e.kind === "birth" && <Baby className="size-3.5 self-center" aria-label="birth" />}
+                        {e.kind === "birth" && <Baby className="size-3.5 self-center" aria-label={t("bible.birth")} />}
                         <span className="font-medium">{e.title}</span>
                         {e.when && <span className="muted text-xs">{e.when}</span>}
-                        {e.day !== null && <span className="muted text-xs">· day {fmtDay(e.day)}</span>}
+                        {e.day !== null && (
+                          <span className="muted text-xs">· {t("bible.dayLine", { day: fmtDay(e.day) })}</span>
+                        )}
                       </div>
                       {e.description && <p className="muted text-xs">{e.description}</p>}
                       <div className="flex flex-wrap gap-1 text-xs">
@@ -157,8 +162,8 @@ export function TimelinePage() {
                             params={{ projectId, chapterId: ch.id }}
                             className="chip hover:underline"
                           >
-                            ch. {ch.order}
-                            {e.sceneNumber ? `, scene ${e.sceneNumber}` : ""}
+                            {t("bible.chapterShort", { order: ch.order })}
+                            {e.sceneNumber ? `, ${t("bible.sceneShort", { scene: e.sceneNumber })}` : ""}
                           </Link>
                         )}
                         {e.characterIds.map((c) => (
@@ -174,7 +179,7 @@ export function TimelinePage() {
                       <button
                         type="button"
                         className="btn-ghost p-1.5"
-                        aria-label={`Edit ${e.title}`}
+                        aria-label={t("bible.editEventAria", { title: e.title })}
                         onClick={() => setEdit(e)}
                       >
                         <Pencil className="size-4" />
@@ -182,7 +187,7 @@ export function TimelinePage() {
                       <button
                         type="button"
                         className="btn-ghost p-1.5 text-red-500"
-                        aria-label={`Delete ${e.title}`}
+                        aria-label={t("bible.deleteEventAria", { title: e.title })}
                         onClick={() => setRemoving(e)}
                       >
                         <Trash2 className="size-4" />
@@ -197,8 +202,8 @@ export function TimelinePage() {
           {extracting && <ExtractDialog data={d} onClose={() => setExtracting(false)} />}
           <ConfirmDialog
             open={Boolean(removing)}
-            title={`Delete "${removing?.title ?? ""}"?`}
-            confirmLabel="Delete"
+            title={t("bible.deleteEventTitle", { title: removing?.title ?? "" })}
+            confirmLabel={t("series.delete")}
             danger
             onClose={() => setRemoving(null)}
             onConfirm={async () => {
@@ -211,7 +216,7 @@ export function TimelinePage() {
               setRemoving(null);
             }}
           >
-            It is removed from the timeline. Chapters and the bible are not touched.
+            {t("bible.itIsRemovedFromTheTimelineChaptersAndTheBibleAre")}{" "}
           </ConfirmDialog>
         </>
       )}
@@ -267,20 +272,20 @@ function EventForm({ data, event, onClose }: { data: Data; event: Event | null; 
     <Modal
       open
       onClose={onClose}
-      title={event ? "Edit event" : "Add event"}
+      title={event ? t("bible.editEvent") : t("bible.addEvent")}
       footer={
         <>
           <button type="button" className="btn-secondary" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}{" "}
           </button>
           <button type="button" className="btn-primary" disabled={busy || !f.title.trim()} onClick={save}>
-            {busy && <Spinner />} Save
+            {busy && <Spinner />} {t("common.save")}{" "}
           </button>
         </>
       }
     >
       <div className="space-y-3 text-sm">
-        <Field label="What happens">
+        <Field label={t("bible.whatHappens")}>
           <input
             className="input"
             value={f.title}
@@ -289,7 +294,7 @@ function EventForm({ data, event, onClose }: { data: Data; event: Event | null; 
           />
         </Field>
         <div className="grid gap-3 sm:grid-cols-3">
-          <Field label="When" hint="In the story's words: “Spring 1203”, “the night of the storm”.">
+          <Field label={t("bible.when")} hint={t("bible.inTheStorysWordsSpring1203TheNightOfTheStorm")}>
             <input
               className="input"
               value={f.when}
@@ -297,7 +302,7 @@ function EventForm({ data, event, onClose }: { data: Data; event: Event | null; 
               onChange={(e) => setF({ ...f, when: e.target.value })}
             />
           </Field>
-          <Field label="Story day" hint="One scale for the whole story; later is larger. Gives elapsed time and ages.">
+          <Field label={t("bible.storyDay")} hint={t("bible.oneScaleForTheWholeStoryLaterIsLargerGivesElapse")}>
             <input
               className="input"
               type="number"
@@ -306,18 +311,18 @@ function EventForm({ data, event, onClose }: { data: Data; event: Event | null; 
               onChange={(e) => setF({ ...f, day: e.target.value === "" ? null : Number(e.target.value) })}
             />
           </Field>
-          <Field label="Kind">
+          <Field label={t("project.kind")}>
             <select
               className="input"
               value={f.kind}
               onChange={(e) => setF({ ...f, kind: e.target.value as Event["kind"] })}
             >
-              <option value="event">Event</option>
-              <option value="birth">Birth (gives an age)</option>
+              <option value="event">{t("bible.event")}</option>
+              <option value="birth">{t("bible.birthGivesAnAge")}</option>
             </select>
           </Field>
         </div>
-        <Field label="Details">
+        <Field label={t("bible.details")}>
           <textarea
             className="input min-h-16"
             value={f.description}
@@ -326,13 +331,13 @@ function EventForm({ data, event, onClose }: { data: Data; event: Event | null; 
           />
         </Field>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Told in">
+          <Field label={t("bible.toldIn")}>
             <select
               className="input"
               value={f.chapterId ?? ""}
               onChange={(e) => setF({ ...f, chapterId: e.target.value || null })}
             >
-              <option value="">Not told (only mentioned)</option>
+              <option value="">{t("bible.notToldOnlyMentioned")}</option>
               {data.chapters.map((c) => (
                 <option key={c.id} value={c.id}>
                   ch. {c.order}: {c.title}
@@ -340,7 +345,7 @@ function EventForm({ data, event, onClose }: { data: Data; event: Event | null; 
               ))}
             </select>
           </Field>
-          <Field label="Scene number">
+          <Field label={t("bible.sceneNumber")}>
             <input
               className="input"
               type="number"
@@ -352,7 +357,7 @@ function EventForm({ data, event, onClose }: { data: Data; event: Event | null; 
           </Field>
         </div>
         <fieldset>
-          <legend className="label">Who</legend>
+          <legend className="label">{t("bible.who")}</legend>
           <div className="flex flex-wrap gap-x-3 gap-y-1">
             {data.characters.map((c) => (
               <label key={c.id} className="flex items-center gap-1.5">
@@ -371,7 +376,7 @@ function EventForm({ data, event, onClose }: { data: Data; event: Event | null; 
                 {c.name}
               </label>
             ))}
-            {!data.characters.length && <span className="muted text-xs">No characters yet.</span>}
+            {!data.characters.length && <span className="muted text-xs">{t("bible.noCharactersYet")}</span>}
           </div>
         </fieldset>
       </div>
@@ -390,7 +395,7 @@ function ExtractDialog({ data, onClose }: { data: Data; onClose: () => void }) {
     try {
       await post(`/projects/${projectId}/timeline/extract`, { ...aiText(), chapterId: chapterId || undefined });
       await qc.invalidateQueries({ queryKey: key(projectId) });
-      toast.success("Extraction queued");
+      toast.success(t("bible.extractionQueued"));
       onClose();
     } catch (e) {
       toast.error(e);
@@ -402,30 +407,27 @@ function ExtractDialog({ data, onClose }: { data: Data; onClose: () => void }) {
     <Modal
       open
       onClose={onClose}
-      title="Extract timeline from story"
+      title={t("bible.extractTimelineFromStory")}
       footer={
         <>
           <AiChip cap="text" className="mr-auto" />
           <button type="button" className="btn-secondary" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}{" "}
           </button>
           <button type="button" className="btn-primary" disabled={busy || !data.chapters.length} onClick={run}>
-            {busy && <Spinner />} Extract
+            {busy && <Spinner />} {t("bible.extract")}{" "}
           </button>
         </>
       }
     >
       <div className="space-y-3 text-sm">
-        <p>
-          The text model reads the chapters and proposes their events in story-time order, with dates and story days
-          where the text gives them, and births where it gives ages. Nothing is saved until you review it.
-        </p>
+        <p>{t("bible.theTextModelReadsTheChaptersAndProposesTheirEven")} </p>
         {!data.chapters.length && (
-          <p className="text-amber-600">Analyse and apply the story first: there are no chapters.</p>
+          <p className="text-amber-600">{t("bible.analyseAndApplyTheStoryFirstThereAreNoChapters")}</p>
         )}
-        <Field label="Chapters">
+        <Field label={t("project.statChapters")}>
           <select className="input" value={chapterId} onChange={(e) => setChapterId(e.target.value)}>
-            <option value="">All chapters</option>
+            <option value="">{t("comments.allChapters")}</option>
             {data.chapters.map((c) => (
               <option key={c.id} value={c.id}>
                 ch. {c.order}: {c.title}
@@ -449,12 +451,12 @@ function Review({ data, onDone }: { data: Data; onDone: () => void }) {
   if (x.status !== "completed")
     return (
       <div className="card mb-4 flex flex-wrap items-center gap-2 p-3 text-sm">
-        <span>Timeline extraction</span>
+        <span>{t("bible.timelineExtraction")}</span>
         <StatusChip status={x.status} />
         {x.status === "failed" && <span className="muted">{x.failureReason}</span>}
         {x.status === "awaiting_input" && (
           <Link className="underline" to="/projects/$projectId/generation/$jobId" params={{ projectId, jobId: x.id }}>
-            Paste the answer
+            {t("bible.pasteTheAnswer")}{" "}
           </Link>
         )}
       </div>
@@ -471,7 +473,12 @@ function Review({ data, onDone }: { data: Data; onDone: () => void }) {
       onDone();
       if (save)
         toast.success(
-          `Saved ${r.events} events${r.skipped.length ? `; ${r.skipped.length} names or chapters not found (${r.skipped[0]!.reason})` : ""}`,
+          t("bible.savedEventsSummary", {
+            events: r.events,
+            skipped: r.skipped.length
+              ? `; ${t("bible.notFoundCount", { count: r.skipped.length, reason: r.skipped[0]!.reason })}`
+              : "",
+          }),
         );
     } catch (e) {
       toast.error(e);
@@ -480,17 +487,17 @@ function Review({ data, onDone }: { data: Data; onDone: () => void }) {
     }
   };
   return (
-    <section className="card mb-4 space-y-3 p-3" aria-label="Review the extracted timeline">
+    <section className="card mb-4 space-y-3 p-3" aria-label={t("bible.reviewTheExtractedTimeline")}>
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="mr-auto font-medium">Review the extracted timeline</h2>
+        <h2 className="mr-auto font-medium">{t("bible.reviewTheExtractedTimeline")}</h2>
         <button type="button" className="btn-secondary" disabled={busy} onClick={() => apply(false)}>
-          Discard
+          {t("bible.discard")}{" "}
         </button>
         <button type="button" className="btn-primary" disabled={busy || keep === 0} onClick={() => apply(true)}>
-          {busy && <Spinner />} Save {keep} events
+          {busy && <Spinner />} {t("common.save")} {keep} events
         </button>
       </div>
-      <p className="muted text-xs">Untick what you do not want. Dated events are merged in by their day.</p>
+      <p className="muted text-xs">{t("bible.untickWhatYouDoNotWantDatedEventsAreMergedInByTh")}</p>
       <ul className="space-y-1 text-sm">
         {proposal.events.map((e, i) => (
           <li key={i}>
@@ -506,7 +513,7 @@ function Review({ data, onDone }: { data: Data; onDone: () => void }) {
                 }}
               />
               <span>
-                {e.kind === "birth" && <Baby className="mr-1 inline size-3.5" aria-label="birth" />}
+                {e.kind === "birth" && <Baby className="mr-1 inline size-3.5" aria-label={t("bible.birth")} />}
                 <strong>{e.title}</strong>{" "}
                 <span className="muted text-xs">
                   {[

@@ -3,6 +3,7 @@ import { RefreshCw, ScanEye } from "lucide-react";
 import { useState } from "react";
 import { get, patch, post } from "../../../api/client.ts";
 import { useAction } from "../../../api/hooks.ts";
+import { t } from "../../../i18n/index.tsx";
 import { useAiBody } from "../../ai/AiPicker.tsx";
 
 /** Art that needs a human look, e.g. generated on the fallback provider after a content-policy block. */
@@ -17,7 +18,7 @@ export function ReviewBadge({
 }) {
   const dismiss = useAction(() => post(`/panels/${panelId}/review/dismiss`), {
     invalidate,
-    success: "Marked as reviewed",
+    success: t("pages.markedReviewed"),
   });
   return (
     <button
@@ -56,7 +57,7 @@ export function QaBadge({ panelId, qa, hasArt }: { panelId: string; qa: Qa | nul
       ? "check outdated"
       : qa.verdict === "ok"
         ? "check OK"
-        : `${qa.problems[0] ?? "mismatch"}${qa.problems.length > 1 ? ` +${qa.problems.length - 1}` : ""}${qa.autoFix?.jobId ? " · redrawing" : ""}`;
+        : `${qa.problems[0] ?? t("pages.mismatch")}${qa.problems.length > 1 ? ` +${qa.problems.length - 1}` : ""}${qa.autoFix?.jobId ? " · redrawing" : ""}`;
   const cls =
     qa?.verdict === "mismatch" && !qa.stale
       ? "chip bg-amber-500/15 text-amber-700 dark:text-amber-300"
@@ -64,8 +65,8 @@ export function QaBadge({ panelId, qa, hasArt }: { panelId: string; qa: Qa | nul
         ? "chip bg-emerald-500/15 text-emerald-600"
         : "chip";
   const title = qa
-    ? `${qa.problems.length ? qa.problems.join("; ") : "Expected cast and headcount match"}${qa.notes ? `. ${qa.notes}` : ""}${qa.model ? ` — ${qa.model}` : ""}${qa.autoFix?.jobId ? `. Redrawing automatically (re-roll ${qa.autoFix.attempt})` : qa.autoFix?.skipped ? `. Not redrawn: ${qa.autoFix.skipped}` : ""}`
-    : "A vision model checks the artwork shows the expected characters, and finds their faces for bubble placement";
+    ? `${qa.problems.length ? qa.problems.join("; ") : t("pages.expectedCastMatch")}${qa.notes ? `. ${qa.notes}` : ""}${qa.model ? ` — ${qa.model}` : ""}${qa.autoFix?.jobId ? `. ${t("pages.redrawingAutomatically", { attempt: qa.autoFix.attempt ?? 0 })}` : qa.autoFix?.skipped ? `. ${t("pages.notRedrawn", { reason: qa.autoFix.skipped })}` : ""}`
+    : t("pages.visionUncheckedHint");
   // Never checked: a real button, so it reads as something to do rather than a status.
   if (!qa)
     return (
@@ -76,7 +77,7 @@ export function QaBadge({ panelId, qa, hasArt }: { panelId: string; qa: Qa | nul
         title={title}
         onClick={() => check.mutate()}
       >
-        <ScanEye className="size-3.5" /> {check.isPending ? "Queuing…" : "Run check"}
+        <ScanEye className="size-3.5" /> {check.isPending ? t("pages.queuing") : t("pages.runCheck")}
       </button>
     );
   return (
@@ -88,8 +89,8 @@ export function QaBadge({ panelId, qa, hasArt }: { panelId: string; qa: Qa | nul
         type="button"
         className="btn-ghost p-1"
         disabled={check.isPending}
-        title="Check again"
-        aria-label="Check again"
+        title={t("pages.checkAgain")}
+        aria-label={t("pages.checkAgain")}
         onClick={() => check.mutate()}
       >
         <RefreshCw className={check.isPending ? "size-3.5 animate-spin" : "size-3.5"} />
@@ -111,19 +112,22 @@ export function AltText({ panelId, pageId, value }: { panelId: string; pageId: s
   });
   const save = useAction((altText: string | null) => patch(`/panels/${panelId}`, { altText }), {
     invalidate: [["alt-text", pageId]],
-    success: "Alt text saved",
+    success: t("pages.altTextSaved"),
   });
   const changed = text.trim() !== (value ?? "");
   return (
     <details className="text-sm">
-      <summary className="cursor-pointer">Alt text{value ? "" : " (made from the beat and words)"}</summary>
+      <summary className="cursor-pointer">
+        {t("pages.altText")}
+        {value ? "" : t("pages.madeFromTheBeatAndWords")}
+      </summary>
       <div className="mt-1 space-y-1">
         <textarea
           className="input"
           rows={3}
           maxLength={2000}
-          aria-label="Alt text"
-          placeholder={suggested.data || "What the panel shows"}
+          aria-label={t("pages.altText")}
+          placeholder={suggested.data || t("pages.altTextPlaceholder")}
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
@@ -134,11 +138,11 @@ export function AltText({ panelId, pageId, value }: { panelId: string; pageId: s
             disabled={!changed || save.isPending}
             onClick={() => save.mutate(text.trim() || null)}
           >
-            Save alt text
+            {t("pages.saveAltText")}{" "}
           </button>
           {suggested.data && !text && (
             <button type="button" className="btn-ghost py-1 text-xs" onClick={() => setText(suggested.data!)}>
-              Start from the suggestion
+              {t("pages.startFromTheSuggestion")}{" "}
             </button>
           )}
         </div>

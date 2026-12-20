@@ -30,6 +30,7 @@ import {
   toast,
   useAutosave,
 } from "../../components/ui.tsx";
+import { t as tr } from "../../i18n/index.tsx";
 import { useAiOptions } from "../ai/AiPicker.tsx";
 import { EdgePicker } from "../pages/EdgePicker.tsx";
 import { LayoutLibrary } from "../pages/LayoutLibrary.tsx";
@@ -114,22 +115,24 @@ export function SettingsPage() {
   return (
     <div className="mx-auto max-w-4xl p-4 sm:p-6">
       <PageHeader
-        title="Project settings"
-        subtitle={viewer ? "View only: you can't change this project's settings." : "Changes save automatically."}
+        title={tr("project.projectSettings")}
+        subtitle={
+          viewer ? tr("project.viewOnlyYouCantChangeThisProjectsSettings") : tr("project.changesSaveAutomatically")
+        }
         actions={<SaveIndicator state={state} />}
       />
       {/* A viewer sees the settings but can't change them (nothing they type would be saved). */}
       <fieldset disabled={viewer} className="min-w-0 space-y-4">
         <section className="card grid gap-3 p-4 sm:grid-cols-2">
-          <h2 className="font-medium sm:col-span-2">General</h2>
-          <Field label="Title">
+          <h2 className="font-medium sm:col-span-2">{tr("project.general")}</h2>
+          <Field label={tr("series.title")}>
             <input className="input" value={form.title} onChange={(e) => set("title", e.target.value)} />
           </Field>
-          <Field label="Language">
+          <Field label={tr("common.language")}>
             <input className="input" value={form.language} onChange={(e) => set("language", e.target.value)} />
           </Field>
           <div className="sm:col-span-2">
-            <Field label="Description">
+            <Field label={tr("dashboard.description")}>
               <textarea
                 className="input min-h-16"
                 value={form.description}
@@ -137,7 +140,7 @@ export function SettingsPage() {
               />
             </Field>
           </div>
-          <Field label="Project type">
+          <Field label={tr("dashboard.projectType")}>
             <select className="input" value={form.projectType} onChange={(e) => set("projectType", e.target.value)}>
               {["manhwa", "manga", "webtoon", "comic", "illustrated_story"].map((t) => (
                 <option key={t} value={t}>
@@ -146,93 +149,96 @@ export function SettingsPage() {
               ))}
             </select>
           </Field>
-          <Field label="Reading direction">
+          <Field label={tr("dashboard.readingDirection")}>
             <select
               className="input"
               value={form.readingDirection}
               onChange={(e) => set("readingDirection", e.target.value)}
             >
-              <option value="ltr">Left to right</option>
-              <option value="rtl">Right to left</option>
-              <option value="vertical">Vertical</option>
+              <option value="ltr">{tr("dashboard.leftToRight")}</option>
+              <option value="rtl">{tr("dashboard.rightToLeft")}</option>
+              <option value="vertical">{tr("project.vertical")}</option>
             </select>
           </Field>
-          <Field label="Color mode" hint="Becomes a prompt directive">
+          <Field label={tr("dashboard.colorMode")} hint={tr("project.becomesAPromptDirective")}>
             <select className="input" value={form.colorMode} onChange={(e) => set("colorMode", e.target.value)}>
-              <option value="full_color">Full color</option>
-              <option value="grayscale">Grayscale</option>
-              <option value="bw_manga">Black & white manga</option>
+              <option value="full_color">{tr("dashboard.fullColor")}</option>
+              <option value="grayscale">{tr("dashboard.grayscale")}</option>
+              <option value="bw_manga">{tr("dashboard.blackWhiteManga")}</option>
             </select>
           </Field>
-          <Field label="Author (used on covers)">
+          <Field label={tr("project.authorUsedOnCovers")}>
             <input className="input" value={s.author} onChange={(e) => setS("author", e.target.value)} />
           </Field>
-          <p className="muted text-xs sm:col-span-2">Art preset and style references are managed in World → Style.</p>
+          <p className="muted text-xs sm:col-span-2">
+            {tr("project.artPresetAndStyleReferencesAreManagedInWorldStyl")}
+          </p>
         </section>
 
         <section className="card grid gap-3 p-4 sm:grid-cols-3">
           <h2 className="font-medium sm:col-span-3">
-            {s.format === "film" ? "Shots & generation" : "Pages & generation"}
+            {s.format === "film" ? tr("project.shotsGeneration") : tr("project.pagesGeneration")}
           </h2>
           {s.format === "film" ? (
             <>
               <p className="muted text-sm sm:col-span-2">
-                Narrated video project: every page is one full-frame shot (no margins), planned as a shot list and
-                exported as a Ken Burns video. A vertical project plans and draws every shot tall for Shorts and phones,
-                and renders vertical without cropping. Neither can change once pages exist.
+                {tr("project.narratedVideoProjectEveryPageIsOneFullFrameShotN")}{" "}
               </p>
-              <Field label="Shot frame">
+              <Field label={tr("project.shotFrame")}>
                 <select
                   className="input"
                   value={s.filmFrame ?? "16:9"}
                   onChange={(e) => setS("filmFrame", e.target.value as "16:9" | "9:16")}
                 >
-                  <option value="16:9">16:9 widescreen (1920×1080)</option>
-                  <option value="9:16">9:16 vertical (1080×1920)</option>
+                  <option value="16:9">{tr("project.aspect169Widescreen")}</option>
+                  <option value="9:16">{tr("project.aspect916Vertical")}</option>
                 </select>
               </Field>
             </>
           ) : (
             <>
-              <Field label="Default page width (px)">{num("pageWidth", 256, 8000)}</Field>
-              <Field label="Default page height (px)">{num("pageHeight", 256, 20000)}</Field>
+              <Field label={tr("project.defaultPageWidthPx")}>{num("pageWidth", 256, 8000)}</Field>
+              <Field label={tr("project.defaultPageHeightPx")}>{num("pageHeight", 256, 20000)}</Field>
             </>
           )}
           <Field
-            label="AI budget cap (USD)"
-            hint="Generation stops and asks once this project's spend reaches it. Empty = no cap."
+            label={tr("project.aIBudgetCapUSD")}
+            hint={tr("project.generationStopsAndAsksOnceThisProjectsSpendReach")}
           >
             <input
               className="input"
               type="number"
               min={0}
               step={1}
-              placeholder="No cap"
+              placeholder={tr("project.noCap2")}
               disabled={!owner}
-              title={owner ? undefined : "Only the project's owner can change the budget"}
+              title={owner ? undefined : tr("project.onlyTheProjectsOwnerCanChangeTheBudget")}
               value={s.budgetUsd ?? ""}
               onChange={(e) => setS("budgetUsd", e.target.value === "" ? null : Math.max(0, Number(e.target.value)))}
             />
           </Field>
-          <Field label="Panel generation quality" hint="LOW is the intended default">
+          <Field label={tr("project.panelGenerationQuality")} hint={tr("project.lOWIsTheIntendedDefault")}>
             <select
               className="input"
               value={s.imageQuality}
               onChange={(e) => setS("imageQuality", e.target.value as ProjectSettings["imageQuality"])}
             >
-              <option value="low">Low (recommended)</option>
-              <option value="medium">Medium</option>
-              <option value="high">High</option>
+              <option value="low">{tr("project.lowRecommended")}</option>
+              <option value="medium">{tr("project.medium")}</option>
+              <option value="high">{tr("project.high")}</option>
             </select>
           </Field>
           {s.format !== "film" && (
             <>
-              <Field label="Page margin (0–0.2)">{num("pageMargin", 0, 0.2, 0.005)}</Field>
-              <Field label="Panel gutter (0–0.1)">{num("pageGutter", 0, 0.1, 0.005)}</Field>
+              <Field label={tr("project.pageMargin002")}>{num("pageMargin", 0, 0.2, 0.005)}</Field>
+              <Field label={tr("project.panelGutter001")}>{num("pageGutter", 0, 0.1, 0.005)}</Field>
               <div />
             </>
           )}
-          <Field label="Reference derivative max width" hint={`Server default ${refDefault?.maxWidth ?? 192}`}>
+          <Field
+            label={tr("project.referenceDerivativeMaxWidth")}
+            hint={`Server default ${refDefault?.maxWidth ?? 192}`}
+          >
             <input
               className="input"
               type="number"
@@ -243,7 +249,10 @@ export function SettingsPage() {
               onChange={(e) => setS("referenceMaxWidth", e.target.value ? Number(e.target.value) : undefined)}
             />
           </Field>
-          <Field label="Reference derivative max height" hint={`Server default ${refDefault?.maxHeight ?? 288}`}>
+          <Field
+            label={tr("project.referenceDerivativeMaxHeight")}
+            hint={`Server default ${refDefault?.maxHeight ?? 288}`}
+          >
             <input
               className="input"
               type="number"
@@ -255,14 +264,13 @@ export function SettingsPage() {
             />
           </Field>
           <p className="muted text-xs sm:col-span-3">
-            Only small reference derivatives are sent with image requests; canonical references stay full resolution.
-            Change the size to run cost/consistency experiments (see Cost → reference size experiments).
+            {tr("project.onlySmallReferenceDerivativesAreSentWithImageReq")}{" "}
           </p>
         </section>
 
         <section className="card grid gap-3 p-4 sm:grid-cols-3">
-          <h2 className="font-medium sm:col-span-3">Narration & webtoon</h2>
-          <Field label="Narration voice">
+          <h2 className="font-medium sm:col-span-3">{tr("project.narrationWebtoon")}</h2>
+          <Field label={tr("project.narrationVoice")}>
             <select className="input" value={s.narrationVoice} onChange={(e) => setS("narrationVoice", e.target.value)}>
               {(tts.data?.voices.length
                 ? tts.data.voices
@@ -286,29 +294,32 @@ export function SettingsPage() {
             />
           </Field>
           <Field
-            label="Narration words per panel"
+            label={tr("project.narrationWordsPerPanel")}
             hint={`≈${Math.round(((s.narrationWordsPerPanel ?? 21) / 210) * 60)} s of speech per panel`}
           >
             {num("narrationWordsPerPanel", 5, 80)}
           </Field>
-          <Field label="Pause after narration (ms)" hint="Silence after each narration segment">
+          <Field label={tr("project.pauseAfterNarrationMs")} hint={tr("project.silenceAfterEachNarrationSegment")}>
             {num("narrationPauseMs", 0, 5000)}
           </Field>
-          <Field label="Pause at scene/chapter end (ms)" hint="Longer break after the last line of a scene">
+          <Field
+            label={tr("project.pauseAtSceneChapterEndMs")}
+            hint={tr("project.longerBreakAfterTheLastLineOfAScene")}
+          >
             {num("sceneBreakPauseMs", 0, 10000)}
           </Field>
-          <Field label="Narration style" hint="Used for every chapter so the voice stays consistent">
+          <Field label={tr("project.narrationStyle")} hint={tr("project.usedForEveryChapterSoTheVoiceStaysConsistent")}>
             <input
               className="input"
               maxLength={500}
-              placeholder="e.g. dry, warm, second person, present tense"
+              placeholder={tr("project.eGDryWarmSecondPersonPresentTense")}
               value={s.narrationStyle ?? ""}
               onChange={(e) => setS("narrationStyle", e.target.value)}
             />
           </Field>
-          <Field label="Webtoon width (px)">{num("webtoonWidth", 320, 2000)}</Field>
-          <Field label="Webtoon panel gap (px)">{num("webtoonGap", 0, 1000)}</Field>
-          <Field label="Webtoon max chunk height (px)">{num("webtoonChunkHeight", 1000, 40000)}</Field>
+          <Field label={tr("project.webtoonWidthPx")}>{num("webtoonWidth", 320, 2000)}</Field>
+          <Field label={tr("project.webtoonPanelGapPx")}>{num("webtoonGap", 0, 1000)}</Field>
+          <Field label={tr("project.webtoonMaxChunkHeightPx")}>{num("webtoonChunkHeight", 1000, 40000)}</Field>
         </section>
 
         <PronunciationSection
@@ -330,19 +341,15 @@ export function SettingsPage() {
         )}
 
         <section className="card space-y-3 p-4">
-          <h2 className="font-medium">Page and panel edges</h2>
-          <p className="muted text-xs">
-            A decorative edge for every page and for panel borders: wavy, torn, rough, brush or burnt. Pages and PDFs
-            draw it on the paper; videos cut the page out along it over the blurred backdrop. A panel can choose its own
-            border on its Panel tab.
-          </p>
+          <h2 className="font-medium">{tr("project.pageAndPanelEdges")}</h2>
+          <p className="muted text-xs">{tr("project.aDecorativeEdgeForEveryPageAndForPanelBordersWav")} </p>
           <EdgePicker
-            label="Page edge"
+            label={tr("project.pageEdge")}
             value={s.edges?.page}
             onChange={(page) => setS("edges", { ...s.edges, page })}
           />
           <EdgePicker
-            label="Panel borders"
+            label={tr("project.panelBorders")}
             value={s.edges?.panels}
             onChange={(panels) => setS("edges", { ...s.edges, panels })}
           />
@@ -362,34 +369,34 @@ export function SettingsPage() {
         <PublishingSection value={s} onChange={(v) => setForm({ ...form, settings: { ...form.settings, ...v } })} />
 
         <section className="card space-y-3 p-4">
-          <h2 className="font-medium">Production</h2>
+          <h2 className="font-medium">{tr("project.production")}</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field
-              label="References to generate in bulk"
-              hint="Main only skips minor characters, and places and props used in fewer than two panels."
+              label={tr("project.referencesToGenerateInBulk")}
+              hint={tr("project.mainOnlySkipsMinorCharactersAndPlacesAndPropsUse")}
             >
               <select
                 className="input"
                 value={s.referencePolicy ?? "all"}
                 onChange={(e) => setS("referencePolicy", e.target.value as ProjectSettings["referencePolicy"])}
               >
-                <option value="all">All</option>
-                <option value="main">Main cast and recurring places only</option>
+                <option value="all">{tr("comments.all")}</option>
+                <option value="main">{tr("project.mainCastAndRecurringPlacesOnly")}</option>
               </select>
             </Field>
             <Field
-              label="Production runs spend"
-              hint="Provider batches are half price and take up to 24 hours. Only OpenAI and Google keys batch; others (DeepSeek, Meta, OpenRouter) always run now."
+              label={tr("project.productionRunsSpend")}
+              hint={tr("project.providerBatchesAreHalfPriceAndTakeUpTo24HoursOnl")}
             >
               <select
                 className="input"
                 value={s.batchPolicy ?? "interactive"}
                 onChange={(e) => setS("batchPolicy", e.target.value as ProjectSettings["batchPolicy"])}
               >
-                <option value="interactive">Everything now</option>
-                <option value="images">Text now, images in batches</option>
-                <option value="hybrid">Text in batches, images now</option>
-                <option value="cheapest">Everything in batches (cheapest)</option>
+                <option value="interactive">{tr("project.everythingNow")}</option>
+                <option value="images">{tr("project.textNowImagesInBatches")}</option>
+                <option value="hybrid">{tr("project.textInBatchesImagesNow")}</option>
+                <option value="cheapest">{tr("project.everythingInBatchesCheapest")}</option>
               </select>
             </Field>
           </div>
@@ -407,12 +414,12 @@ export function SettingsPage() {
             <FallbackSection value={s.contentPolicyFallback} onChange={(v) => setS("contentPolicyFallback", v)} />
 
             <section className="card flex flex-wrap items-center gap-2 border-red-500/30 p-4">
-              <h2 className="mr-auto font-medium">Danger zone</h2>
+              <h2 className="mr-auto font-medium">{tr("project.dangerZone")}</h2>
               <button type="button" className="btn-secondary" onClick={() => setConfirm("archive")}>
-                {data.project.status === "archived" ? "Unarchive" : "Archive"} project
+                {data.project.status === "archived" ? tr("project.unarchiveProject") : tr("project.archiveProject")}
               </button>
               <button type="button" className="btn-danger" onClick={() => setConfirm("trash")}>
-                Move to trash
+                {tr("dashboard.moveToTrash")}{" "}
               </button>
             </section>
           </>
@@ -421,8 +428,8 @@ export function SettingsPage() {
       <ConfirmDialog
         open={confirm !== null}
         danger={confirm === "trash"}
-        title={confirm === "trash" ? "Move project to trash?" : "Change archive state?"}
-        confirmLabel="Confirm"
+        title={confirm === "trash" ? tr("project.moveProjectToTrash") : tr("project.changeArchiveState")}
+        confirmLabel={tr("project.confirm")}
         onClose={() => setConfirm(null)}
         onConfirm={async () => {
           try {
@@ -438,8 +445,8 @@ export function SettingsPage() {
         }}
       >
         {confirm === "trash"
-          ? "The project moves to trash and can be restored from the dashboard."
-          : "Archived projects are hidden from the recent list but stay fully intact."}
+          ? tr("project.theProjectMovesToTrashAndCanBeRestoredFromTheDas")
+          : tr("project.archivedProjectsAreHiddenFromTheRecentListButSta")}
       </ConfirmDialog>
     </div>
   );
@@ -447,12 +454,12 @@ export function SettingsPage() {
 
 const FONTS = LETTERING_FONTS;
 const TYPE_LABEL: Record<BubbleType, string> = {
-  normal: "Speech",
-  thought: "Thought",
-  shout: "Shout",
-  whisper: "Whisper",
-  narration: "Narration / caption",
-  system: "System box",
+  normal: tr("project.bubbleNormal"),
+  thought: tr("project.bubbleThought"),
+  shout: tr("project.bubbleShout"),
+  whisper: tr("project.bubbleWhisper"),
+  narration: tr("project.bubbleNarration"),
+  system: tr("project.bubbleSystem"),
 };
 
 export function LetteringSection({
@@ -488,15 +495,12 @@ export function LetteringSection({
   return (
     <section className="card space-y-3 p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="mr-auto font-medium">Lettering defaults</h2>
+        <h2 className="mr-auto font-medium">{tr("project.letteringDefaults")}</h2>
         <button type="button" className="btn-ghost text-xs" onClick={() => onChange({})}>
-          Reset to built-in
+          {tr("project.resetToBuiltIn")}{" "}
         </button>
       </div>
-      <p className="muted text-xs">
-        Used for new bubbles, captions and SFX (including AI-planned chapters). Font sizes are in page pixels (pages are
-        usually 1024–1600 px wide). To update existing text, use Editor → Lettering → Default styles.
-      </p>
+      <p className="muted text-xs">{tr("project.usedForNewBubblesCaptionsAndSFXIncludingAIPlanne")} </p>
       <label className="flex items-start gap-2 rounded-lg border border-[var(--border)] p-3 text-sm">
         <input
           type="checkbox"
@@ -505,12 +509,8 @@ export function LetteringSection({
           onChange={(e) => onChange({ ...cur, autoPlace: e.target.checked })}
         />
         <span>
-          Add speech bubbles, captions and SFX automatically when planning chapters
-          <span className="muted block text-xs">
-            Off: pages get clean artwork only, and panel prompts don't reserve empty space for text. The plan's dialogue
-            and SFX are kept: Editor → Lettering → Letter from plan places them later. Narration lines are still created
-            for audio.
-          </span>
+          {tr("project.addSpeechBubblesCaptionsAndSFXAutomaticallyWhenP")}{" "}
+          <span className="muted block text-xs">{tr("project.offPagesGetCleanArtworkOnlyAndPanelPromptsDontRe")} </span>
         </span>
       </label>
       <div className="flex flex-wrap items-center gap-4 text-sm">
@@ -520,10 +520,10 @@ export function LetteringSection({
             checked={l.autoFit}
             onChange={(e) => onChange({ ...cur, autoFit: e.target.checked })}
           />
-          Auto-fit boxes to their text
+          {tr("project.autoFitBoxesToTheirText")}{" "}
         </label>
         <span className="flex items-center gap-2">
-          Max box width (% of page)
+          {tr("project.maxBoxWidthOfPage")}{" "}
           {n(Math.round(l.maxWidth * 100), (v) => onChange({ ...cur, maxWidth: v / 100 }), 10, 100, 1, "Max box width")}
         </span>
       </div>
@@ -531,16 +531,16 @@ export function LetteringSection({
         <table className="w-full text-xs">
           <thead className="muted text-left">
             <tr>
-              <th className="py-1 pr-2 font-normal">Type</th>
-              <th className="pr-2 font-normal">Font</th>
-              <th className="pr-2 font-normal">Size</th>
-              <th className="pr-2 font-normal">Line h.</th>
-              <th className="pr-2 font-normal">Padding</th>
-              <th className="pr-2 font-normal">Align</th>
-              <th className="pr-2 font-normal">Fill</th>
-              <th className="pr-2 font-normal">Text</th>
-              <th className="pr-2 font-normal">Border</th>
-              <th className="font-normal">Border w.</th>
+              <th className="py-1 pr-2 font-normal">{tr("project.type")}</th>
+              <th className="pr-2 font-normal">{tr("project.font")}</th>
+              <th className="pr-2 font-normal">{tr("project.size")}</th>
+              <th className="pr-2 font-normal">{tr("project.lineH")}</th>
+              <th className="pr-2 font-normal">{tr("project.padding")}</th>
+              <th className="pr-2 font-normal">{tr("project.align")}</th>
+              <th className="pr-2 font-normal">{tr("project.fill")}</th>
+              <th className="pr-2 font-normal">{tr("project.text2")}</th>
+              <th className="pr-2 font-normal">{tr("project.border")}</th>
+              <th className="font-normal">{tr("project.borderW")}</th>
             </tr>
           </thead>
           <tbody>
@@ -550,32 +550,55 @@ export function LetteringSection({
               return (
                 <tr key={t} className="border-t border-[var(--border)]">
                   <td className="py-1 pr-2 whitespace-nowrap">{lbl}</td>
-                  <td className="pr-2">{font(st.font, (font) => setType(t, { font }), `${lbl} font`)}</td>
                   <td className="pr-2">
-                    {n(st.fontSize, (fontSize) => setType(t, { fontSize }), 8, 200, 1, `${lbl} font size`)}
+                    {font(st.font, (font) => setType(t, { font }), tr("project.letteringFontAria", { type: lbl }))}
                   </td>
                   <td className="pr-2">
-                    {n(st.lineHeight, (lineHeight) => setType(t, { lineHeight }), 0.8, 3, 0.05, `${lbl} line height`)}
+                    {n(
+                      st.fontSize,
+                      (fontSize) => setType(t, { fontSize }),
+                      8,
+                      200,
+                      1,
+                      tr("project.letteringFontSizeAria", { type: lbl }),
+                    )}
                   </td>
                   <td className="pr-2">
-                    {n(st.padding, (padding) => setType(t, { padding }), 0, 200, 1, `${lbl} padding`)}
+                    {n(
+                      st.lineHeight,
+                      (lineHeight) => setType(t, { lineHeight }),
+                      0.8,
+                      3,
+                      0.05,
+                      tr("project.letteringLineHeightAria", { type: lbl }),
+                    )}
+                  </td>
+                  <td className="pr-2">
+                    {n(
+                      st.padding,
+                      (padding) => setType(t, { padding }),
+                      0,
+                      200,
+                      1,
+                      tr("project.letteringPaddingAria", { type: lbl }),
+                    )}
                   </td>
                   <td className="pr-2">
                     <select
                       className="input text-xs"
-                      aria-label={`${lbl} alignment`}
+                      aria-label={tr("project.letteringAlignmentAria", { type: lbl })}
                       value={st.align}
                       onChange={(e) => setType(t, { align: e.target.value as LetteringStyle["align"] })}
                     >
-                      <option value="left">left</option>
-                      <option value="center">center</option>
-                      <option value="right">right</option>
+                      <option value="left">{tr("project.alignLeft")}</option>
+                      <option value="center">{tr("project.alignCenter")}</option>
+                      <option value="right">{tr("project.alignRight")}</option>
                     </select>
                   </td>
                   <td className="pr-2">
                     <input
                       type="color"
-                      aria-label={`${lbl} fill`}
+                      aria-label={tr("project.letteringFillAria", { type: lbl })}
                       value={st.background}
                       onChange={(e) => setType(t, { background: e.target.value })}
                     />
@@ -583,7 +606,7 @@ export function LetteringSection({
                   <td className="pr-2">
                     <input
                       type="color"
-                      aria-label={`${lbl} text color`}
+                      aria-label={tr("project.letteringTextColorAria", { type: lbl })}
                       value={st.textColor}
                       onChange={(e) => setType(t, { textColor: e.target.value })}
                     />
@@ -591,13 +614,20 @@ export function LetteringSection({
                   <td className="pr-2">
                     <input
                       type="color"
-                      aria-label={`${lbl} border color`}
+                      aria-label={tr("project.letteringBorderColorAria", { type: lbl })}
                       value={st.borderColor}
                       onChange={(e) => setType(t, { borderColor: e.target.value })}
                     />
                   </td>
                   <td>
-                    {n(st.borderWidth, (borderWidth) => setType(t, { borderWidth }), 0, 20, 1, `${lbl} border width`)}
+                    {n(
+                      st.borderWidth,
+                      (borderWidth) => setType(t, { borderWidth }),
+                      0,
+                      20,
+                      1,
+                      tr("project.letteringBorderWidthAria", { type: lbl }),
+                    )}
                   </td>
                 </tr>
               );
@@ -606,19 +636,22 @@ export function LetteringSection({
         </table>
       </div>
       <div className="flex flex-wrap items-center gap-3 border-t border-[var(--border)] pt-3 text-xs">
-        <span className="font-medium">Sound effects</span>
-        {font(l.sfx.font, (f) => setSfx({ font: f }), "SFX font")}
+        <span className="font-medium">{tr("project.soundEffects")}</span>
+        {font(l.sfx.font, (f) => setSfx({ font: f }), tr("project.sfxFont"))}
         <span className="flex items-center gap-1">
-          Size {n(l.sfx.fontSize, (fontSize) => setSfx({ fontSize }), 8, 400, 1, "SFX size")}
+          {tr("project.size")} {n(l.sfx.fontSize, (fontSize) => setSfx({ fontSize }), 8, 400, 1, tr("project.sfxSize"))}
         </span>
         <label className="flex items-center gap-1">
-          Fill <input type="color" value={l.sfx.fill} onChange={(e) => setSfx({ fill: e.target.value })} />
+          {tr("project.fill")}{" "}
+          <input type="color" value={l.sfx.fill} onChange={(e) => setSfx({ fill: e.target.value })} />
         </label>
         <label className="flex items-center gap-1">
-          Stroke <input type="color" value={l.sfx.stroke} onChange={(e) => setSfx({ stroke: e.target.value })} />
+          {tr("project.stroke")}{" "}
+          <input type="color" value={l.sfx.stroke} onChange={(e) => setSfx({ stroke: e.target.value })} />
         </label>
         <span className="flex items-center gap-1">
-          Stroke w. {n(l.sfx.strokeWidth, (strokeWidth) => setSfx({ strokeWidth }), 0, 30, 1, "SFX stroke width")}
+          {tr("project.strokeW")}{" "}
+          {n(l.sfx.strokeWidth, (strokeWidth) => setSfx({ strokeWidth }), 0, 30, 1, tr("project.sfxStrokeWidth"))}
         </span>
       </div>
     </section>
@@ -647,29 +680,24 @@ function FallbackSection({
   const selected = cur.credentialId ?? "";
   return (
     <section className="card space-y-3 p-4">
-      <h2 className="font-medium">Content filter fallback</h2>
-      <p className="muted text-xs">
-        When an image provider's content filter blocks a panel, retry it once on another of your keys and mark the panel
-        "needs review". Only content-filter blocks trigger this; other failures never switch providers. The retried
-        panel may look slightly different, which is why it is flagged. Pick a key below — this server has no shared
-        keys.
-      </p>
+      <h2 className="font-medium">{tr("project.contentFilterFallback")}</h2>
+      <p className="muted text-xs">{tr("project.whenAnImageProvidersContentFilterBlocksAPanelRet")} </p>
       <label className="flex items-center gap-2 text-sm">
         <input
           type="checkbox"
           checked={cur.enabled}
           onChange={(e) => onChange({ ...cur, enabled: e.target.checked })}
         />
-        Retry blocked panels once on the fallback provider
+        {tr("project.retryBlockedPanelsOnceOnTheFallbackProvider")}{" "}
       </label>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Fallback provider">
+        <Field label={tr("project.fallbackProvider")}>
           <select
             className="input"
             value={selected}
             onChange={(e) => onChange({ ...cur, credentialId: e.target.value || null, provider: null, model: "" })}
           >
-            <option value="">Select one of your keys…</option>
+            <option value="">{tr("project.selectOneOfYourKeys")}</option>
             {creds.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.label} {c.keyHint}
@@ -677,10 +705,10 @@ function FallbackSection({
             ))}
           </select>
         </Field>
-        <Field label="Model">
+        <Field label={tr("project.model")}>
           <input
             className="input"
-            placeholder="provider default"
+            placeholder={tr("project.providerDefault")}
             value={cur.model}
             onChange={(e) => onChange({ ...cur, model: e.target.value })}
           />
@@ -691,34 +719,34 @@ function FallbackSection({
 }
 
 const CHECK_LABEL: Record<VisualCheck, string> = {
-  headcount: "Cast and headcount",
-  identity: "Identity",
-  outfit: "Outfit",
-  props: "Props",
-  location: "Location",
-  expression: "Expression",
-  pose: "Pose (strict guide)",
-  framing: "Framing",
-  anatomy: "Anatomy",
-  text: "Stray text",
-  style: "Style drift",
-  palette: "Palette drift",
-  covered_faces: "Faces under lettering",
+  headcount: tr("project.checkHeadcount"),
+  identity: tr("project.checkIdentity"),
+  outfit: tr("project.checkOutfit"),
+  props: tr("project.checkProps"),
+  location: tr("project.checkLocation"),
+  expression: tr("project.checkExpression"),
+  pose: tr("project.checkPose"),
+  framing: tr("project.checkFraming"),
+  anatomy: tr("project.checkAnatomy"),
+  text: tr("project.checkText"),
+  style: tr("project.checkStyle"),
+  palette: tr("project.checkPalette"),
+  covered_faces: tr("project.checkCoveredFaces"),
 };
 const CHECK_HINT: Record<VisualCheck, string> = {
-  headcount: "The expected characters are there, and nobody else",
-  identity: "Faces, hair and build match each character's sheet",
-  outfit: "Each character wears the outfit the panel calls for",
-  props: "The panel's props are visible and look as described",
-  location: "The setting matches the panel's location",
-  expression: "Faces show the expression the panel asks for",
-  pose: "Figures take the pose of a strict layout guide (panels without one are skipped)",
-  framing: "The shot type and camera angle are the ones planned",
-  anatomy: "No extra, missing or broken limbs, hands or fingers",
-  text: "No letters or words drawn into the art",
-  style: "The drawing keeps the project's art style",
-  palette: "The colours follow the project's colour mode",
-  covered_faces: "A bubble or caption hides a face (flag only: move the lettering to fix it)",
+  headcount: tr("project.checkHeadcountHint"),
+  identity: tr("project.checkIdentityHint"),
+  outfit: tr("project.checkOutfitHint"),
+  props: tr("project.checkPropsHint"),
+  location: tr("project.checkLocationHint"),
+  expression: tr("project.checkExpressionHint"),
+  pose: tr("project.checkPoseHint"),
+  framing: tr("project.checkFramingHint"),
+  anatomy: tr("project.checkAnatomyHint"),
+  text: tr("project.checkTextHint"),
+  style: tr("project.checkStyleHint"),
+  palette: tr("project.checkPaletteHint"),
+  covered_faces: tr("project.checkCoveredFacesHint"),
 };
 
 function ConsistencySection({
@@ -753,29 +781,24 @@ function ConsistencySection({
   );
   return (
     <section className="card space-y-3 p-4">
-      <h2 className="font-medium">Visual checks (vision QA)</h2>
-      <p className="muted text-xs">
-        After each panel is generated, a vision model looks at the artwork: who is in it and how many, and each aspect
-        you turn on below. Failures are flagged on the page and in the editor, or redrawn automatically. All aspects are
-        judged in one extra text-model call with a small image. Some text models cannot read images, so pick a key with
-        a vision model (for example OpenAI gpt-5-mini, Anthropic Claude, Google Gemini or Meta Muse).
-      </p>
+      <h2 className="font-medium">{tr("project.visualChecksVisionQA")}</h2>
+      <p className="muted text-xs">{tr("project.afterEachPanelIsGeneratedAVisionModelLooksAtTheA")} </p>
       <label className="flex items-center gap-2 text-sm">
         <input
           type="checkbox"
           checked={cur.enabled}
           onChange={(e) => onChange({ ...cur, enabled: e.target.checked })}
         />
-        Check every generated panel automatically
+        {tr("project.checkEveryGeneratedPanelAutomatically")}{" "}
       </label>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Vision provider">
+        <Field label={tr("project.visionProvider")}>
           <select
             className="input"
             value={cur.credentialId ?? ""}
             onChange={(e) => onChange({ ...cur, credentialId: e.target.value || null })}
           >
-            <option value="">Select one of your keys…</option>
+            <option value="">{tr("project.selectOneOfYourKeys")}</option>
             {creds.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.label} {c.keyHint}
@@ -783,10 +806,10 @@ function ConsistencySection({
             ))}
           </select>
         </Field>
-        <Field label="Model">
+        <Field label={tr("project.model")}>
           <input
             className="input"
-            placeholder="e.g. gpt-5-mini"
+            placeholder={tr("project.modelPlaceholder")}
             value={cur.model}
             onChange={(e) => onChange({ ...cur, model: e.target.value })}
           />
@@ -798,20 +821,20 @@ function ConsistencySection({
             <span>{CHECK_LABEL[k]}</span>
             <select
               className="input w-44 py-1 text-xs"
-              aria-label={`${CHECK_LABEL[k]} check`}
+              aria-label={tr("project.checkAria", { check: CHECK_LABEL[k] })}
               value={modes[k]}
               onChange={(e) => onChange({ ...cur, checks: { ...cur.checks, [k]: e.target.value as VisualCheckMode } })}
             >
-              <option value="off">Off</option>
-              <option value="flag">Flag only</option>
+              <option value="off">{tr("series.off")}</option>
+              <option value="flag">{tr("project.flagOnly")}</option>
               {/* Moving the lettering fixes a covered face; drawing the panel again does not. */}
-              {k !== "covered_faces" && <option value="regenerate_once">Regenerate once</option>}
-              {k !== "covered_faces" && <option value="regenerate_budget">Regenerate up to budget</option>}
+              {k !== "covered_faces" && <option value="regenerate_once">{tr("project.regenerateOnce")}</option>}
+              {k !== "covered_faces" && <option value="regenerate_budget">{tr("project.regenerateUpToBudget")}</option>}
             </select>
           </label>
         ))}
       </div>
-      <Field label="Budget for automatic redraws (USD, whole project)">
+      <Field label={tr("project.budgetForAutomaticRedrawsUSDWholeProject")}>
         <input
           className="input w-32"
           type="number"
@@ -822,16 +845,14 @@ function ConsistencySection({
         />
       </Field>
       <p className="muted text-xs">
-        Regenerate up to budget redraws a failing panel until it passes, at most {MAX_AUTO_REGENERATIONS} times in a
-        row, while the project's automatic redraws have cost less than this budget. The project budget still applies.
+        {tr("project.regenerateUpToBudgetRedrawsAFailingPanelUntilItP")} {MAX_AUTO_REGENERATIONS} times in a row, while
+        the project's automatic redraws have cost less than this budget. The project budget still applies.
       </p>
       {!creds.length ? (
-        <p className="text-xs text-amber-600">
-          Add an API key with a vision model in Account → AI providers to use this.
-        </p>
+        <p className="text-xs text-amber-600">{tr("project.addAnAPIKeyWithAVisionModelInAccountAIProvidersT")} </p>
       ) : (
         cur.enabled &&
-        !cur.credentialId && <p className="text-xs text-amber-600">Pick a key above, or checks are skipped.</p>
+        !cur.credentialId && <p className="text-xs text-amber-600">{tr("project.pickAKeyAboveOrChecksAreSkipped")}</p>
       )}
     </section>
   );
@@ -887,12 +908,8 @@ function RuntimeSection({
   );
   return (
     <section className="card space-y-3 p-4">
-      <h2 className="font-medium">Target runtime</h2>
-      <p className="muted text-xs">
-        Aim the video at a length. Chapter plans then default to a page count, and narration to a number of words per
-        panel, that give each chapter its share of it (by the length of its source text), and each shot stays between
-        the shortest and longest length below.
-      </p>
+      <h2 className="font-medium">{tr("project.targetRuntime")}</h2>
+      <p className="muted text-xs">{tr("project.aimTheVideoAtALengthChapterPlansThenDefaultToAPa")} </p>
       <label className="flex items-center gap-2 text-sm">
         <input
           type="checkbox"
@@ -903,16 +920,16 @@ function RuntimeSection({
             )
           }
         />
-        Aim for a runtime
+        {tr("project.aimForARuntime")}{" "}
       </label>
       {value && (
         <div className="grid gap-3 sm:grid-cols-4">
-          <Field label="Minutes">{n("minutes", 1, 600)}</Field>
-          <Field label="Words per minute" hint="≈150 for calm narration">
+          <Field label={tr("project.minutes")}>{n("minutes", 1, 600)}</Field>
+          <Field label={tr("project.wordsPerMinute")} hint={tr("project.x150ForCalmNarration")}>
             {n("wordsPerMinute", 80, 260)}
           </Field>
-          <Field label="Shortest shot (s)">{n("minShotSeconds", 1, 30, 0.5)}</Field>
-          <Field label="Longest shot (s)">{n("maxShotSeconds", 2, 60, 0.5)}</Field>
+          <Field label={tr("project.shortestShotS")}>{n("minShotSeconds", 1, 30, 0.5)}</Field>
+          <Field label={tr("project.longestShotS")}>{n("maxShotSeconds", 2, 60, 0.5)}</Field>
         </div>
       )}
       {report.data && report.data.chapters.length > 0 && (
@@ -920,10 +937,10 @@ function RuntimeSection({
           <table className="w-full text-left text-xs">
             <thead className="muted">
               <tr>
-                <th className="py-1 pr-2">Chapter</th>
-                {saved && <th className="py-1 pr-2">Budget</th>}
-                <th className="py-1 pr-2">Planned</th>
-                <th className="py-1 pr-2">Narration</th>
+                <th className="py-1 pr-2">{tr("route.chapter")}</th>
+                {saved && <th className="py-1 pr-2">{tr("project.budget2")}</th>}
+                <th className="py-1 pr-2">{tr("project.planned")}</th>
+                <th className="py-1 pr-2">{tr("route.narration")}</th>
               </tr>
             </thead>
             <tbody>
@@ -936,8 +953,8 @@ function RuntimeSection({
                     <td className="py-1 pr-2">
                       {c.budget ? `${c.budget.words} words · ${c.budget.shots} shots · ${c.budget.pages} pages` : "—"}
                       {c.budget?.capped && (
-                        <span className="block text-amber-600" title="A chapter plan holds at most 60 pages">
-                          More than one plan holds: split this chapter or lengthen the shots
+                        <span className="block text-amber-600" title={tr("project.aChapterPlanHoldsAtMost60Pages")}>
+                          {tr("project.moreThanOnePlanHoldsSplitThisChapterOrLengthenTh")}{" "}
                         </span>
                       )}
                     </td>
@@ -954,13 +971,13 @@ function RuntimeSection({
           </table>
           {report.data.neededChapters && report.data.chapters.length < report.data.neededChapters && (
             <p className="mt-2 rounded-md bg-amber-500/10 p-2 text-xs text-amber-700 dark:text-amber-300">
-              This length needs about {report.data.neededChapters} chapters so that each fits one chapter plan; the
-              project has {report.data.chapters.length}. Analyse the story again (the analysis now aims for that many),
-              split long chapters, or choose longer shots.
+              {tr("project.thisLengthNeedsAbout")} {report.data.neededChapters} chapters so that each fits one chapter
+              plan; the project has {report.data.chapters.length}. Analyse the story again (the analysis now aims for
+              that many), split long chapters, or choose longer shots.
             </p>
           )}
           <p className="muted mt-2 text-xs">
-            Narration so far adds up to about <strong>{report.data.estimatedMinutes} min</strong>
+            {tr("project.narrationSoFarAddsUpToAbout")} <strong>{report.data.estimatedMinutes} min</strong>
             {saved ? ` of the ${saved.minutes} min target` : ""}.
           </p>
         </div>
@@ -976,7 +993,7 @@ function SaveTemplate({ projectId, defaultName }: { projectId: string; defaultNa
   const [busy, setBusy] = useState(false);
   return (
     <div className="flex flex-wrap items-end gap-2 border-t border-[var(--border)] pt-3">
-      <Field label="Save as template" hint="Type, format, style and settings; new projects can start from it.">
+      <Field label={tr("project.saveAsTemplate")} hint={tr("project.typeFormatStyleAndSettingsNewProjectsCanStartFro")}>
         <input className="input" placeholder={defaultName} value={name} onChange={(e) => setName(e.target.value)} />
       </Field>
       <button
@@ -988,7 +1005,7 @@ function SaveTemplate({ projectId, defaultName }: { projectId: string; defaultNa
           try {
             await post(`/projects/${projectId}/template`, { name: name.trim() || defaultName });
             await qc.invalidateQueries({ queryKey: ["production-presets"] });
-            toast.success("Template saved — it is offered when you create a project");
+            toast.success(tr("project.templateSavedItIsOfferedWhenYouCreateAProject"));
             setName("");
           } catch (e) {
             toast.error(e);
@@ -997,7 +1014,7 @@ function SaveTemplate({ projectId, defaultName }: { projectId: string; defaultNa
           }
         }}
       >
-        Save template
+        {tr("project.saveTemplate")}{" "}
       </button>
     </div>
   );
@@ -1014,13 +1031,13 @@ function SaveProfile({ projectId, defaultName }: { projectId: string; defaultNam
   return (
     <div className="flex flex-wrap items-end gap-2">
       <Field
-        label="Save as channel profile"
-        hint="Voice, quality, runtime, video branding and logo, thumbnail and YouTube rules, export shape."
+        label={tr("project.saveAsChannelProfile")}
+        hint={tr("project.voiceQualityRuntimeVideoBrandingAndLogoThumbnail")}
       >
         <input className="input" placeholder={defaultName} value={name} onChange={(e) => setName(e.target.value)} />
       </Field>
       <button type="button" className="btn-secondary" disabled={save.isPending} onClick={() => save.mutate()}>
-        Save profile
+        {tr("project.saveProfile")}{" "}
       </button>
     </div>
   );

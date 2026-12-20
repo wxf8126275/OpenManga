@@ -5,6 +5,7 @@ import { type FormEvent, useState } from "react";
 import { del, get, patch, post } from "../../api/client.ts";
 import { useAction, useMe } from "../../api/hooks.ts";
 import { ErrorBox, Field, fmt, Modal, Spinner } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 
 export type Member = {
   userId: string;
@@ -44,20 +45,23 @@ export function MembersDialog({ projectId, open, onClose }: { projectId: string;
   const [role, setRole] = useState<"editor" | "viewer">("editor");
   const invite = useAction(() => post(`/projects/${projectId}/invites`, { identifier, role }), {
     invalidate: [key],
-    success: identifier.includes("@") ? "Invitation emailed" : "Invitation sent",
+    success: identifier.includes("@") ? t("project.invitationEmailed") : t("project.invitationSent"),
     onSuccess: () => setIdentifier(""),
   });
-  const revoke = useAction((id: string) => del(`/invites/${id}`), { invalidate: [key], success: "Invitation revoked" });
+  const revoke = useAction((id: string) => del(`/invites/${id}`), {
+    invalidate: [key],
+    success: t("project.invitationRevoked"),
+  });
   const setMemberRole = useAction(
     (v: { userId: string; role: string }) => patch(`/projects/${projectId}/members/${v.userId}`, { role: v.role }),
-    { invalidate: [key], success: "Role changed" },
+    { invalidate: [key], success: t("project.roleChanged") },
   );
   const remove = useAction((userId: string) => del(`/projects/${projectId}/members/${userId}`), {
     invalidate: [key, ["projects"]],
     onSuccess: (_r, userId) => {
       if (userId === me?.id) navigate({ to: "/" });
     },
-    success: "Removed",
+    success: t("project.memberRemoved"),
   });
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -65,31 +69,31 @@ export function MembersDialog({ projectId, open, onClose }: { projectId: string;
   };
   const manage = q.data?.canManage;
   return (
-    <Modal open={open} onClose={onClose} title="Members">
+    <Modal open={open} onClose={onClose} title={t("project.members")}>
       <div className="space-y-4">
         {manage && (
           <form onSubmit={submit} className="space-y-2">
             <p className="muted text-sm">{ROLE_HELP}</p>
             <div className="flex flex-wrap items-end gap-2">
               <div className="min-w-0 flex-1 basis-48">
-                <Field label="Username or email">
+                <Field label={t("auth.usernameOrEmail")}>
                   <input
                     className="input"
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
-                    placeholder="alex or alex@example.com"
+                    placeholder={t("project.alexOrAlexExampleCom")}
                     autoComplete="off"
                   />
                 </Field>
               </div>
-              <Field label="Role">
+              <Field label={t("project.role")}>
                 <select className="input" value={role} onChange={(e) => setRole(e.target.value as typeof role)}>
-                  <option value="editor">Editor</option>
-                  <option value="viewer">Viewer</option>
+                  <option value="editor">{t("project.editor")}</option>
+                  <option value="viewer">{t("project.viewer")}</option>
                 </select>
               </Field>
               <button type="submit" className="btn-primary" disabled={invite.isPending || !identifier.trim()}>
-                {invite.isPending ? <Spinner /> : <UserPlus className="size-4" />} Invite
+                {invite.isPending ? <Spinner /> : <UserPlus className="size-4" />} {t("project.invite")}{" "}
               </button>
             </div>
           </form>
@@ -102,7 +106,7 @@ export function MembersDialog({ projectId, open, onClose }: { projectId: string;
               <div className="mr-auto min-w-0">
                 <div className="truncate font-medium">
                   {m.displayName || m.username}
-                  {m.userId === me?.id && <span className="muted font-normal"> (you)</span>}
+                  {m.userId === me?.id && <span className="muted font-normal"> {t("project.you")}</span>}
                 </div>
                 <div className="muted truncate text-xs">
                   @{m.username} · joined {fmt.ago(m.createdAt)}
@@ -116,8 +120,8 @@ export function MembersDialog({ projectId, open, onClose }: { projectId: string;
                   disabled={setMemberRole.isPending}
                   onChange={(e) => setMemberRole.mutate({ userId: m.userId, role: e.target.value })}
                 >
-                  <option value="editor">Editor</option>
-                  <option value="viewer">Viewer</option>
+                  <option value="editor">{t("project.editor")}</option>
+                  <option value="viewer">{t("project.viewer")}</option>
                 </select>
               ) : (
                 <span className="chip capitalize">{m.role}</span>
@@ -126,8 +130,8 @@ export function MembersDialog({ projectId, open, onClose }: { projectId: string;
                 <button
                   type="button"
                   className="btn-secondary"
-                  title={m.userId === me?.id ? "Leave project" : "Remove"}
-                  aria-label={m.userId === me?.id ? "Leave project" : `Remove ${m.username}`}
+                  title={m.userId === me?.id ? t("dashboard.leaveProject") : t("project.remove")}
+                  aria-label={m.userId === me?.id ? t("dashboard.leaveProject") : `Remove ${m.username}`}
                   disabled={remove.isPending}
                   onClick={() => remove.mutate(m.userId)}
                 >
@@ -139,7 +143,7 @@ export function MembersDialog({ projectId, open, onClose }: { projectId: string;
         </ul>
         {manage && Boolean(q.data?.invites.length) && (
           <div>
-            <h3 className="mb-1 text-sm font-medium">Pending invitations</h3>
+            <h3 className="mb-1 text-sm font-medium">{t("project.pendingInvitations")}</h3>
             <ul className="divide-y divide-[var(--border)]">
               {q.data?.invites.map((i) => (
                 <li key={i.id} className="flex flex-wrap items-center gap-2 py-2 text-sm">
@@ -152,8 +156,8 @@ export function MembersDialog({ projectId, open, onClose }: { projectId: string;
                   <button
                     type="button"
                     className="btn-secondary"
-                    title="Revoke"
-                    aria-label="Revoke invitation"
+                    title={t("project.revoke")}
+                    aria-label={t("project.revokeInvitation")}
                     disabled={revoke.isPending}
                     onClick={() => revoke.mutate(i.id)}
                   >

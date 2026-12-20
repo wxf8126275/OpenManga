@@ -18,6 +18,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { del, get, post } from "../../api/client.ts";
 import { ConfirmDialog, clsx, ErrorBox, Field, fmt, Popover, Spinner, toast } from "../../components/ui.tsx";
+import { t as tr } from "../../i18n/index.tsx";
 
 export type Credential = {
   id: string;
@@ -122,10 +123,10 @@ function choiceLabel(cap: AiCapability, c: Choice, o: AiOptions | undefined) {
     return `${cred.label} · ${c.model || models?.[0] || "model?"}`;
   }
   if (!o) return "…";
-  if (cap === "tts") return `Local · ${o.defaults.tts?.provider ?? "disabled"}`;
+  if (cap === "tts") return tr("ai.localProvider", { provider: o.defaults.tts?.provider ?? tr("ai.disabled") });
   const d = o.defaults[cap];
-  if (!d) return "No key selected";
-  return `Demo · ${d.provider} · ${c.model || d.model}`;
+  if (!d) return tr("pages.noKeySelected");
+  return tr("ai.demoProvider", { provider: d.provider, model: c.model || d.model });
 }
 
 /** Provider + model (and voice for narration) selector for one capability. */
@@ -171,7 +172,7 @@ export function ModelPicker({ cap }: { cap: AiCapability }) {
 
   return (
     <div className="space-y-2 text-sm">
-      <Field label={cap === "text" ? "Text provider" : cap === "image" ? "Image provider" : "Voice provider"}>
+      <Field label={cap === "text" ? tr("ai.textProvider") : cap === "image" ? "Image provider" : "Voice provider"}>
         <select
           className="input"
           value={choice.manual ? "manual" : (cred?.id ?? "")}
@@ -187,12 +188,12 @@ export function ModelPicker({ cap }: { cap: AiCapability }) {
         >
           <option value="">
             {cap === "tts"
-              ? `Local ${d?.tts?.provider ?? "TTS"}`
+              ? tr("ai.localTts", { provider: d?.tts?.provider ?? "TTS" })
               : opts.data?.mockMode
                 ? "Demo provider (mock)"
                 : creds.length
                   ? "Select a key…"
-                  : "No key added yet"}
+                  : tr("ai.noKeyAddedYet")}
           </option>
           {creds.map((c) => (
             <option key={c.id} value={c.id}>
@@ -200,11 +201,11 @@ export function ModelPicker({ cap }: { cap: AiCapability }) {
             </option>
           ))}
           {/* Text only: an image cannot be pasted back as text, so a panel takes an upload instead. */}
-          {cap === "text" && <option value="manual">Paste it yourself — no key needed</option>}
+          {cap === "text" && <option value="manual">{tr("ai.pasteItYourselfNoKeyNeeded")}</option>}
         </select>
       </Field>
       {(cap !== "tts" || cred) && (
-        <Field label="Model">
+        <Field label={tr("pages.inspectorModel")}>
           <input
             className="input"
             list={`${id}-models`}
@@ -220,14 +221,14 @@ export function ModelPicker({ cap }: { cap: AiCapability }) {
         </Field>
       )}
       {cap === "tts" && cred && (
-        <Field label="Voice">
+        <Field label={tr("ai.voice")}>
           <select
             className="input"
             value={choice.voice ?? ""}
             onChange={(e) => setChoice("tts", { voice: e.target.value })}
             disabled={voices.isLoading}
           >
-            <option value="">{voices.isLoading ? "Loading voices…" : "First available voice"}</option>
+            <option value="">{voices.isLoading ? tr("ai.loadingVoices") : tr("ai.firstAvailableVoice")}</option>
             {voices.data?.voices.map((v) => (
               <option key={v.id} value={v.id}>
                 {v.name}
@@ -239,16 +240,18 @@ export function ModelPicker({ cap }: { cap: AiCapability }) {
         </Field>
       )}
       {cap === "tts" && !cred && (
-        <p className="muted text-xs">Uses the project's default voice and speed below (local Kokoro).</p>
+        <p className="muted text-xs">{tr("ai.usesTheProjectsDefaultVoiceAndSpeedBelowLocalKok")}</p>
       )}
       {listErr ? (
-        <p className="text-xs text-amber-600">Couldn't list models/voices: {String((listErr as Error).message)}</p>
+        <p className="text-xs text-amber-600">
+          {tr("ai.couldntListModelsVoices")} {String((listErr as Error).message)}
+        </p>
       ) : null}
       {!creds.length && cap !== "tts" && (
         <p className="text-xs text-amber-600">
-          This server has no shared API keys.{" "}
+          {tr("ai.thisServerHasNoSharedAPIKeys")}{" "}
           <Link to="/account" className="underline">
-            Add your own API keys
+            {tr("ai.addYourOwnAPIKeys")}{" "}
           </Link>{" "}
           to pick OpenAI, Anthropic, Google, Meta, OpenRouter, ElevenLabs and more.
         </p>
@@ -271,7 +274,7 @@ export function AiChip({ cap, className }: { cap: AiCapability; className?: stri
         className="btn-ghost max-w-64 truncate px-2 py-1 text-xs"
         aria-expanded={open}
         aria-label={`${cap} model: ${choiceLabel(cap, choice, opts.data)}`}
-        title="Choose provider and model for this run"
+        title={tr("ai.chooseProviderAndModelForThisRun")}
         onClick={() => setOpen((o) => !o)}
       >
         <Cpu className="size-3.5 shrink-0" />
@@ -306,8 +309,9 @@ export function ProviderKeys() {
   const connected = async (check: ConnectCheck) => {
     setChatgpt(null);
     setChatgptCheck(check);
-    if (check.ok) toast.success(`ChatGPT connected: ${check.model} answered in ${(check.ms / 1000).toFixed(1)} s`);
-    else toast.error(new Error(`ChatGPT connected, but the test prompt failed: ${check.error}`));
+    if (check.ok)
+      toast.success(tr("ai.chatgptConnected", { model: check.model, seconds: (check.ms / 1000).toFixed(1) }));
+    else toast.error(new Error(tr("ai.chatgptTestFailed", { error: check.error })));
     await qc.invalidateQueries({ queryKey: aiOptionsKey });
   };
   const completeChatgpt = async (url: string) => {
@@ -378,7 +382,7 @@ export function ProviderKeys() {
         baseUrl: form.kind === "openai_compatible" ? form.baseUrl : null,
       });
       setForm({ ...form, label: "", apiKey: "", baseUrl: "" });
-      toast.success("Key verified and saved");
+      toast.success(tr("ai.keyVerifiedAndSaved"));
       await qc.invalidateQueries({ queryKey: aiOptionsKey });
     } catch (e) {
       setError(e);
@@ -391,13 +395,9 @@ export function ProviderKeys() {
     <section className="card space-y-3 p-4">
       <div className="flex items-center gap-2">
         <KeyRound className="size-4" />
-        <h2 className="font-medium">AI providers (bring your own key)</h2>
+        <h2 className="font-medium">{tr("ai.aIProvidersBringYourOwnKey")}</h2>
       </div>
-      <p className="muted text-xs">
-        Add keys to choose a provider and model for each text, image or narration run. Keys are verified with the
-        provider, stored encrypted on the server, never shown again and only usable by you. Without keys, the server's
-        configured providers are used. Usage on your keys is billed by the provider to you.
-      </p>
+      <p className="muted text-xs">{tr("ai.addKeysToChooseAProviderAndModelForEachTextImage")} </p>
       {opts.isLoading && <Spinner />}
       <ErrorBox error={opts.error} />
       {opts.data?.credentials.length ? (
@@ -415,7 +415,7 @@ export function ProviderKeys() {
               <button
                 type="button"
                 className="btn-ghost p-1 text-red-500"
-                aria-label={`Delete key ${c.label}`}
+                aria-label={tr("ai.deleteKeyAria", { label: c.label })}
                 onClick={() => setRemoving(c)}
               >
                 <Trash2 className="size-4" />
@@ -424,10 +424,10 @@ export function ProviderKeys() {
           ))}
         </ul>
       ) : (
-        !opts.isLoading && <p className="muted text-sm">No keys yet.</p>
+        !opts.isLoading && <p className="muted text-sm">{tr("ai.noKeysYet")}</p>
       )}
       <div className="grid gap-2 sm:grid-cols-2">
-        <Field label="Provider">
+        <Field label={tr("generation.provider")}>
           <select
             className="input"
             value={form.kind}
@@ -442,7 +442,7 @@ export function ProviderKeys() {
             )}
           </select>
         </Field>
-        <Field label="Label (optional)">
+        <Field label={tr("ai.labelOptional")}>
           <input
             className="input"
             placeholder={cat.label}
@@ -453,7 +453,7 @@ export function ProviderKeys() {
         </Field>
         {form.kind === "openai_compatible" && (
           <div className="sm:col-span-2">
-            <Field label="Base URL (public https, OpenAI-compatible)">
+            <Field label={tr("ai.baseURLPublicHttpsOpenAICompatible")}>
               <input
                 className="input"
                 placeholder="https://api.example.com/v1"
@@ -466,19 +466,18 @@ export function ProviderKeys() {
         {cat.auth === "oauth" ? (
           <div className="space-y-2 text-xs sm:col-span-2">
             <p className="muted">
-              No key: sign in with ChatGPT and allow OpenManga to use your plan. Usage limits for connected apps are set
-              in{" "}
+              {tr("ai.noKeySignInWithChatGPTAndAllowOpenMangaToUseYour")}{" "}
               <a className="underline" href="https://chatgpt.com/#settings/Usage" target="_blank" rel="noreferrer">
-                ChatGPT → Settings → Usage
+                {tr("ai.chatGPTSettingsUsage")}{" "}
               </a>
               .
             </p>
             {chatgpt && (
               <>
                 <p className="muted">
-                  After you approve, the browser goes to <code>{chatgpt.redirectUri}</code>. If that page fails to load,
-                  copy its whole address from the address bar and paste it here. With an SSH tunnel to this server (
-                  <code>ssh -L {new URL(chatgpt.redirectUri).port}:127.0.0.1:&lt;web port&gt; host</code>) or when
+                  {tr("ai.afterYouApproveTheBrowserGoesTo")} <code>{chatgpt.redirectUri}</code>. If that page fails to
+                  load, copy its whole address from the address bar and paste it here. With an SSH tunnel to this server
+                  (<code>ssh -L {new URL(chatgpt.redirectUri).port}:127.0.0.1:&lt;web port&gt; host</code>) or when
                   OpenManga runs on this computer, it finishes by itself and this box closes.
                 </p>
                 <div className="flex gap-2">
@@ -494,30 +493,34 @@ export function ProviderKeys() {
                     disabled={busy || !chatgpt.pasted.trim()}
                     onClick={() => completeChatgpt(chatgpt.pasted)}
                   >
-                    {busy && <Spinner />} Finish
+                    {busy && <Spinner />} {tr("ai.finish")}{" "}
                   </button>
                 </div>
                 <p className="muted flex items-center gap-1">
-                  <Spinner /> Waiting for the sign-in…
+                  <Spinner /> {tr("ai.waitingForTheSignIn")}{" "}
                 </p>
               </>
             )}
             {chatgptCheck && (
               <p className={chatgptCheck.ok ? "text-green-600" : "text-red-500"}>
                 {chatgptCheck.ok
-                  ? `Connected. Test prompt: ${chatgptCheck.model} replied "${chatgptCheck.reply}" in ${(chatgptCheck.ms / 1000).toFixed(1)} s.`
-                  : `Connected, but the test prompt failed: ${chatgptCheck.error}`}
+                  ? tr("ai.chatgptTestOk", {
+                      model: chatgptCheck.model,
+                      reply: chatgptCheck.reply,
+                      seconds: (chatgptCheck.ms / 1000).toFixed(1),
+                    })
+                  : tr("ai.chatgptTestFailed", { error: chatgptCheck.error })}
               </p>
             )}
           </div>
         ) : cat.auth === "server" ? (
           <p className="muted text-xs sm:col-span-2">
-            No key: runs use the ChatGPT subscription this server is signed in to (admins only; the operator signs in
-            once with <code>docker compose exec -it worker bun run codex:login</code>).
+            {tr("ai.noKeyRunsUseTheChatGPTSubscriptionThisServerIsSi")}{" "}
+            <code>docker compose exec -it worker bun run codex:login</code>).
           </p>
         ) : (
           <div className="sm:col-span-2">
-            <Field label={cat.auth === "token" ? "Subscription token (from `claude setup-token`)" : "API key"}>
+            <Field label={cat.auth === "token" ? tr("ai.subscriptionTokenFromClaudeSetupToken") : tr("ai.aPIKey")}>
               <input
                 className="input font-mono"
                 type="password"
@@ -529,7 +532,7 @@ export function ProviderKeys() {
             </Field>
             {cat.keyUrl && (
               <a className="muted text-xs underline" href={cat.keyUrl} target="_blank" rel="noreferrer">
-                {cat.auth === "token" ? "How to make a token" : `Get a ${cat.label} key`}
+                {cat.auth === "token" ? tr("ai.howToMakeAToken") : `Get a ${cat.label} key`}
               </a>
             )}
           </div>
@@ -538,7 +541,7 @@ export function ProviderKeys() {
       <ErrorBox error={error} />
       {cat.auth === "oauth" ? (
         <button type="button" className="btn-primary" disabled={busy} onClick={startChatgpt}>
-          {chatgpt ? "Start again" : "Connect ChatGPT"}
+          {chatgpt ? tr("ai.startAgain") : tr("ai.connectChatGPT")}
         </button>
       ) : (
         <button
@@ -551,27 +554,27 @@ export function ProviderKeys() {
           }
           onClick={save}
         >
-          {busy && <Spinner />} Verify and save key
+          {busy && <Spinner />} {tr("ai.verifyAndSaveKey")}{" "}
         </button>
       )}
       <ConfirmDialog
         open={Boolean(removing)}
         danger
-        title={`Delete key "${removing?.label}"?`}
-        confirmLabel="Delete key"
+        title={tr("ai.deleteKeyTitle", { label: removing?.label ?? "" })}
+        confirmLabel={tr("ai.deleteKey")}
         onClose={() => setRemoving(null)}
         onConfirm={async () => {
           try {
             await del(`/ai/credentials/${removing!.id}`);
             await qc.invalidateQueries({ queryKey: aiOptionsKey });
-            toast.success("Key deleted");
+            toast.success(tr("ai.keyDeleted"));
           } catch (e) {
             toast.error(e);
           }
           setRemoving(null);
         }}
       >
-        Queued jobs that use this key will fail. Runs switch back to the server default provider.
+        {tr("ai.queuedJobsThatUseThisKeyWillFailRunsSwitchBackTo")}{" "}
       </ConfirmDialog>
     </section>
   );

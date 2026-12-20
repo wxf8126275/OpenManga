@@ -1,6 +1,7 @@
 import type { ImageDescription } from "@openmanga/schemas";
 import { useRef } from "react";
 import { PageHeader } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 import { useProjectId } from "../project/ProjectLayout.tsx";
 import { DescribeHistory } from "./DescribeHistory.tsx";
 import { DescribeImage, type DescribeImageHandle } from "./DescribeImage.tsx";
@@ -11,8 +12,8 @@ export function DescribeImagePage() {
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
       <PageHeader
-        title="Describe an image"
-        subtitle="Upload a reference — a frame from a video, a page you like — and turn what it looks like into a style, a character or a location you can generate from."
+        title={t("vision.describeAnImage")}
+        subtitle={t("vision.uploadAReferenceAFrameFromAVideoAPageYouLikeAndT")}
       />
       <DescribeImage projectId={projectId} handleRef={handle} />
       <DescribeHistory

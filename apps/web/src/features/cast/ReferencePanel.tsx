@@ -5,6 +5,7 @@ import { api, assetUrl, del, errorMessage, post } from "../../api/client.ts";
 import { onProjectEvent, useAction } from "../../api/hooks.ts";
 import type { CharacterOutfitRow, Reference } from "../../api/types.ts";
 import { AssetImage, ConfirmDialog, EmptyState, fmt, Modal, Spinner, StatusChip, toast } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 import { AiChip, useAiBody } from "../ai/AiPicker.tsx";
 import { useProjectId } from "../project/ProjectLayout.tsx";
 
@@ -20,11 +21,17 @@ const KINDS: Record<Subject, string[]> = {
 };
 
 const KIND_LABELS: Record<string, string> = {
-  location: "wide view",
-  location_panorama: "panorama",
-  location_sheet: "sheet (every side)",
-  prop: "single view",
-  prop_multi_angle: "multi angle",
+  full_body: t("cast.kindFullBody"),
+  portrait: t("cast.kindPortrait"),
+  multi_angle: t("cast.kindMultiAngle"),
+  expression_sheet: t("cast.kindExpressionSheet"),
+  outfit: t("cast.kindOutfit"),
+  location: t("cast.kindLocation"),
+  location_panorama: t("cast.kindLocationPanorama"),
+  location_sheet: t("cast.kindLocationSheet"),
+  prop: t("cast.kindProp"),
+  prop_multi_angle: t("cast.kindPropMultiAngle"),
+  style: t("cast.kindStyle"),
 };
 const kindLabel = (k: string) => KIND_LABELS[k] ?? k.replace(/_/g, " ");
 
@@ -103,7 +110,7 @@ export function ReferencePanel({
       }),
     {
       onSuccess: (r) => setPending((p) => [...p, { jobId: r.job.id, status: "queued" }]),
-      success: "Reference generation queued",
+      success: t("cast.referenceQueued"),
     },
   );
   const setStatus = useAction(
@@ -116,7 +123,7 @@ export function ReferencePanel({
       setTrashing(null);
       onChanged();
     },
-    success: "Reference moved to trash",
+    success: t("cast.referenceTrashed"),
   });
 
   const upload = async (file: File) => {
@@ -126,7 +133,7 @@ export function ReferencePanel({
     setUploading(true);
     try {
       await api(`/${versionPath}/${versionId}/references/upload`, { method: "POST", body: form });
-      toast.success("Reference uploaded");
+      toast.success(t("cast.referenceUploaded"));
       onChanged();
     } catch (e) {
       toast.error(e);
@@ -136,12 +143,12 @@ export function ReferencePanel({
   };
 
   return (
-    <section className={trashed ? "card p-4 opacity-60" : "card p-4"} aria-label="References">
+    <section className={trashed ? "card p-4 opacity-60" : "card p-4"} aria-label={t("project.diskReferences")}>
       <div className="mb-3 flex flex-wrap items-end gap-2">
-        <h2 className="mr-auto font-semibold">Canonical references</h2>
+        <h2 className="mr-auto font-semibold">{t("cast.canonicalReferences")}</h2>
         {kinds.length > 1 && (
           <label>
-            <span className="label">Kind</span>
+            <span className="label">{t("project.kind")}</span>
             <select className="input" value={kind} onChange={(e) => setKind(e.target.value)}>
               {kinds.map((k) => (
                 <option key={k} value={k}>
@@ -153,9 +160,9 @@ export function ReferencePanel({
         )}
         {kind === "outfit" && outfits && (
           <label>
-            <span className="label">Outfit</span>
+            <span className="label">{t("project.checkOutfit")}</span>
             <select className="input" value={outfitId} onChange={(e) => setOutfitId(e.target.value)}>
-              <option value="">Default wardrobe</option>
+              <option value="">{t("cast.defaultWardrobe")}</option>
               {outfits.map((o) => (
                 <option key={o.id} value={o.id}>
                   {o.name}
@@ -166,12 +173,12 @@ export function ReferencePanel({
           </label>
         )}
         <label className="min-w-48 flex-1">
-          <span className="label">Extra instruction (optional)</span>
+          <span className="label">{t("cast.extraInstructionOptional")}</span>
           <input
             className="input"
             value={extra}
             onChange={(e) => setExtra(e.target.value)}
-            placeholder="e.g. slightly smiling"
+            placeholder={t("cast.instructionPlaceholder")}
           />
         </label>
         <AiChip cap="image" />
@@ -179,19 +186,15 @@ export function ReferencePanel({
           type="button"
           className="btn-primary"
           disabled={superseded || generate.isPending || needsBaseline}
-          title={
-            needsBaseline
-              ? "Generate and approve a main reference first — outfits are drawn from it so the face stays the same"
-              : undefined
-          }
+          title={needsBaseline ? t("cast.generateAndApproveAMainReferenceFirstOutfitsAreD") : undefined}
           onClick={() => generate.mutate()}
         >
-          {generate.isPending ? <Spinner /> : <Sparkles className="size-4" />} Generate
+          {generate.isPending ? <Spinner /> : <Sparkles className="size-4" />} {t("project.generate")}{" "}
         </button>
         <label
           className={`btn-secondary cursor-pointer ${superseded || uploading ? "pointer-events-none opacity-50" : ""}`}
         >
-          {uploading ? <Spinner /> : <ImagePlus className="size-4" />} Upload
+          {uploading ? <Spinner /> : <ImagePlus className="size-4" />} {t("cast.upload")}{" "}
           <input
             type="file"
             className="sr-only"
@@ -205,10 +208,7 @@ export function ReferencePanel({
           />
         </label>
       </div>
-      <p className="muted mb-3 text-xs">
-        References are generated at full resolution and kept as the canonical identity source. Approving one creates a
-        small prompt derivative that is attached to later panel requests.
-      </p>
+      <p className="muted mb-3 text-xs">{t("cast.referencesAreGeneratedAtFullResolutionAndKeptAsT")} </p>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
         {pending.map((p) => (
@@ -218,7 +218,7 @@ export function ReferencePanel({
           >
             {p.status === "failed" ? (
               <>
-                <span className="text-red-500">Generation failed</span>
+                <span className="text-red-500">{t("cast.generationFailed")}</span>
                 <span className="muted text-xs">{p.failureReason}</span>
                 <div className="flex gap-1">
                   <Link
@@ -226,21 +226,21 @@ export function ReferencePanel({
                     params={{ projectId, jobId: p.jobId }}
                     className="btn-ghost text-xs"
                   >
-                    Inspect
+                    {t("cast.inspect")}{" "}
                   </Link>
                   <button
                     type="button"
                     className="btn-ghost text-xs"
                     onClick={() => setPending((l) => l.filter((x) => x.jobId !== p.jobId))}
                   >
-                    Dismiss
+                    {t("common.dismiss")}{" "}
                   </button>
                 </div>
               </>
             ) : (
               <>
                 <Spinner className="size-6" />
-                <span>Generating full-resolution reference…</span>
+                <span>{t("cast.generatingFullResolutionReference")}</span>
                 <StatusChip status={p.status} />
               </>
             )}
@@ -255,7 +255,7 @@ export function ReferencePanel({
                 type="button"
                 className="block w-full"
                 onClick={() => setViewing(r)}
-                aria-label="View full resolution"
+                aria-label={t("cast.viewFullResolution")}
               >
                 <AssetImage
                   assetId={r.asset.id}
@@ -271,12 +271,14 @@ export function ReferencePanel({
                   {r.locationStateId && (
                     <span className="chip text-[10px]">{stateNames?.get(r.locationStateId) ?? "state"}</span>
                   )}
-                  {r.isPrimary && <Star className="size-3.5 fill-amber-400 text-amber-400" aria-label="Primary" />}
+                  {r.isPrimary && (
+                    <Star className="size-3.5 fill-amber-400 text-amber-400" aria-label={t("cast.primary")} />
+                  )}
                   <span className="ml-auto flex items-center gap-1">
                     {r.stale && (
                       <span
                         className="chip bg-amber-500/15 text-amber-600"
-                        title="Made from an older description. The image still shows the old look and is attached to every panel; regenerate it."
+                        title={t("cast.madeFromAnOlderDescriptionTheImageStillShowsTheO")}
                       >
                         stale
                       </span>
@@ -289,8 +291,8 @@ export function ReferencePanel({
                 </div>
                 <div className="muted">
                   {d
-                    ? `prompt ref ${d.width}×${d.height} · ${fmt.bytes(d.byteSize)}`
-                    : "derivative created on approval"}
+                    ? t("cast.promptRefDims", { width: d.width, height: d.height, size: fmt.bytes(d.byteSize) })
+                    : t("cast.derivativeOnApproval")}
                 </div>
                 <div className="flex flex-wrap gap-1 pt-1">
                   {r.status === "draft" && (
@@ -299,7 +301,7 @@ export function ReferencePanel({
                       className="btn-secondary px-2 py-1 text-xs"
                       onClick={() => setStatus.mutate({ id: r.id, status: "approved" })}
                     >
-                      Approve
+                      {t("cast.approve")}{" "}
                     </button>
                   )}
                   {r.status === "approved" && (
@@ -309,20 +311,20 @@ export function ReferencePanel({
                         className="btn-secondary px-2 py-1 text-xs"
                         onClick={() => setStatus.mutate({ id: r.id, status: "locked" })}
                       >
-                        <Lock className="size-3" /> Lock
+                        <Lock className="size-3" /> {t("cast.lock")}{" "}
                       </button>
                       <button
                         type="button"
                         className="btn-ghost px-2 py-1 text-xs"
                         onClick={() => setStatus.mutate({ id: r.id, status: "draft" })}
                       >
-                        Unapprove
+                        {t("cast.unapprove")}{" "}
                       </button>
                     </>
                   )}
                   {!r.isPrimary && active && (
                     <button type="button" className="btn-ghost px-2 py-1 text-xs" onClick={() => primary.mutate(r.id)}>
-                      <Star className="size-3" /> Primary
+                      <Star className="size-3" /> {t("cast.primary")}{" "}
                     </button>
                   )}
                   {r.asset.generationJobId && (
@@ -330,7 +332,7 @@ export function ReferencePanel({
                       to="/projects/$projectId/generation/$jobId"
                       params={{ projectId, jobId: r.asset.generationJobId }}
                       className="btn-ghost px-2 py-1 text-xs"
-                      title="Prompt inspector"
+                      title={t("cast.promptInspector")}
                     >
                       <ExternalLink className="size-3" />
                     </Link>
@@ -340,7 +342,7 @@ export function ReferencePanel({
                       type="button"
                       className="btn-ghost ml-auto px-2 py-1 text-xs text-red-500"
                       onClick={() => setTrashing(r)}
-                      aria-label="Trash reference"
+                      aria-label={t("cast.trashReference")}
                     >
                       <Trash2 className="size-3" />
                     </button>
@@ -352,8 +354,8 @@ export function ReferencePanel({
         })}
       </div>
       {!mine.length && !pending.length && (
-        <EmptyState title="No references yet">
-          Generate one with the image AI (full resolution) or upload your own.
+        <EmptyState title={t("cast.noReferencesYet")}>
+          {t("cast.generateOneWithTheImageAIFullResolutionOrUploadY")}{" "}
         </EmptyState>
       )}
 
@@ -366,21 +368,21 @@ export function ReferencePanel({
         {viewing && (
           <img
             src={assetUrl(viewing.asset.id, undefined, undefined, trashed)}
-            alt="Full resolution reference"
+            alt={t("cast.fullResolutionReference")}
             className="mx-auto max-h-[65vh] object-contain"
           />
         )}
       </Modal>
       <ConfirmDialog
         open={Boolean(trashing)}
-        title="Trash reference?"
+        title={t("cast.trashReference2")}
         danger
-        confirmLabel="Move to trash"
+        confirmLabel={t("dashboard.moveToTrash")}
         busy={trash.isPending}
         onClose={() => setTrashing(null)}
         onConfirm={() => trashing && trash.mutate(trashing.id)}
       >
-        The image moves to the asset trash and will no longer be used as an identity reference.
+        {t("cast.theImageMovesToTheAssetTrashAndWillNoLongerBeUse")}{" "}
       </ConfirmDialog>
       {setStatus.error && <p className="mt-2 text-xs text-red-500">{errorMessage(setStatus.error)}</p>}
     </section>

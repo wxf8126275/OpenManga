@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { get, post, put } from "../../api/client.ts";
 import { useAction } from "../../api/hooks.ts";
 import { ErrorBox, Field, fmt, Spinner } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 import { KindAges } from "../project/StorageSection.tsx";
 
 type Policy = {
@@ -62,7 +63,7 @@ export function StorageTab() {
     void qc.invalidateQueries({ queryKey: storageKeys.alert });
   };
   const save = useAction((v: Policy) => put<StorageView>("/admin/storage/policy", v), {
-    success: "Storage policy saved",
+    success: t("admin.storagePolicySaved"),
     onSuccess: (v) => {
       qc.setQueryData(storageKeys.view, v);
       setP(v.policy);
@@ -70,7 +71,7 @@ export function StorageTab() {
     },
   });
   const approve = useAction(() => post("/admin/storage/approve"), {
-    success: "Deleting: the warning clears when it is done",
+    success: t("admin.deletingWarning"),
     onSuccess: () => setTimeout(refresh, 3000),
   });
   if (q.error) return <ErrorBox error={q.error} onRetry={() => q.refetch()} />;
@@ -82,19 +83,15 @@ export function StorageTab() {
     <div className="grid gap-4 lg:grid-cols-2">
       <section className="card space-y-3 p-4">
         <h2 className="flex items-center gap-2 font-medium">
-          <HardDrive className="size-4" /> Storage policy
+          <HardDrive className="size-4" /> {t("admin.storagePolicy2")}{" "}
         </h2>
-        <p className="muted text-xs">
-          Files the app can do without are deleted when they are older than the age limit, and then the oldest of them
-          until everything stored is under the size limit — whichever is crossed first. Never deleted: artwork a panel
-          shows, approved or locked art, references, covers, thumbnails, your uploads, and narration a line plays.
-        </p>
+        <p className="muted text-xs">{t("admin.filesTheAppCanDoWithoutAreDeletedWhenTheyAreOlde")} </p>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={p.enabled} onChange={(e) => setP({ ...p, enabled: e.target.checked })} />
-          Apply a storage policy
+          {t("admin.applyAStoragePolicy")}{" "}
         </label>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Delete files older than (days)" hint="Empty: no age limit">
+          <Field label={t("admin.deleteFilesOlderThanDays")} hint={t("admin.emptyNoAgeLimit")}>
             <input
               className="input"
               type="number"
@@ -103,7 +100,7 @@ export function StorageTab() {
               onChange={(e) => setP({ ...p, maxAgeDays: number(e.target.value) })}
             />
           </Field>
-          <Field label="Keep total storage under (GB)" hint="Empty: no size limit">
+          <Field label={t("admin.keepTotalStorageUnderGB")} hint={t("admin.emptyNoSizeLimit")}>
             <input
               className="input"
               type="number"
@@ -120,7 +117,7 @@ export function StorageTab() {
           onChange={(kindAges) => setP({ ...p, kindAges })}
         />
         <fieldset className="space-y-1 text-sm">
-          <legend className="label">When files are due</legend>
+          <legend className="label">{t("admin.whenFilesAreDue")}</legend>
           <label className="flex items-start gap-2">
             <input
               type="radio"
@@ -129,9 +126,9 @@ export function StorageTab() {
               onChange={() => setP({ ...p, mode: "approve" })}
             />
             <span>
-              Ask me first
+              {t("admin.askMeFirst")}{" "}
               <span className="muted block text-xs">
-                A warning stays at the top of every page for administrators until you approve or change the policy.
+                {t("admin.aWarningStaysAtTheTopOfEveryPageForAdministrator")}{" "}
               </span>
             </span>
           </label>
@@ -143,20 +140,20 @@ export function StorageTab() {
               onChange={() => setP({ ...p, mode: "auto" })}
             />
             <span>
-              Delete automatically
+              {t("admin.deleteAutomatically")}{" "}
               <span className="muted block text-xs">
-                At the hourly maintenance pass, with an entry in the audit log.
+                {t("admin.atTheHourlyMaintenancePassWithAnEntryInTheAuditL")}{" "}
               </span>
             </span>
           </label>
         </fieldset>
         <button type="button" className="btn-primary" disabled={save.isPending} onClick={() => save.mutate(p)}>
-          Save policy
+          {t("admin.savePolicy")}{" "}
         </button>
       </section>
 
       <section className="card space-y-3 p-4">
-        <h2 className="font-medium">Usage</h2>
+        <h2 className="font-medium">{t("route.usage")}</h2>
         <p className="text-sm">
           {fmt.bytes(d.usage.totalBytes)} stored, {fmt.bytes(expendable)} of it expendable
           {d.disk && ` · disk ${fmt.bytes(d.disk.freeBytes)} free of ${fmt.bytes(d.disk.totalBytes)}`}
@@ -175,7 +172,7 @@ export function StorageTab() {
         {d.pending?.files ? (
           <div className="space-y-2 rounded-lg bg-amber-500/10 p-3 text-sm">
             <p>
-              Waiting for your approval:{" "}
+              {t("admin.waitingForYourApproval")}{" "}
               <strong>
                 {d.pending.files} file(s), {fmt.bytes(d.pending.bytes)}
               </strong>{" "}
@@ -183,24 +180,24 @@ export function StorageTab() {
             </p>
             <SummaryList s={d.pending} />
             <button type="button" className="btn-danger" disabled={approve.isPending} onClick={() => approve.mutate()}>
-              Delete {d.pending.files} file(s) now
+              {t("series.delete")} {d.pending.files} file(s) now
             </button>
           </div>
         ) : d.preview ? (
           <div className="space-y-1 text-sm">
             <p>
-              Now the policy would delete {d.preview.files} file(s), {fmt.bytes(d.preview.bytes)}, leaving{" "}
+              {t("admin.nowThePolicyWouldDelete")} {d.preview.files} file(s), {fmt.bytes(d.preview.bytes)}, leaving{" "}
               {fmt.bytes(d.preview.afterBytes)}.
             </p>
             <SummaryList s={d.preview} />
           </div>
         ) : (
-          <p className="muted text-sm">No policy applies: nothing is deleted.</p>
+          <p className="muted text-sm">{t("admin.noPolicyAppliesNothingIsDeleted")}</p>
         )}
         {(d.pending?.overLimitBytes ?? 0) > 0 && (
           <p className="text-sm text-red-600 dark:text-red-400">
-            Still {fmt.bytes(d.pending!.overLimitBytes)} over the size limit after every expendable file: the rest is in
-            use. Raise the limit or delete projects you no longer need.
+            {t("admin.stillOver")} {fmt.bytes(d.pending!.overLimitBytes)} over the size limit after every expendable
+            file: the rest is in use. Raise the limit or delete projects you no longer need.
           </p>
         )}
       </section>

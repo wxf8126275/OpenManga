@@ -14,6 +14,7 @@ import {
   TagInput,
   useAutosave,
 } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 import { VERSION_ACTIONS } from "../cast/fields.tsx";
 import { ActiveBatches } from "../generation/BatchStatus.tsx";
 import { CheckPanelsButton } from "../generation/CheckPanels.tsx";
@@ -53,7 +54,7 @@ export function ChapterDetailPage() {
     qc.invalidateQueries({ queryKey: qk.chapter(chapterId) });
     qc.invalidateQueries({ queryKey: qk.chapters(projectId) });
   }, [qc, chapterId, projectId]);
-  const addScene = useAction(() => post(`/chapters/${chapterId}/scenes`, { title: "New scene" }), {
+  const addScene = useAction(() => post(`/chapters/${chapterId}/scenes`, { title: t("chapters.newScene") }), {
     onSuccess: refresh,
   });
   const setPlanStatus = useAction((planStatus: string) => patch(`/chapters/${chapterId}`, { planStatus }), {
@@ -64,7 +65,7 @@ export function ChapterDetailPage() {
   const applyLayouts = useAction(
     () => post<{ changed: number; skipped: number }>(`/chapters/${chapterId}/apply-layouts`, {}),
     {
-      success: (r) => `${r.changed} page(s) re-laid; ${r.skipped} kept (no layout with their number of panels)`,
+      success: (r) => t("chapters.relaidSummary", { changed: r.changed, skipped: r.skipped }),
       onSuccess: refresh,
     },
   );
@@ -88,7 +89,7 @@ export function ChapterDetailPage() {
 
   return (
     <div className="space-y-5 p-6">
-      <nav className="flex flex-wrap items-center gap-2 text-xs" aria-label="Chapters">
+      <nav className="flex flex-wrap items-center gap-2 text-xs" aria-label={t("project.statChapters")}>
         <Link to="/projects/$projectId/chapters" params={{ projectId }} className="muted mr-auto hover:underline">
           ← Chapters
         </Link>
@@ -97,11 +98,11 @@ export function ChapterDetailPage() {
             to="/projects/$projectId/chapters/$chapterId"
             params={{ projectId, chapterId: prev.id }}
             className="btn-secondary max-w-full px-2 py-1 text-xs"
-            title={`Chapter ${prev.order}: ${prev.title}`}
+            title={t("chapters.chapterTitle", { order: prev.order, title: prev.title })}
           >
             <ChevronLeft className="size-3.5 shrink-0" />
             <span className="max-w-48 truncate">
-              Ch. {prev.order}: {prev.title}
+              {t("comments.chapterNumber", { order: prev.order })}: {prev.title}
             </span>
           </Link>
         )}
@@ -110,17 +111,17 @@ export function ChapterDetailPage() {
             to="/projects/$projectId/chapters/$chapterId"
             params={{ projectId, chapterId: next.id }}
             className="btn-secondary max-w-full px-2 py-1 text-xs"
-            title={`Chapter ${next.order}: ${next.title}`}
+            title={t("chapters.chapterTitle", { order: next.order, title: next.title })}
           >
             <span className="max-w-48 truncate">
-              Ch. {next.order}: {next.title}
+              {t("comments.chapterNumber", { order: next.order })}: {next.title}
             </span>
             <ChevronRight className="size-3.5 shrink-0" />
           </Link>
         )}
       </nav>
       <PageHeader
-        title={`Chapter ${ch.order}: ${ch.title}`}
+        title={t("chapters.chapterTitle", { order: ch.order, title: ch.title })}
         subtitle={
           <span className="inline-flex items-center gap-2">
             plan <StatusChip status={ch.planStatus} />
@@ -144,7 +145,7 @@ export function ChapterDetailPage() {
               <PreviewVideoButton
                 projectId={projectId}
                 scope={{ chapterId }}
-                title={`Preview — Chapter ${ch.order}: ${ch.title}`}
+                title={t("chapters.previewTitle", { order: ch.order, title: ch.title })}
               />
             )}
             <Link
@@ -153,7 +154,7 @@ export function ChapterDetailPage() {
               search={{ chapterId }}
               className="btn-secondary"
             >
-              Narration
+              {t("project.stageNarration")}{" "}
             </Link>
             {/* Each model chip sits in one group with the AI action it chooses the model for. */}
             <span className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-lg bg-[var(--panel-2)] p-0.5">
@@ -161,7 +162,7 @@ export function ChapterDetailPage() {
                 projectId={projectId}
                 chapterId={chapterId}
                 hasPages={data.pages.length > 0}
-                label={data.pages.length ? "Replan" : "Plan chapter"}
+                label={data.pages.length ? t("chapters.replan") : t("chapters.planChapter")}
               />
             </span>
             {data.pages.length > 0 && (
@@ -169,7 +170,7 @@ export function ChapterDetailPage() {
                 <BulkGenerateButton
                   projectId={projectId}
                   scope={{ chapterId }}
-                  label="Generate all missing panels"
+                  label={t("chapters.generateAllMissingPanels")}
                   className="btn-secondary"
                 />
               </span>
@@ -179,10 +180,10 @@ export function ChapterDetailPage() {
                 type="button"
                 className="btn-secondary"
                 disabled={applyLayouts.isPending}
-                title="Re-lay this chapter's pages with the project's layouts (settings → Page layouts)"
+                title={t("chapters.reLayThisChaptersPagesWithTheProjectsLayoutsSett")}
                 onClick={() => applyLayouts.mutate()}
               >
-                Apply layouts
+                {t("chapters.applyLayouts")}{" "}
               </button>
             )}
             {data.pages.length > 0 && (
@@ -208,9 +209,9 @@ export function ChapterDetailPage() {
 
       <section className="card p-4">
         <div className="mb-3 flex items-center">
-          <h2 className="mr-auto font-semibold">Scenes</h2>
+          <h2 className="mr-auto font-semibold">{t("chapters.scenes")}</h2>
           <button type="button" className="btn-secondary" onClick={() => addScene.mutate()}>
-            <Plus className="size-4" /> Add scene
+            <Plus className="size-4" /> {t("chapters.addScene")}{" "}
           </button>
         </div>
         <div className="space-y-2">
@@ -224,7 +225,9 @@ export function ChapterDetailPage() {
               onChanged={refresh}
             />
           ))}
-          {!data.scenes.length && <p className="muted text-sm">No scenes. Plan the chapter or add scenes manually.</p>}
+          {!data.scenes.length && (
+            <p className="muted text-sm">{t("chapters.noScenesPlanTheChapterOrAddScenesManually")}</p>
+          )}
         </div>
       </section>
 
@@ -242,7 +245,7 @@ export function ChapterDetailPage() {
       )}
 
       <section className="card p-4">
-        <h2 className="mb-3 font-semibold">Pages</h2>
+        <h2 className="mb-3 font-semibold">{t("project.statPages")}</h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
           {data.pages.map((pg) => (
             <Link
@@ -252,7 +255,9 @@ export function ChapterDetailPage() {
               search={{}}
               className="rounded-lg border border-[var(--border)] p-3 text-sm hover:bg-[var(--panel-2)]"
             >
-              <div className="font-medium">Page {pg.order}</div>
+              <div className="font-medium">
+                {t("reader.page")} {pg.order}
+              </div>
               <div className="muted text-xs">
                 {pg.readyCount}/{pg.panelCount} panels ready
               </div>
@@ -263,7 +268,7 @@ export function ChapterDetailPage() {
             </Link>
           ))}
         </div>
-        {!data.pages.length && <p className="muted text-sm">No pages yet.</p>}
+        {!data.pages.length && <p className="muted text-sm">{t("chapters.noPagesYet")}</p>}
       </section>
     </div>
   );
@@ -305,15 +310,15 @@ function ChapterEditor({ chapter, onSaved }: { chapter: ChapterRow; onSaved: () 
   return (
     <section className="card space-y-3 p-4">
       <div className="flex items-center">
-        <h2 className="mr-auto font-semibold">Chapter & memory</h2>
+        <h2 className="mr-auto font-semibold">{t("chapters.chapterMemory")}</h2>
         <SaveIndicator state={state} />
       </div>
       <label className="block">
-        <span className="label">Title</span>
+        <span className="label">{t("series.title")}</span>
         <input className="input" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
       </label>
       <label className="block">
-        <span className="label">Summary</span>
+        <span className="label">{t("world.styleSummary")}</span>
         <textarea
           className="input min-h-16"
           value={f.summary}
@@ -321,7 +326,7 @@ function ChapterEditor({ chapter, onSaved }: { chapter: ChapterRow; onSaved: () 
         />
       </label>
       <label className="block">
-        <span className="label">Source excerpt (planning input)</span>
+        <span className="label">{t("chapters.sourceExcerptPlanningInput")}</span>
         <textarea
           className="input min-h-40 font-mono text-xs"
           value={f.sourceExcerpt}
@@ -330,7 +335,7 @@ function ChapterEditor({ chapter, onSaved }: { chapter: ChapterRow; onSaved: () 
       </label>
       <div className="grid gap-3 md:grid-cols-2">
         <label className="block">
-          <span className="label">Opening state</span>
+          <span className="label">{t("chapters.openingState")}</span>
           <textarea
             className="input min-h-16"
             value={f.openingState}
@@ -338,7 +343,7 @@ function ChapterEditor({ chapter, onSaved }: { chapter: ChapterRow; onSaved: () 
           />
         </label>
         <label className="block">
-          <span className="label">Closing state</span>
+          <span className="label">{t("chapters.closingState")}</span>
           <textarea
             className="input min-h-16"
             value={f.closingState}

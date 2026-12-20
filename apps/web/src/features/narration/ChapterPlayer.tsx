@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { assetUrl } from "../../api/client.ts";
 import type { NarrationSegment } from "../../api/types.ts";
 import { fmt } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 
 /** Plays synthesized segments in order, honoring pauseAfterMs, reporting the current segment for highlighting. */
 export function ChapterPlayer({
@@ -58,7 +59,7 @@ export function ChapterPlayer({
     <div className="flex flex-wrap items-center gap-2">
       {index === null ? (
         <button type="button" className="btn-primary" disabled={!playable.length} onClick={() => playAt(0)}>
-          <Play className="size-4" /> Play chapter
+          <Play className="size-4" /> {t("narration.playChapter")}{" "}
         </button>
       ) : (
         <>
@@ -72,13 +73,14 @@ export function ChapterPlayer({
               setPaused(!paused);
             }}
           >
-            {paused ? <Play className="size-4" /> : <Pause className="size-4" />} {paused ? "Resume" : "Pause"}
+            {paused ? <Play className="size-4" /> : <Pause className="size-4" />}{" "}
+            {paused ? t("project.resume") : t("narration.pause")}
           </button>
           <button type="button" className="btn-secondary" onClick={stop}>
-            <Square className="size-4" /> Stop
+            <Square className="size-4" /> {t("project.stop")}{" "}
           </button>
           <span className="muted text-xs">
-            Segment {index + 1} / {playable.length}
+            {t("narration.segment")} {index + 1} / {playable.length}
           </span>
         </>
       )}

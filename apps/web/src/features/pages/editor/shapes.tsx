@@ -15,6 +15,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Circle, Group, Image as KImage, Line, Path, Rect, Text } from "react-konva";
 import { assetUrl } from "../../../api/client.ts";
 import type { EditorPanel } from "../../../api/types.ts";
+import { t } from "../../../i18n/index.tsx";
 import { useProject } from "../../project/ProjectLayout.tsx";
 import { whenFontReady } from "./font-ready.ts";
 import {
@@ -254,7 +255,7 @@ export function PanelNode({
           />
         ) : (
           <Text
-            text={server?.storyBeat || "Empty panel"}
+            text={server?.storyBeat || t("pages.emptyPanel")}
             width={w}
             height={h}
             padding={16}

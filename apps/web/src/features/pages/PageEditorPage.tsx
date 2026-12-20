@@ -6,6 +6,7 @@ import { del, get, post } from "../../api/client.ts";
 import { qk } from "../../api/hooks.ts";
 import type { PageDocument } from "../../api/types.ts";
 import { ConfirmDialog, ErrorBox, SaveIndicator, Spinner, Tabs, toast } from "../../components/ui.tsx";
+import { t as tr } from "../../i18n/index.tsx";
 import { CommentBadge, PanelComments, useCommentCounts } from "../comments/comments.tsx";
 import { useProject, useProjectId } from "../project/ProjectLayout.tsx";
 import { BulkGenerateButton } from "./BulkGenerate.tsx";
@@ -125,12 +126,12 @@ export function PageEditorPage() {
         e.preventDefault();
         if (sel.type === "panel") {
           if (canDeletePanels) setConfirmDelete(sel.ids[0]!);
-          else toast.info("Only the project owner can delete panels. Turn it off under Video shot instead.");
+          else toast.info(tr("pages.onlyTheProjectOwnerCanDeletePanelsTurnItOffUnder"));
         } else {
           // A narration box is the narration line shown on the page: it is hidden from Narration, not deleted here.
           const narration = new Set(st.doc.bubbles.filter((b) => b.kind === "narration").map((b) => b.id));
           if (sel.ids.some((id) => narration.has(id)))
-            return toast.info("A narration caption is removed on the Narration page: untick “Caption on page”.");
+            return toast.info(tr("pages.aNarrationCaptionIsRemovedOnTheNarrationPageUnti"));
           try {
             await Promise.all(sel.ids.map((id) => del(sel.type === "sfx" ? `/sfx/${id}` : `/dialogue/${id}`)));
             st.select(null);
@@ -209,7 +210,9 @@ export function PageEditorPage() {
       >
         ← Ch. {data.chapter.order}
       </Link>
-      <div className="text-sm font-medium">Page {data.page.order}</div>
+      <div className="text-sm font-medium">
+        {tr("reader.page")} {data.page.order}
+      </div>
       <span className="muted hidden text-xs lg:inline">
         {data.page.width}×{data.page.height} · {data.readingDirection.toUpperCase()}
       </span>
@@ -219,8 +222,8 @@ export function PageEditorPage() {
           <button
             type="button"
             className="btn-ghost p-1.5"
-            aria-label="Undo"
-            title="Undo (Ctrl+Z)"
+            aria-label={tr("pages.undo")}
+            title={tr("pages.undoCtrlZ")}
             disabled={!canUndo}
             onClick={undo}
           >
@@ -229,8 +232,8 @@ export function PageEditorPage() {
           <button
             type="button"
             className="btn-ghost p-1.5"
-            aria-label="Redo"
-            title="Redo (Ctrl+Shift+Z)"
+            aria-label={tr("pages.redo")}
+            title={tr("pages.redoCtrlShiftZ")}
             disabled={!canRedo}
             onClick={redo}
           >
@@ -249,7 +252,7 @@ export function PageEditorPage() {
               }
             }}
           >
-            <Plus className="size-3.5" /> Panel
+            <Plus className="size-3.5" /> {tr("reader.panel")}{" "}
           </button>
         </div>
       )}
@@ -264,15 +267,18 @@ export function PageEditorPage() {
           className="flex items-center gap-2 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300"
           role="note"
         >
-          <MonitorSmartphone className="size-4" /> Desktop recommended — the page editor is read-only on small screens.
+          <MonitorSmartphone className="size-4" /> {tr("pages.desktopRecommendedThePageEditorIsReadOnlyOnSmall")}{" "}
         </div>
         <div className="min-h-0 flex-1">
           <EditorCanvas data={data} readOnly />
         </div>
         {/* Comments work on a phone even though editing does not: pick a panel, read and reply. */}
-        <section className="max-h-[50%] overflow-y-auto border-t border-[var(--border)] p-3" aria-label="Comments">
+        <section
+          className="max-h-[50%] overflow-y-auto border-t border-[var(--border)] p-3"
+          aria-label={tr("route.comments")}
+        >
           <label className="label" htmlFor="comment-panel">
-            Comments on
+            {tr("pages.commentsOn")}{" "}
           </label>
           <select
             id="comment-panel"
@@ -280,13 +286,14 @@ export function PageEditorPage() {
             value={narrowPanelId || selectedPanelId || ""}
             onChange={(e) => setNarrowPanelId(e.target.value)}
           >
-            <option value="">Choose a panel…</option>
+            <option value="">{tr("pages.chooseAPanel")}</option>
             {[...data.panels]
               .sort((a, b) => a.order - b.order)
               .map((p) => (
                 <option key={p.id} value={p.id}>
-                  Panel {p.order}
-                  {counts?.panels[p.id] ? ` (${counts.panels[p.id]} open)` : ""} — {p.storyBeat || "Untitled"}
+                  {tr("reader.panel")} {p.order}
+                  {counts?.panels[p.id] ? ` (${tr("comments.openCount", { count: counts.panels[p.id] ?? 0 })})` : ""} —{" "}
+                  {p.storyBeat || tr("pages.untitled")}
                 </option>
               ))}
           </select>
@@ -306,7 +313,7 @@ export function PageEditorPage() {
         </div>
         <aside
           className="flex w-[23rem] shrink-0 flex-col border-l border-[var(--border)] bg-[var(--panel)]"
-          aria-label="Inspector"
+          aria-label={tr("pages.inspector")}
         >
           <div className="px-3 pt-2">
             <Tabs<Tab>
@@ -314,15 +321,17 @@ export function PageEditorPage() {
               value={tab}
               onChange={setTab}
               tabs={[
-                { value: "panel", label: "Panel" },
-                { value: "prompt", label: "Prompt" },
-                { value: "versions", label: "Versions" },
-                { value: "lettering", label: "Lettering" },
+                { value: "panel", label: tr("reader.panel") },
+                { value: "prompt", label: tr("pages.prompt") },
+                { value: "versions", label: tr("project.versions") },
+                { value: "lettering", label: tr("project.lettering") },
                 {
                   value: "comments",
-                  label: counts?.pages[pageId] ? `Comments (${counts.pages[pageId]})` : "Comments",
+                  label: counts?.pages[pageId]
+                    ? tr("pages.commentsCount", { count: counts.pages[pageId] })
+                    : tr("pages.commentsTab"),
                 },
-                { value: "page", label: "Page" },
+                { value: "page", label: tr("reader.page") },
               ]}
             />
           </div>
@@ -333,14 +342,14 @@ export function PageEditorPage() {
               <div className="space-y-3">
                 <p className="muted text-xs">
                   {selection?.type === "panel"
-                    ? `${selection.ids.length} panels selected — select one to edit it.`
-                    : "Select a panel on the canvas or in the list. Shift+click selects several."}
+                    ? tr("pages.selectedPickOne", { count: selection.ids.length })
+                    : tr("pages.selectAPanelOnTheCanvasOrInTheListShiftClickSele")}
                 </p>
                 {selection?.type === "panel" && selection.ids.length > 1 && (
                   <BulkGenerateButton
                     projectId={projectId}
                     scope={{ panelIds: selection.ids }}
-                    label={`Generate ${selection.ids.length} selected panels`}
+                    label={tr("pages.generateSelected", { count: selection.ids.length })}
                   />
                 )}
                 <PanelList data={data} onDelete={canDeletePanels ? setConfirmDelete : undefined} />
@@ -353,10 +362,25 @@ export function PageEditorPage() {
               <div className="space-y-2">
                 <p className="muted text-xs">
                   {selection?.type === "panel" && selection.ids.length > 1
-                    ? `${selection.ids.length} panels selected — pick one to see its ${tab === "prompt" ? "prompt" : tab === "comments" ? "comments" : "artwork versions"}.`
-                    : `Pick a panel to see its ${tab === "prompt" ? "prompt and generation controls" : tab === "comments" ? "comments" : "artwork versions"}.`}
+                    ? tr("pages.selectedPickToSee", {
+                        count: selection.ids.length,
+                        what:
+                          tab === "prompt"
+                            ? tr("pages.whatPrompt")
+                            : tab === "comments"
+                              ? tr("pages.whatComments")
+                              : tr("pages.whatVersions"),
+                      })
+                    : tr("pages.pickPanelToSee", {
+                        what:
+                          tab === "prompt"
+                            ? tr("pages.whatPromptControls")
+                            : tab === "comments"
+                              ? tr("pages.whatComments")
+                              : tr("pages.whatVersions"),
+                      })}
                 </p>
-                <ul className="space-y-1" aria-label="Choose a panel">
+                <ul className="space-y-1" aria-label={tr("pages.chooseAPanel2")}>
                   {[...data.panels]
                     .sort((a, b) => a.order - b.order)
                     .map((p) => (
@@ -384,7 +408,7 @@ export function PageEditorPage() {
                   onDelete={canDeletePanels ? setConfirmDelete : undefined}
                 />
                 <div>
-                  <div className="label">Reading order</div>
+                  <div className="label">{tr("project.readingOrder")}</div>
                   <PanelList data={data} onDelete={canDeletePanels ? setConfirmDelete : undefined} />
                 </div>
               </div>
@@ -400,13 +424,13 @@ export function PageEditorPage() {
       </div>
       <ConfirmDialog
         open={Boolean(confirmDelete)}
-        title="Delete panel?"
+        title={tr("pages.deletePanel")}
         danger
-        confirmLabel="Delete panel"
+        confirmLabel={tr("pages.deletePanel2")}
         onClose={() => setConfirmDelete(null)}
         onConfirm={() => confirmDelete && void deletePanel(confirmDelete)}
       >
-        The panel and its spec are removed from the page. Its generated artwork remains in the asset library.
+        {tr("pages.thePanelAndItsSpecAreRemovedFromThePageItsGenera")}{" "}
       </ConfirmDialog>
     </div>
   );

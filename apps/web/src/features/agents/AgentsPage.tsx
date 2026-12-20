@@ -16,6 +16,7 @@ import {
   StatusChip,
   Tabs,
 } from "../../components/ui.tsx";
+import { t as tr } from "../../i18n/index.tsx";
 
 export type Grant = {
   name: string;
@@ -84,7 +85,7 @@ export function GrantEditor({
   value,
   onChange,
   offered,
-  nameLabel = "Connection name",
+  nameLabel = tr("agents.connectionName"),
 }: {
   value: Grant;
   onChange: (g: Grant) => void;
@@ -109,14 +110,14 @@ export function GrantEditor({
         />
       </Field>
       <fieldset>
-        <legend className="label">What it may do</legend>
+        <legend className="label">{tr("agents.whatItMayDo")}</legend>
         <div className="mb-2 flex gap-2 text-xs">
           <button
             type="button"
             className="btn-ghost px-2 py-1"
             onClick={() => onChange({ ...value, scopes: scopes.map((s) => s.scope) })}
           >
-            All
+            {tr("comments.all")}{" "}
           </button>
           <button
             type="button"
@@ -125,10 +126,10 @@ export function GrantEditor({
               onChange({ ...value, scopes: scopes.filter((s) => s.scope.endsWith(":read")).map((s) => s.scope) })
             }
           >
-            Read only
+            {tr("agents.readOnly")}{" "}
           </button>
           <button type="button" className="btn-ghost px-2 py-1" onClick={() => onChange({ ...value, scopes: [] })}>
-            None
+            {tr("series.none")}{" "}
           </button>
         </div>
         <div className="grid gap-1 sm:grid-cols-2">
@@ -152,14 +153,14 @@ export function GrantEditor({
         </div>
       </fieldset>
       <fieldset className="space-y-2">
-        <legend className="label">Projects</legend>
+        <legend className="label">{tr("route.projects")}</legend>
         <label className="flex items-center gap-2 text-sm">
           <input
             type="radio"
             checked={value.projectAccess === "selected"}
             onChange={() => onChange({ ...value, projectAccess: "selected" })}
           />
-          Only the projects I choose
+          {tr("agents.onlyTheProjectsIChoose")}{" "}
         </label>
         <label className="flex items-center gap-2 text-sm">
           <input
@@ -167,12 +168,14 @@ export function GrantEditor({
             checked={value.projectAccess === "all"}
             onChange={() => onChange({ ...value, projectAccess: "all" })}
           />
-          All my projects, including future ones
+          {tr("agents.allMyProjectsIncludingFutureOnes")}{" "}
         </label>
         {value.projectAccess === "selected" && (
           <div className="max-h-48 overflow-y-auto rounded border border-[var(--border)] p-2">
             {projects.isLoading && <Spinner />}
-            {projects.data?.projects.length === 0 && <p className="muted text-sm">You have no projects yet.</p>}
+            {projects.data?.projects.length === 0 && (
+              <p className="muted text-sm">{tr("agents.youHaveNoProjectsYet")}</p>
+            )}
             {projects.data?.projects.map((p) => (
               <label key={p.id} className="flex items-center gap-2 py-0.5 text-sm">
                 <input
@@ -191,14 +194,14 @@ export function GrantEditor({
             checked={value.allowProjectCreate}
             onChange={(e) => onChange({ ...value, allowProjectCreate: e.target.checked })}
           />
-          May create new projects{" "}
+          {tr("agents.mayCreateNewProjects")}{" "}
           {value.projectAccess === "selected" && (
-            <span className="muted">(and gets access to the ones it creates)</span>
+            <span className="muted">{tr("agents.andGetsAccessToTheOnesItCreates")}</span>
           )}
         </label>
       </fieldset>
       <fieldset className="space-y-2">
-        <legend className="label">Approvals</legend>
+        <legend className="label">{tr("agents.approvals")}</legend>
         <label className="flex items-start gap-2 text-sm">
           <input
             type="radio"
@@ -207,10 +210,9 @@ export function GrantEditor({
             onChange={() => onChange({ ...value, approvalMode: "REQUIRE_APPROVAL" })}
           />
           <span>
-            Ask me first <span className="muted">(recommended)</span>
+            {tr("admin.askMeFirst")} <span className="muted">{tr("agents.recommended")}</span>
             <span className="muted block text-xs">
-              Reading and ordinary edits run at once. Spending provider credits, deleting, applying analyses, locking
-              versions and exports wait for you here.
+              {tr("agents.readingAndOrdinaryEditsRunAtOnceSpendingProvider")}{" "}
             </span>
           </span>
         </label>
@@ -222,8 +224,8 @@ export function GrantEditor({
             onChange={() => onChange({ ...value, approvalMode: "ALLOW_ALL" })}
           />
           <span>
-            Allow everything it has scopes for
-            <span className="muted block text-xs">Budgets, locked versions and project access still apply.</span>
+            {tr("agents.allowEverythingItHasScopesFor")}{" "}
+            <span className="muted block text-xs">{tr("agents.budgetsLockedVersionsAndProjectAccessStillApply")}</span>
           </span>
         </label>
       </fieldset>
@@ -261,16 +263,16 @@ function TokenWizard({ open, onClose }: { open: boolean; onClose: () => void }) 
       open={open}
       onClose={close}
       wide
-      title={token ? "Your new access token" : "New personal access token"}
+      title={token ? tr("agents.yourNewAccessToken") : tr("agents.newPersonalAccessToken")}
       footer={
         token ? (
           <button type="button" className="btn-primary" onClick={close}>
-            Done
+            {tr("agents.done")}{" "}
           </button>
         ) : (
           <>
             <button type="button" className="btn-secondary" onClick={close}>
-              Cancel
+              {tr("common.cancel")}{" "}
             </button>
             <button
               type="button"
@@ -278,7 +280,7 @@ function TokenWizard({ open, onClose }: { open: boolean; onClose: () => void }) 
               disabled={create.isPending || !grant.name.trim() || !grant.scopes.length}
               onClick={() => create.mutate()}
             >
-              {create.isPending && <Spinner />} Create token
+              {create.isPending && <Spinner />} {tr("agents.createToken")}{" "}
             </button>
           </>
         )
@@ -287,8 +289,8 @@ function TokenWizard({ open, onClose }: { open: boolean; onClose: () => void }) 
       {token ? (
         <div className="space-y-3 text-sm">
           <p>
-            Copy it now. <strong>It will not be shown again</strong>; only a fingerprint of it is stored. If you lose
-            it, revoke this connection and create a new token.
+            {tr("agents.copyItNow")} <strong>{tr("agents.itWillNotBeShownAgain")}</strong>; only a fingerprint of it is
+            stored. If you lose it, revoke this connection and create a new token.
           </p>
           <div className="flex items-center gap-2">
             <code className="block flex-1 break-all rounded bg-[var(--panel-2)] p-2 text-xs">{token}</code>
@@ -300,28 +302,26 @@ function TokenWizard({ open, onClose }: { open: boolean; onClose: () => void }) 
                 setCopied(true);
               }}
             >
-              {copied ? <Check className="size-4" /> : <Copy className="size-4" />} {copied ? "Copied" : "Copy"}
+              {copied ? <Check className="size-4" /> : <Copy className="size-4" />}{" "}
+              {copied ? tr("generation.copied") : tr("common.copy")}
             </button>
           </div>
           <p className="muted">
-            Point your agent at <code>{info.data?.endpoint}</code> (MCP, Streamable HTTP) with the header{" "}
-            <code>Authorization: Bearer &lt;token&gt;</code>.
+            {tr("agents.pointYourAgentAt")} <code>{info.data?.endpoint}</code>{" "}
+            {tr("agents.mCPStreamableHTTPWithTheHeader")} <code>Authorization: Bearer &lt;token&gt;</code>.
           </p>
         </div>
       ) : (
         <div className="space-y-4">
-          <p className="muted text-sm">
-            For MCP agents other than ChatGPT (ChatGPT connects with OAuth and asks you here instead). The agent acts as
-            you, limited to what you choose below.
-          </p>
+          <p className="muted text-sm">{tr("agents.forMCPAgentsOtherThanChatGPTChatGPTConnectsWithO")} </p>
           <GrantEditor value={grant} onChange={setGrant} />
-          <Field label="Expires">
+          <Field label={tr("agents.expires")}>
             <select className="input" value={expires} onChange={(e) => setExpires(e.target.value)}>
-              <option value="7">in 7 days</option>
-              <option value="30">in 30 days</option>
-              <option value="90">in 90 days</option>
-              <option value="365">in a year</option>
-              <option value="">never</option>
+              <option value="7">{tr("agents.expires7d")}</option>
+              <option value="30">{tr("agents.expires30d")}</option>
+              <option value="90">{tr("agents.expires90d")}</option>
+              <option value="365">{tr("agents.expires1y")}</option>
+              <option value="">{tr("agents.never")}</option>
             </select>
           </Field>
         </div>
@@ -334,7 +334,7 @@ function EditConnection({ connection, onClose }: { connection: Connection; onClo
   const [grant, setGrant] = useState<Grant>({ ...connection, projectIds: connection.projects.map((p) => p.id) });
   const save = useAction(() => patch(`/agents/connections/${connection.id}`, grant), {
     invalidate: [keys.connections],
-    success: "Connection updated",
+    success: tr("agents.connectionUpdated"),
     onSuccess: onClose,
   });
   return (
@@ -342,11 +342,11 @@ function EditConnection({ connection, onClose }: { connection: Connection; onClo
       open
       wide
       onClose={onClose}
-      title={`Edit ${connection.name}`}
+      title={tr("agents.editConnectionTitle", { name: connection.name })}
       footer={
         <>
           <button type="button" className="btn-secondary" onClick={onClose}>
-            Cancel
+            {tr("common.cancel")}{" "}
           </button>
           <button
             type="button"
@@ -354,14 +354,12 @@ function EditConnection({ connection, onClose }: { connection: Connection; onClo
             disabled={save.isPending || !grant.scopes.length}
             onClick={() => save.mutate()}
           >
-            {save.isPending && <Spinner />} Save
+            {save.isPending && <Spinner />} {tr("common.save")}{" "}
           </button>
         </>
       }
     >
-      <p className="muted mb-3 text-sm">
-        Changes apply to its very next call; narrowing never waits for a token to expire.
-      </p>
+      <p className="muted mb-3 text-sm">{tr("agents.changesApplyToItsVeryNextCallNarrowingNeverWaits")} </p>
       <GrantEditor value={grant} onChange={setGrant} />
     </Modal>
   );
@@ -377,7 +375,7 @@ function Connections() {
   const [revoking, setRevoking] = useState<Connection | null>(null);
   const revoke = useAction((id: string) => post(`/agents/connections/${id}/revoke`), {
     invalidate: [keys.connections],
-    success: "Connection revoked",
+    success: tr("agents.connectionRevoked"),
     onSuccess: () => setRevoking(null),
   });
   const info = useAgentInfo();
@@ -386,22 +384,19 @@ function Connections() {
       <div className="card space-y-1 p-4 text-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            MCP endpoint: <code>{info.data?.endpoint ?? "…"}</code>
+            {tr("agents.mCPEndpoint")} <code>{info.data?.endpoint ?? "…"}</code>
           </div>
           <button type="button" className="btn-primary" onClick={() => setWizard(true)}>
-            <KeyRound className="size-4" /> New access token
+            <KeyRound className="size-4" /> {tr("agents.newAccessToken")}{" "}
           </button>
         </div>
-        <p className="muted text-xs">
-          In ChatGPT, add this URL as a connector; it signs in with OAuth and you approve it here. Other agents use a
-          personal access token.
-        </p>
+        <p className="muted text-xs">{tr("agents.inChatGPTAddThisURLAsAConnectorItSignsInWithOAut")} </p>
       </div>
       {q.isLoading && <Spinner />}
       <ErrorBox error={q.error} />
       {q.data?.connections.length === 0 && (
-        <EmptyState icon={<Bot className="size-8" />} title="No agents connected">
-          Connect ChatGPT with the endpoint above, or create a personal access token for another MCP agent.
+        <EmptyState icon={<Bot className="size-8" />} title={tr("agents.noAgentsConnected")}>
+          {tr("agents.connectChatGPTWithTheEndpointAboveOrCreateAPerso")}{" "}
         </EmptyState>
       )}
       {q.data?.connections.map((c) => (
@@ -411,7 +406,7 @@ function Connections() {
               <div className="flex items-center gap-2 font-medium">
                 {c.name}
                 <span className="chip">
-                  {c.kind === "oauth" ? "ChatGPT / OAuth" : c.kind === "app" ? "In-app agent" : "Access token"}
+                  {c.kind === "oauth" ? tr("agents.chatGPTOAuth") : c.kind === "app" ? "In-app agent" : "Access token"}
                 </span>
                 {c.revokedAt ? (
                   <StatusChip status="cancelled" label="revoked" />
@@ -420,7 +415,7 @@ function Connections() {
                 )}
               </div>
               <div className="muted mt-1 text-xs">
-                Connected {fmt.date(c.createdAt)} · last used {fmt.ago(c.lastUsedAt)}
+                {tr("agents.connected")} {fmt.date(c.createdAt)} · last used {fmt.ago(c.lastUsedAt)}
                 {c.tokens.map((t) => (
                   <span key={t.id}>
                     {" "}
@@ -432,30 +427,32 @@ function Connections() {
             {!c.revokedAt && (
               <div className="flex gap-2">
                 <button type="button" className="btn-secondary" onClick={() => setEditing(c)}>
-                  Edit
+                  {tr("pages.edit")}{" "}
                 </button>
                 <button type="button" className="btn-danger" onClick={() => setRevoking(c)}>
-                  Revoke
+                  {tr("project.revoke")}{" "}
                 </button>
               </div>
             )}
           </div>
           <div className="mt-3 grid gap-2 text-xs sm:grid-cols-3">
             <div>
-              <div className="label">Approvals</div>
-              {c.approvalMode === "ALLOW_ALL" ? "Allow everything" : "Ask me first"}
+              <div className="label">{tr("agents.approvals")}</div>
+              {c.approvalMode === "ALLOW_ALL" ? tr("agents.allowEverything") : tr("admin.askMeFirst")}
             </div>
             <div>
-              <div className="label">Projects</div>
-              {c.projectAccess === "all" ? "All projects" : c.projects.map((p) => p.title).join(", ") || "None yet"}
+              <div className="label">{tr("route.projects")}</div>
+              {c.projectAccess === "all"
+                ? tr("agents.allProjects")
+                : c.projects.map((p) => p.title).join(", ") || "None yet"}
               {c.allowProjectCreate && " · can create"}
             </div>
             <div>
-              <div className="label">Scopes</div>
+              <div className="label">{tr("agents.scopes")}</div>
               <span className="break-words">{c.scopes.join(", ") || "none"}</span>
               {Boolean(c.metadata?.declinedScopes?.length) && (
                 <div className="muted mt-1 break-words">
-                  Declined (the agent will not ask again; edit to grant): {c.metadata.declinedScopes!.join(", ")}
+                  {tr("agents.declinedTheAgentWillNotAskAgainEditToGrant")} {c.metadata.declinedScopes!.join(", ")}
                 </div>
               )}
             </div>
@@ -466,9 +463,9 @@ function Connections() {
       {editing && <EditConnection connection={editing} onClose={() => setEditing(null)} />}
       <ConfirmDialog
         open={Boolean(revoking)}
-        title="Revoke connection"
+        title={tr("agents.revokeConnection")}
         danger
-        confirmLabel="Revoke"
+        confirmLabel={tr("project.revoke")}
         busy={revoke.isPending}
         onConfirm={() => revoking && revoke.mutate(revoking.id)}
         onClose={() => setRevoking(null)}
@@ -498,14 +495,14 @@ function ApprovalCard({ a, focused }: { a: Approval; focused: boolean }) {
       invalidate: [keys.approvals("pending"), keys.approvals("history"), keys.rules],
       success: (r) =>
         r.approval.status === "executed"
-          ? "Approved and done"
+          ? tr("agents.approvedDone")
           : r.approval.status === "denied"
-            ? "Denied"
+            ? tr("agents.denied")
             : r.approval.status === "stale"
               ? "Not run: what it acted on changed meanwhile"
               : r.approval.status === "execution_unknown"
                 ? "Interrupted: check whether it took effect before trying again"
-                : `Approved, but it failed: ${r.approval.error?.message ?? r.approval.status}`,
+                : tr("agents.approvedFailed", { error: r.approval.error?.message ?? r.approval.status }),
     },
   );
   const pending = a.status === "pending";
@@ -534,16 +531,20 @@ function ApprovalCard({ a, focused }: { a: Approval; focused: boolean }) {
         )}
       </div>
       <div className="muted text-xs">
-        {a.connection?.name ?? "A connection"} · {a.project?.title ?? "no project"} · <code>{a.action}</code> via{" "}
-        <code>{a.tool}</code> · {fmt.ago(a.createdAt)}
+        {a.connection?.name ?? tr("agents.aConnection")} · {a.project?.title ?? tr("agents.noProject")} ·{" "}
+        <code>{a.action}</code> <code>{a.tool}</code> · {fmt.ago(a.createdAt)}
         {pending && ` · expires ${fmt.date(a.expiresAt)}`}
         {a.estimate?.estimatedUsd != null && ` · about ${fmt.usd(a.estimate.estimatedUsd)}`}
         {a.estimate?.count != null && ` · ${a.estimate.count} item(s)`}
       </div>
-      {a.decisionReason && <p className="text-sm">Reason: {a.decisionReason}</p>}
+      {a.decisionReason && (
+        <p className="text-sm">
+          {tr("agents.reason")} {a.decisionReason}
+        </p>
+      )}
       {a.error && a.status !== "denied" && <p className="text-sm text-red-500">{a.error.message}</p>}
       <button type="button" className="btn-ghost px-1 text-xs" onClick={() => setShowArgs(!showArgs)}>
-        {showArgs ? "Hide" : "Show"} exact request
+        {showArgs ? tr("comments.hide") : tr("comments.show")} exact request
       </button>
       {showArgs && (
         <pre className="max-h-64 overflow-auto rounded bg-[var(--panel-2)] p-2 text-xs">
@@ -554,7 +555,7 @@ function ApprovalCard({ a, focused }: { a: Approval; focused: boolean }) {
         <div className="space-y-2">
           <input
             className="input"
-            placeholder="Reason (optional, shown to the agent when denied)"
+            placeholder={tr("agents.reasonOptionalShownToTheAgentWhenDenied")}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
           />
@@ -565,16 +566,16 @@ function ApprovalCard({ a, focused }: { a: Approval; focused: boolean }) {
               disabled={decide.isPending}
               onClick={() => decide.mutate({ decision: "approve", remember: false })}
             >
-              <Check className="size-4" /> Approve
+              <Check className="size-4" /> {tr("cast.approve")}{" "}
             </button>
             <button
               type="button"
               className="btn-secondary"
               disabled={decide.isPending || !a.project}
-              title={a.project ? undefined : "Only project actions can be remembered"}
+              title={a.project ? undefined : tr("agents.onlyProjectActionsCanBeRemembered")}
               onClick={() => decide.mutate({ decision: "approve", remember: true })}
             >
-              Approve & always allow in this project
+              {tr("agents.approveAlwaysAllowInThisProject")}{" "}
             </button>
             <button
               type="button"
@@ -582,7 +583,7 @@ function ApprovalCard({ a, focused }: { a: Approval; focused: boolean }) {
               disabled={decide.isPending}
               onClick={() => decide.mutate({ decision: "deny", remember: false })}
             >
-              <X className="size-4" /> Deny
+              <X className="size-4" /> {tr("agent.deny")}{" "}
             </button>
             <button
               type="button"
@@ -590,7 +591,7 @@ function ApprovalCard({ a, focused }: { a: Approval; focused: boolean }) {
               disabled={decide.isPending || !a.project}
               onClick={() => decide.mutate({ decision: "deny", remember: true })}
             >
-              Deny & always deny in this project
+              {tr("agents.denyAlwaysDenyInThisProject")}{" "}
             </button>
           </div>
         </div>
@@ -611,9 +612,9 @@ function Approvals({ view, focus }: { view: "pending" | "history"; focus?: strin
     return (
       <EmptyState
         icon={<ShieldCheck className="size-8" />}
-        title={view === "pending" ? "Nothing waiting for you" : "No decisions yet"}
+        title={view === "pending" ? tr("agents.nothingWaitingForYou") : tr("agents.noDecisionsYet")}
       >
-        {view === "pending" ? "When an agent asks to do something sensitive, it appears here." : undefined}
+        {view === "pending" ? tr("agents.whenAnAgentAsksToDoSomethingSensitiveItAppearsHe") : undefined}
       </EmptyState>
     );
   return (
@@ -631,19 +632,18 @@ function Rules() {
     (r: Rule) => patch(`/agents/rules/${r.id}`, { decision: r.decision === "ALLOW" ? "DENY" : "ALLOW" }),
     {
       invalidate: [keys.rules],
-      success: "Rule changed",
+      success: tr("agents.ruleChanged"),
     },
   );
   const remove = useAction((id: string) => del(`/agents/rules/${id}`), {
     invalidate: [keys.rules],
-    success: "Rule removed; it will ask again",
+    success: tr("agents.ruleRemoved"),
   });
   if (q.isLoading) return <Spinner />;
   if (!q.data?.rules.length)
     return (
-      <EmptyState title="No remembered decisions">
-        "Always allow" and "always deny" choices appear here, per connection, project and action. Change or remove them
-        any time.
+      <EmptyState title={tr("agents.noRememberedDecisions")}>
+        {tr("agents.alwaysAllowAndAlwaysDenyChoicesAppearHerePerConn")}{" "}
       </EmptyState>
     );
   return (
@@ -651,7 +651,7 @@ function Rules() {
       {q.data.rules.map((r) => (
         <div key={r.id} className="flex flex-wrap items-center gap-3 p-3 text-sm">
           <span className={`chip ${r.decision === "ALLOW" ? "bg-green-500/15" : "bg-red-500/15"}`}>
-            {r.decision === "ALLOW" ? "Always allow" : "Always deny"}
+            {r.decision === "ALLOW" ? tr("agents.alwaysAllow") : tr("agents.alwaysDeny")}
           </span>
           <code className="text-xs">{r.actionKey}</code>
           <span className="muted">
@@ -659,9 +659,14 @@ function Rules() {
           </span>
           <div className="ml-auto flex gap-2">
             <button type="button" className="btn-secondary" disabled={flip.isPending} onClick={() => flip.mutate(r)}>
-              Switch to {r.decision === "ALLOW" ? "deny" : "allow"}
+              {tr("agents.switchTo")} {r.decision === "ALLOW" ? "deny" : "allow"}
             </button>
-            <button type="button" className="btn-ghost" aria-label="Remove rule" onClick={() => remove.mutate(r.id)}>
+            <button
+              type="button"
+              className="btn-ghost"
+              aria-label={tr("agents.removeRule")}
+              onClick={() => remove.mutate(r.id)}
+            >
               <Trash2 className="size-4" />
             </button>
           </div>
@@ -685,17 +690,20 @@ export function AgentsPage() {
   return (
     <div className="mx-auto max-w-4xl p-4 sm:p-6">
       <PageHeader
-        title="Agent access"
-        subtitle="AI agents (ChatGPT and other MCP clients) that can work on your projects as you, and what they have asked to do."
+        title={tr("route.agentAccess")}
+        subtitle={tr("agents.aIAgentsChatGPTAndOtherMCPClientsThatCanWorkOnYo")}
       />
       <Tabs<Tab>
         value={tab}
         onChange={(t) => navigate({ to: "/agents", search: { tab: t } })}
         tabs={[
-          { value: "connections", label: "Connections" },
-          { value: "pending", label: waiting ? `Waiting for you (${waiting})` : "Waiting for you" },
-          { value: "history", label: "History" },
-          { value: "rules", label: "Remembered decisions" },
+          { value: "connections", label: tr("agents.connections") },
+          {
+            value: "pending",
+            label: waiting ? tr("agents.waitingForYouCount", { count: waiting }) : tr("agents.waitingForYou"),
+          },
+          { value: "history", label: tr("agents.history") },
+          { value: "rules", label: tr("agents.rememberedDecisions") },
         ]}
       />
       {tab === "connections" && <Connections />}

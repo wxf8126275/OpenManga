@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { get, patch, post } from "../../api/client.ts";
 import { ConfirmDialog, toast } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 import { useAiBody } from "../ai/AiPicker.tsx";
 import { useProject } from "./ProjectLayout.tsx";
 
@@ -82,8 +83,8 @@ export function StaleChapters({
     <div className="space-y-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-xs">
       <p className="font-medium text-amber-800 dark:text-amber-200">
         {stage === "plan"
-          ? "Chapters whose text changed after they were planned"
-          : "Chapters that changed after their narration was written"}
+          ? t("project.chaptersWhoseTextChangedAfterTheyWerePlanned")
+          : t("project.chaptersThatChangedAfterTheirNarrationWasWritten")}
       </p>
       <ul className="space-y-2">
         {chapters.map((c) => (
@@ -97,7 +98,7 @@ export function StaleChapters({
               disabled={busy !== null}
               onClick={() => keep(c)}
             >
-              Keep current
+              {t("project.keepCurrent")}{" "}
             </button>
             <button
               type="button"
@@ -105,15 +106,15 @@ export function StaleChapters({
               disabled={busy !== null}
               onClick={() => setRedo(c)}
             >
-              {stage === "plan" ? "Re-plan" : "Write again"}
+              {stage === "plan" ? t("project.rePlan") : t("project.writeAgain")}
             </button>
           </li>
         ))}
       </ul>
       <ConfirmDialog
         open={redo !== null}
-        title={stage === "plan" ? "Re-plan this chapter" : "Write this narration again"}
-        confirmLabel={stage === "plan" ? "Re-plan" : "Write again"}
+        title={stage === "plan" ? t("project.rePlanThisChapter") : t("project.writeThisNarrationAgain")}
+        confirmLabel={stage === "plan" ? t("project.rePlan") : t("project.writeAgain")}
         danger
         busy={busy !== null}
         onClose={() => setRedo(null)}
@@ -122,15 +123,17 @@ export function StaleChapters({
         {redo &&
           (stage === "plan" ? (
             <p>
-              Re-planning <strong>{redo.title}</strong> replaces its <strong>{redo.pages} page(s)</strong> and{" "}
-              <strong>{redo.panels} panel(s)</strong>, including the artwork of the {redo.drawnPanels} drawn ones and
-              the narration on them, with a new plan from the current text. It uses the text model and spends.
+              {t("project.rePlanning")} <strong>{redo.title}</strong>{" "}
+              {t("project.replanAfterTitle", {
+                pages: redo.pages,
+                panels: redo.panels,
+                drawn: redo.drawnPanels,
+              })}
             </p>
           ) : (
             <p>
-              Writing the narration of <strong>{redo.title}</strong> again replaces its{" "}
-              <strong>{redo.narrationLines} narration line(s)</strong> and their audio. It uses the text model and
-              spends.
+              {t("project.writingTheNarrationOf")} <strong>{redo.title}</strong>{" "}
+              {t("project.rewriteNarrationBody", { lines: redo.narrationLines })}
             </p>
           ))}
       </ConfirmDialog>
@@ -168,7 +171,9 @@ export function PublishingFlags({ projectId, flags }: { projectId: string; flags
         <div key={f.key} className="flex flex-wrap items-center gap-2">
           <span className="mr-auto min-w-0">
             <span className="font-medium text-amber-800 dark:text-amber-200">
-              {f.key === "youtube_text" ? "YouTube text may be out of date" : "Thumbnail headline may be out of date"}
+              {f.key === "youtube_text"
+                ? t("project.youTubeTextMayBeOutOfDate")
+                : t("project.thumbnailHeadlineMayBeOutOfDate")}
             </span>
             <span className="muted"> · {f.reasons.join("; ")}</span>
           </span>
@@ -180,18 +185,18 @@ export function PublishingFlags({ projectId, flags }: { projectId: string; flags
               f.key === "youtube_text"
                 ? act(
                     () => post(`/projects/${projectId}/youtube-package`, { ai: aiText().ai ?? null }),
-                    "Writing the YouTube text again",
+                    t("project.youtubeTextRewritten"),
                   )
                 : act(
                     () =>
                       patch(`/projects/${projectId}`, {
                         settings: { thumbnail: { ...thumb, title: project.data?.project.title ?? "" } },
                       }),
-                    "Headline set to the current title",
+                    t("project.headlineSetToCurrentTitle"),
                   )
             }
           >
-            {f.key === "youtube_text" ? "Regenerate" : "Use the current title"}
+            {f.key === "youtube_text" ? t("project.regenerate") : t("project.useTheCurrentTitle")}
           </button>
           <button
             type="button"
@@ -199,7 +204,7 @@ export function PublishingFlags({ projectId, flags }: { projectId: string; flags
             disabled={busy}
             onClick={() => act(() => post(`/projects/${projectId}/keep-current`, { item: f.key }), "Kept as it is")}
           >
-            Keep current
+            {t("project.keepCurrent")}{" "}
           </button>
         </div>
       ))}

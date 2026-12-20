@@ -1,5 +1,6 @@
 import type { UsageSummary } from "../../api/types.ts";
 import { fmt } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 
 const PROVIDER_COLORS: Record<string, string> = {
   openai: "#3b6cf6",
@@ -28,7 +29,7 @@ function DailyChart({ daily }: { daily: UsageSummary["daily"] }) {
   const providers = [...new Set(daily.map((d) => d.provider))];
   return (
     <div>
-      <div className="flex h-40 items-end gap-0.5" role="img" aria-label="Daily API cost for the last 30 days">
+      <div className="flex h-40 items-end gap-0.5" role="img" aria-label={t("usage.dailyAPICostForTheLast30Days")}>
         {days.map((day) => {
           const parts = byDay.get(day) ?? [];
           const total = parts.reduce((s, x) => s + x.cost, 0);
@@ -51,7 +52,7 @@ function DailyChart({ daily }: { daily: UsageSummary["daily"] }) {
             <span className="size-2.5 rounded-sm" style={{ background: color(p) }} /> {p}
           </span>
         ))}
-        {!providers.length && <span>No spend in the last 30 days</span>}
+        {!providers.length && <span>{t("usage.noSpendInTheLast30Days")}</span>}
       </div>
     </div>
   );
@@ -75,17 +76,25 @@ export function UsageDashboard({ data }: { data: UsageSummary }) {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Today" value={fmt.usd(w.today?.costUsd)} hint={`${w.today?.calls ?? 0} calls`} />
-        <Stat label="Last 7 days" value={fmt.usd(w["7d"]?.costUsd)} hint={`${w["7d"]?.calls ?? 0} calls`} />
-        <Stat label="Last 30 days" value={fmt.usd(w["30d"]?.costUsd)} hint={`${w["30d"]?.calls ?? 0} calls`} />
-        <Stat label="Lifetime" value={fmt.usd(w.lifetime?.costUsd)} hint={`${w.lifetime?.calls ?? 0} calls`} />
+        <Stat label={t("usage.today")} value={fmt.usd(w.today?.costUsd)} hint={`${w.today?.calls ?? 0} calls`} />
+        <Stat label={t("account.last7Days")} value={fmt.usd(w["7d"]?.costUsd)} hint={`${w["7d"]?.calls ?? 0} calls`} />
+        <Stat
+          label={t("account.last30Days")}
+          value={fmt.usd(w["30d"]?.costUsd)}
+          hint={`${w["30d"]?.calls ?? 0} calls`}
+        />
+        <Stat
+          label={t("usage.lifetime")}
+          value={fmt.usd(w.lifetime?.costUsd)}
+          hint={`${w.lifetime?.calls ?? 0} calls`}
+        />
       </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="Images" value={fmt.usd(data.breakdown.imagesUsd)} hint="image models" />
-        <Stat label="Text" value={fmt.usd(data.breakdown.textUsd)} hint="planning, prompts, narration" />
-        <Stat label="Narration (local TTS)" value="$0.00" hint="No external API cost" />
+        <Stat label={t("usage.images")} value={fmt.usd(data.breakdown.imagesUsd)} hint="image models" />
+        <Stat label={t("project.text2")} value={fmt.usd(data.breakdown.textUsd)} hint="planning, prompts, narration" />
+        <Stat label={t("usage.narrationLocalTTS")} value="$0.00" hint={t("usage.noExternalAPICost")} />
         <Stat
-          label="Providers"
+          label={t("usage.providers")}
           value={String(Object.keys(data.breakdown.byProvider).length)}
           hint={Object.keys(data.breakdown.byProvider).join(", ") || "none yet"}
         />
@@ -100,7 +109,9 @@ export function UsageDashboard({ data }: { data: UsageSummary }) {
         </div>
       )}
       {data.breakdown.mockUsd > 0 && (
-        <p className="muted text-xs">Mock provider cost: {fmt.usd(data.breakdown.mockUsd)}</p>
+        <p className="muted text-xs">
+          {t("usage.mockProviderCost")} {fmt.usd(data.breakdown.mockUsd)}
+        </p>
       )}
       {data.unpricedCalls > 0 && (
         <p className="rounded-md bg-amber-500/10 p-2 text-sm text-amber-700 dark:text-amber-300">
@@ -110,20 +121,20 @@ export function UsageDashboard({ data }: { data: UsageSummary }) {
       )}
 
       <section className="card p-4">
-        <h2 className="mb-3 font-medium">Daily cost (30 days)</h2>
+        <h2 className="mb-3 font-medium">{t("usage.dailyCost30Days")}</h2>
         <DailyChart daily={data.daily} />
       </section>
 
       <section className="card overflow-x-auto p-4">
-        <h2 className="mb-2 font-medium">By operation</h2>
+        <h2 className="mb-2 font-medium">{t("usage.byOperation")}</h2>
         <table className="w-full text-sm">
           <thead className="muted text-xs">
             <tr className="border-b border-[var(--border)]">
-              <th className={th}>Operation</th>
-              <th className={th}>Calls</th>
-              <th className={th}>Cost</th>
-              <th className={th}>Avg latency</th>
-              <th className={th}>Failures</th>
+              <th className={th}>{t("generation.operation")}</th>
+              <th className={th}>{t("usage.calls")}</th>
+              <th className={th}>{t("project.cost")}</th>
+              <th className={th}>{t("usage.avgLatency")}</th>
+              <th className={th}>{t("usage.failures")}</th>
             </tr>
           </thead>
           <tbody>
@@ -139,7 +150,7 @@ export function UsageDashboard({ data }: { data: UsageSummary }) {
             {!data.operations.length && (
               <tr>
                 <td className="muted p-2" colSpan={5}>
-                  No usage yet
+                  {t("usage.noUsageYet")}{" "}
                 </td>
               </tr>
             )}
@@ -148,19 +159,19 @@ export function UsageDashboard({ data }: { data: UsageSummary }) {
       </section>
 
       <section className="card overflow-x-auto p-4">
-        <h2 className="mb-2 font-medium">By provider</h2>
+        <h2 className="mb-2 font-medium">{t("usage.byProvider")}</h2>
         <table className="w-full text-sm">
           <thead className="muted text-xs">
             <tr className="border-b border-[var(--border)]">
-              <th className={th}>Provider</th>
-              <th className={th}>Model</th>
-              <th className={th}>Calls</th>
-              <th className={th}>Text in</th>
-              <th className={th}>Text out</th>
-              <th className={th}>Cached</th>
-              <th className={th}>Image in</th>
-              <th className={th}>Image out</th>
-              <th className={th}>Cost</th>
+              <th className={th}>{t("generation.provider")}</th>
+              <th className={th}>{t("pages.inspectorModel")}</th>
+              <th className={th}>{t("usage.calls")}</th>
+              <th className={th}>{t("generation.textIn")}</th>
+              <th className={th}>{t("generation.textOut")}</th>
+              <th className={th}>{t("generation.cached")}</th>
+              <th className={th}>{t("generation.imageIn")}</th>
+              <th className={th}>{t("generation.imageOut")}</th>
+              <th className={th}>{t("project.cost")}</th>
             </tr>
           </thead>
           <tbody>
@@ -183,19 +194,16 @@ export function UsageDashboard({ data }: { data: UsageSummary }) {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="card overflow-x-auto p-4">
-          <h2 className="font-medium">Reference size experiments</h2>
-          <p className="muted mb-2 text-xs">
-            Panel generations grouped by the prompt-reference derivative box. Compare image-input tokens, cost and
-            latency against consistency before changing OPENAI_REFERENCE_MAX_WIDTH/HEIGHT.
-          </p>
+          <h2 className="font-medium">{t("usage.referenceSizeExperiments")}</h2>
+          <p className="muted mb-2 text-xs">{t("usage.panelGenerationsGroupedByThePromptReferenceDeriv")} </p>
           <table className="w-full text-sm">
             <thead className="muted text-xs">
               <tr className="border-b border-[var(--border)]">
-                <th className={th}>Ref size</th>
-                <th className={th}>Generations</th>
-                <th className={th}>Avg image in</th>
-                <th className={th}>Avg cost</th>
-                <th className={th}>Avg latency</th>
+                <th className={th}>{t("usage.refSize")}</th>
+                <th className={th}>{t("project.statGenerations")}</th>
+                <th className={th}>{t("usage.avgImageIn")}</th>
+                <th className={th}>{t("usage.avgCost")}</th>
+                <th className={th}>{t("usage.avgLatency")}</th>
               </tr>
             </thead>
             <tbody>
@@ -211,7 +219,7 @@ export function UsageDashboard({ data }: { data: UsageSummary }) {
               {!data.referenceExperiments.length && (
                 <tr>
                   <td className="muted p-2" colSpan={5}>
-                    No referenced panel generations yet
+                    {t("usage.noReferencedPanelGenerationsYet")}{" "}
                   </td>
                 </tr>
               )}
@@ -219,22 +227,22 @@ export function UsageDashboard({ data }: { data: UsageSummary }) {
           </table>
         </section>
         <section className="card p-4">
-          <h2 className="mb-2 font-medium">Quality signals</h2>
+          <h2 className="mb-2 font-medium">{t("usage.qualitySignals")}</h2>
           <div className="grid grid-cols-3 gap-3 text-center">
             <div>
               <div className="text-2xl font-semibold">{data.quality.generatedPanels}</div>
-              <div className="muted text-xs">Generated panels</div>
+              <div className="muted text-xs">{t("usage.generatedPanels")}</div>
             </div>
             <div>
               <div className="text-2xl font-semibold">{Math.round(data.quality.regenerationRate * 100)}%</div>
-              <div className="muted text-xs">Regeneration rate</div>
+              <div className="muted text-xs">{t("usage.regenerationRate")}</div>
             </div>
             <div>
               <div className="text-2xl font-semibold">{Math.round(data.quality.acceptanceRate * 100)}%</div>
-              <div className="muted text-xs">Acceptance rate</div>
+              <div className="muted text-xs">{t("usage.acceptanceRate")}</div>
             </div>
           </div>
-          <p className="muted mt-3 text-xs">Acceptance = generated panels marked approved or locked.</p>
+          <p className="muted mt-3 text-xs">{t("usage.acceptanceGeneratedPanelsMarkedApprovedOrLocked")}</p>
         </section>
       </div>
     </div>

@@ -6,6 +6,7 @@ import { del, get, patch, post } from "../../api/client.ts";
 import { useAction } from "../../api/hooks.ts";
 import type { CharacterOutfitRow, Reference } from "../../api/types.ts";
 import { Spinner } from "../../components/ui.tsx";
+import { t as tr } from "../../i18n/index.tsx";
 import { useAiBody } from "../ai/AiPicker.tsx";
 import { changePlace, type OutfitChange } from "../pages/editor/OutfitPicker.tsx";
 import { useProjectId } from "../project/ProjectLayout.tsx";
@@ -63,15 +64,15 @@ export function OutfitsEditor({
   const generate = useAction(
     (outfitId: string) =>
       post(`/character-versions/${versionId}/references/generate`, { kind: "outfit", outfitId, ...aiImage() }),
-    { onSuccess: onChanged, success: "Outfit reference queued" },
+    { onSuccess: onChanged, success: tr("cast.outfitReferenceQueued") },
   );
   return (
     <section className="card p-3">
-      <h2 className="mb-2 text-sm font-semibold">Outfits</h2>
+      <h2 className="mb-2 text-sm font-semibold">{tr("cast.outfits")}</h2>
       {outfits.length > 0 && !hasApprovedDesign && (
         <p className="mb-2 rounded-md bg-amber-500/10 p-2 text-xs text-amber-700 dark:text-amber-300">
-          Generate and approve a main reference in <strong>Canonical references</strong> first. Outfit references are
-          drawn from it, so the face and build stay identical across every outfit.
+          {tr("cast.generateAndApproveAMainReferenceIn")} <strong>{tr("cast.canonicalReferences")}</strong> first.{" "}
+          {tr("cast.outfitReferencesFromMain")}
         </p>
       )}
       <ul className="space-y-2">
@@ -81,7 +82,7 @@ export function OutfitsEditor({
               <input
                 className="input py-1 text-sm font-medium"
                 defaultValue={o.name}
-                aria-label="Outfit name"
+                aria-label={tr("cast.outfitName")}
                 onBlur={(e) =>
                   e.target.value.trim() &&
                   e.target.value !== o.name &&
@@ -91,8 +92,8 @@ export function OutfitsEditor({
               <button
                 type="button"
                 className="btn-ghost p-1"
-                aria-label={o.isDefault ? "Default outfit" : "Make default"}
-                title={o.isDefault ? "Default" : "Make default"}
+                aria-label={o.isDefault ? tr("cast.defaultOutfit") : tr("cast.makeDefault")}
+                title={o.isDefault ? tr("cast.default") : tr("cast.makeDefault")}
                 onClick={() => !o.isDefault && update.mutate({ id: o.id, body: { isDefault: true } })}
               >
                 <Star className={`size-4 ${o.isDefault ? "fill-amber-400 text-amber-400" : ""}`} />
@@ -100,15 +101,15 @@ export function OutfitsEditor({
               <button
                 type="button"
                 className="btn-ghost p-1"
-                aria-label={`Generate a reference image for ${o.name}`}
+                aria-label={tr("cast.generateReferenceFor", { name: o.name })}
                 title={
                   !versionId
-                    ? "No version selected"
+                    ? tr("cast.noVersionSelected")
                     : !hasApprovedDesign
-                      ? "Generate and approve this character's main reference first — outfits are drawn from it so the face stays the same"
+                      ? tr("cast.mainReferenceFirst")
                       : withReference.has(o.id)
-                        ? `Regenerate the reference for ${o.name}`
-                        : `Generate a reference for ${o.name}`
+                        ? tr("cast.regenerateReferenceFor", { name: o.name })
+                        : tr("cast.generateReferenceForTitle", { name: o.name })
                 }
                 disabled={!versionId || !hasApprovedDesign || generate.isPending}
                 onClick={() => generate.mutate(o.id)}
@@ -124,7 +125,7 @@ export function OutfitsEditor({
               <button
                 type="button"
                 className="btn-ghost p-1 text-red-500"
-                aria-label="Delete outfit"
+                aria-label={tr("cast.deleteOutfit")}
                 onClick={() => remove.mutate(o.id)}
               >
                 <Trash2 className="size-4" />
@@ -133,7 +134,7 @@ export function OutfitsEditor({
             <textarea
               className="input mt-1 min-h-12 text-xs"
               defaultValue={o.description}
-              aria-label="Outfit description"
+              aria-label={tr("cast.outfitDescription")}
               onBlur={(e) =>
                 e.target.value !== o.description && update.mutate({ id: o.id, body: { description: e.target.value } })
               }
@@ -143,7 +144,7 @@ export function OutfitsEditor({
       </ul>
       {outfits.length > 1 && (
         <div className="mt-3">
-          <h3 className="label">Outfit changes</h3>
+          <h3 className="label">{tr("cast.outfitChanges")}</h3>
           {timeline.data?.length ? (
             <ul className="space-y-1 text-xs">
               {timeline.data.map((t) => (
@@ -159,12 +160,14 @@ export function OutfitsEditor({
                   </Link>
                   <span className="min-w-0 flex-1 truncate">
                     {t.outfitName}
-                    <span className="muted">{t.scope === "panel" ? " · this panel only" : " · from here on"}</span>
+                    <span className="muted">
+                      {t.scope === "panel" ? ` · ${tr("cast.thisPanelOnly")}` : ` · ${tr("cast.fromHereOn")}`}
+                    </span>
                   </span>
                   <button
                     type="button"
                     className="btn-ghost p-0.5"
-                    aria-label={`Remove the change to ${t.outfitName} at ${changePlace(t)}`}
+                    aria-label={tr("cast.removeOutfitChangeAria", { outfit: t.outfitName, place: changePlace(t) })}
                     disabled={removeChange.isPending}
                     onClick={() => removeChange.mutate(t.id)}
                   >
@@ -174,10 +177,7 @@ export function OutfitsEditor({
               ))}
             </ul>
           ) : (
-            <p className="muted text-xs">
-              None yet: every panel wears the default. Switch outfits on a panel in the page editor, from that panel on
-              or for that panel only.
-            </p>
+            <p className="muted text-xs">{tr("cast.noneYetEveryPanelWearsTheDefaultSwitchOutfitsOnA")} </p>
           )}
         </div>
       )}
@@ -190,20 +190,20 @@ export function OutfitsEditor({
       >
         <input
           className="input"
-          placeholder="New outfit name"
+          placeholder={tr("cast.newOutfitName")}
           value={name}
           onChange={(e) => setName(e.target.value)}
-          aria-label="New outfit name"
+          aria-label={tr("cast.newOutfitName")}
         />
         <textarea
           className="input min-h-12 text-xs"
-          placeholder="Description"
+          placeholder={tr("dashboard.description")}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          aria-label="New outfit description"
+          aria-label={tr("cast.newOutfitDescription")}
         />
         <button type="submit" className="btn-secondary w-full" disabled={!name.trim() || add.isPending}>
-          <Plus className="size-4" /> Add outfit
+          <Plus className="size-4" /> {tr("cast.addOutfit")}{" "}
         </button>
       </form>
     </section>

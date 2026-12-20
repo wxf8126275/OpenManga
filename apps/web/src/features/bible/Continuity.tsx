@@ -16,6 +16,7 @@ import {
   Tabs,
   toast,
 } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 import { AiChip, useAiBody } from "../ai/AiPicker.tsx";
 import { useProjectId } from "../project/ProjectLayout.tsx";
 import { type BibleData, bibleKey, FactForm } from "./BiblePage.tsx";
@@ -78,7 +79,7 @@ function RunCheck({ data, label }: { data: BibleData; label: string }) {
       await request(true);
       setEstimate(null);
       await qc.invalidateQueries({ queryKey: reportKey(projectId) });
-      toast.success("Continuity check queued");
+      toast.success(t("bible.continuityCheckQueued"));
     } catch (e) {
       toast.error(e);
     } finally {
@@ -87,12 +88,12 @@ function RunCheck({ data, label }: { data: BibleData; label: string }) {
   };
   return (
     <div className="flex flex-wrap items-end gap-2">
-      <Field label="Check">
+      <Field label={t("bible.check")}>
         <select className="input" value={chapterId} onChange={(e) => setChapterId(e.target.value)}>
-          <option value="">Every chapter</option>
+          <option value="">{t("bible.everyChapter")}</option>
           {data.chapters.map((c) => (
             <option key={c.id} value={c.id}>
-              Chapter {c.order}: {c.title}
+              {t("route.chapter")} {c.order}: {c.title}
             </option>
           ))}
         </select>
@@ -103,8 +104,8 @@ function RunCheck({ data, label }: { data: BibleData; label: string }) {
       </button>
       <ConfirmDialog
         open={Boolean(estimate)}
-        title="Check continuity"
-        confirmLabel={`Check ${estimate?.count ?? 0} chapter${estimate?.count === 1 ? "" : "s"}`}
+        title={t("bible.checkContinuity")}
+        confirmLabel={t("bible.checkChapters", { count: estimate?.count ?? 0 })}
         busy={busy}
         disabled={!estimate?.count}
         onClose={() => setEstimate(null)}
@@ -112,15 +113,14 @@ function RunCheck({ data, label }: { data: BibleData; label: string }) {
       >
         {estimate?.count ? (
           <p>
-            One text request per chapter compares its scenes, panels and narration with the story bible and its
-            neighbours, using {estimate.provider.model}.{" "}
+            {t("bible.oneTextRequestPerChapterComparesItsScenesPanelsA")} {estimate.provider.model}.{" "}
             {estimate.estimatedUsd === null
-              ? "No price is known for this model."
-              : `About ${fmt.usd(estimate.estimatedUsd)}.`}
-            {estimate.skipped ? ` ${estimate.skipped} chapter(s) with nothing planned or narrated are skipped.` : ""}
+              ? t("bible.noPriceIsKnownForThisModel")
+              : t("bible.aboutUsd", { cost: fmt.usd(estimate.estimatedUsd) })}
+            {estimate.skipped ? ` ${t("bible.skippedChapters", { count: estimate.skipped })}` : ""}
           </p>
         ) : (
-          <p>Nothing to check yet: plan a chapter or write its narration first.</p>
+          <p>{t("bible.nothingToCheckYetPlanAChapterOrWriteItsNarration")}</p>
         )}
       </ConfirmDialog>
     </div>
@@ -131,7 +131,7 @@ function RunCheck({ data, label }: { data: BibleData; label: string }) {
 function PlaceLink({ f, chapters }: { f: ContinuityFindingRow; chapters: Report["chapters"] }) {
   const projectId = useProjectId();
   const ch = chapters.find((c) => c.id === f.chapterId);
-  const label = `Ch. ${ch?.order ?? "?"} · ${f.place.ref}`;
+  const label = t("bible.chapterPlace", { order: ch?.order ?? "?", place: f.place.ref });
   if (f.place.pageId && f.place.panelId)
     return (
       <Link
@@ -194,7 +194,7 @@ export function ContinuityQueue({ data }: { data: BibleData }) {
   );
   return (
     <div className="space-y-3">
-      <RunCheck data={data} label="Check continuity" />
+      <RunCheck data={data} label={t("bible.checkContinuity")} />
       {(q.data?.running ?? 0) > 0 && (
         <p className="muted flex items-center gap-2 text-sm">
           <Spinner /> {q.data!.running} chapter check{q.data!.running === 1 ? "" : "s"} running
@@ -205,17 +205,17 @@ export function ContinuityQueue({ data }: { data: BibleData }) {
           value={status}
           onChange={setStatus}
           tabs={[
-            { value: "open", label: "Open" },
-            { value: "resolved", label: "Resolved" },
-            { value: "all", label: "All" },
+            { value: "open", label: t("comments.open") },
+            { value: "resolved", label: t("comments.resolved") },
+            { value: "all", label: t("comments.all") },
           ]}
         />
-        <Field label="Chapter">
+        <Field label={t("route.chapter")}>
           <select className="input" value={chapterId} onChange={(e) => setChapterId(e.target.value)}>
-            <option value="">All chapters</option>
+            <option value="">{t("comments.allChapters")}</option>
             {data.chapters.map((c) => (
               <option key={c.id} value={c.id}>
-                Chapter {c.order}: {c.title}
+                {t("route.chapter")} {c.order}: {c.title}
               </option>
             ))}
           </select>
@@ -224,8 +224,8 @@ export function ContinuityQueue({ data }: { data: BibleData }) {
       {q.isLoading && <Spinner />}
       <ErrorBox error={q.error} onRetry={() => q.refetch()} />
       {q.data && !shown.length && (
-        <EmptyState title={status === "open" ? "No open contradictions" : "Nothing here"}>
-          A check compares each chapter's scenes, panels and narration with the bible and the chapters around it.
+        <EmptyState title={status === "open" ? t("bible.noOpenContradictions") : t("bible.nothingHere")}>
+          {t("bible.aCheckComparesEachChaptersScenesPanelsAndNarrati")}{" "}
         </EmptyState>
       )}
       <ul className="space-y-2">
@@ -244,12 +244,16 @@ export function ContinuityQueue({ data }: { data: BibleData }) {
                 {f.evidence}
               </p>
             )}
-            {f.status !== "open" && f.resolution && <p className="muted text-xs">Resolution: {f.resolution}</p>}
+            {f.status !== "open" && f.resolution && (
+              <p className="muted text-xs">
+                {t("bible.resolution")} {f.resolution}
+              </p>
+            )}
             <div className="flex flex-wrap gap-2 pt-1">
               {f.status === "open" ? (
                 <>
                   <button type="button" className="btn-secondary text-xs" onClick={() => resolve(f, "fixed")}>
-                    <Check className="size-3.5" /> Fixed
+                    <Check className="size-3.5" /> {t("bible.fixed")}{" "}
                   </button>
                   <button
                     type="button"
@@ -259,15 +263,15 @@ export function ContinuityQueue({ data }: { data: BibleData }) {
                       setIgnoring(f);
                     }}
                   >
-                    <EyeOff className="size-3.5" /> Ignore
+                    <EyeOff className="size-3.5" /> {t("bible.ignore")}{" "}
                   </button>
                   <button type="button" className="btn-secondary text-xs" onClick={() => setExplaining(f)}>
-                    <ScrollText className="size-3.5" /> Explain
+                    <ScrollText className="size-3.5" /> {t("bible.explain")}{" "}
                   </button>
                 </>
               ) : (
                 <button type="button" className="btn-ghost text-xs" onClick={() => resolve(f, "open")}>
-                  <RotateCcw className="size-3.5" /> Reopen
+                  <RotateCcw className="size-3.5" /> {t("comments.reopen")}{" "}
                 </button>
               )}
             </div>
@@ -277,11 +281,11 @@ export function ContinuityQueue({ data }: { data: BibleData }) {
       <Modal
         open={Boolean(ignoring)}
         onClose={() => setIgnoring(null)}
-        title="Ignore this finding"
+        title={t("bible.ignoreThisFinding")}
         footer={
           <>
             <button type="button" className="btn-secondary" onClick={() => setIgnoring(null)}>
-              Cancel
+              {t("common.cancel")}{" "}
             </button>
             <button
               type="button"
@@ -292,12 +296,12 @@ export function ContinuityQueue({ data }: { data: BibleData }) {
                 setIgnoring(null);
               }}
             >
-              Ignore
+              {t("bible.ignore")}{" "}
             </button>
           </>
         }
       >
-        <Field label="Why it is not a problem" hint="Later checks do not raise the same finding again.">
+        <Field label={t("bible.whyItIsNotAProblem")} hint={t("bible.laterChecksDoNotRaiseTheSameFindingAgain")}>
           <textarea
             className="input min-h-20"
             maxLength={1000}
@@ -310,7 +314,7 @@ export function ContinuityQueue({ data }: { data: BibleData }) {
         <FactForm
           data={data}
           fact={null}
-          title="Explain with a bible fact"
+          title={t("bible.explainWithABibleFact")}
           initial={{ fromChapterId: explaining.chapterId }}
           onClose={() => setExplaining(null)}
           onSubmit={async (fact) => {
@@ -329,12 +333,12 @@ export function RuleChecks({ data }: { data: BibleData }) {
   const q = useReport(projectId);
   return (
     <div className="space-y-3">
-      <RunCheck data={data} label="Run checks" />
+      <RunCheck data={data} label={t("bible.runChecks")} />
       {q.isLoading && <Spinner />}
       <ErrorBox error={q.error} onRetry={() => q.refetch()} />
       {q.data && !q.data.rules.length && (
-        <EmptyState title="No fixed rules">
-          Mark a fact as fixed (“no guns exist in this world”, “scar on the LEFT jaw”) to check it as a rule.
+        <EmptyState title={t("bible.noFixedRules")}>
+          {t("bible.markAFactAsFixedNoGunsExistInThisWorldScarOnTheL")}{" "}
         </EmptyState>
       )}
       <ul className="space-y-2">
@@ -344,7 +348,7 @@ export function RuleChecks({ data }: { data: BibleData }) {
               {r.verdict ? (
                 <StatusChip status={VERDICT[r.verdict]} label={r.verdict} />
               ) : (
-                <StatusChip status="draft" label="not checked" />
+                <StatusChip status="draft" label={t("bible.notChecked")} />
               )}
               <p className="min-w-0 flex-1">
                 {r.subject && <strong>{r.subject}: </strong>}
@@ -364,15 +368,13 @@ export function RuleChecks({ data }: { data: BibleData }) {
               .filter((c) => c.verdict !== "pass" && c.note)
               .map((c) => (
                 <p key={c.chapterId} className="muted text-xs">
-                  Ch. {c.order}: {c.note}
+                  {t("comments.chapterNumber", { order: c.order })}: {c.note}
                 </p>
               ))}
           </li>
         ))}
       </ul>
-      <p className="muted text-xs">
-        Checked by text: what the plan, panel specs, dialogue and narration say. The artwork itself is not looked at.
-      </p>
+      <p className="muted text-xs">{t("bible.checkedByTextWhatThePlanPanelSpecsDialogueAndNar")} </p>
     </div>
   );
 }

@@ -16,6 +16,7 @@ test.beforeAll(async ({ browser }: { browser: Browser }) => {
   const context = await browser.newContext({
     baseURL: test.info().project.use.baseURL,
     viewport: { width: 1600, height: 1000 },
+    locale: "en-US",
   });
   page = await context.newPage();
   errors = watchErrors(page);

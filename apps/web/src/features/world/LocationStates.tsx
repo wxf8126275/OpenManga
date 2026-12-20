@@ -5,6 +5,7 @@ import { del, get, patch, post } from "../../api/client.ts";
 import { qk, useAction } from "../../api/hooks.ts";
 import type { ChapterListItem, Reference } from "../../api/types.ts";
 import { Spinner } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 import { useAiBody } from "../ai/AiPicker.tsx";
 import { useProjectId } from "../project/ProjectLayout.tsx";
 
@@ -66,7 +67,7 @@ export function LocationStates({
   const generate = useAction(
     (locationStateId: string) =>
       post(`/location-versions/${versionId}/references/generate`, { kind: "location", locationStateId, ...aiImage() }),
-    { onSuccess: onChanged, success: "State reference queued" },
+    { onSuccess: onChanged, success: t("world.stateReferenceQueued") },
   );
   const withReference = new Set(references.map((r) => r.locationStateId).filter(Boolean));
   const hasDesign = references.some((r) => !r.locationStateId && (r.status === "approved" || r.status === "locked"));
@@ -77,21 +78,18 @@ export function LocationStates({
       value={s[field] ?? ""}
       onChange={(e) => update.mutate({ id: s.id, body: { [field]: e.target.value || null } })}
     >
-      <option value="">{field === "fromChapterId" ? "From the start" : "To the end"}</option>
+      <option value="">{field === "fromChapterId" ? t("bible.fromTheStart") : t("world.toTheEnd")}</option>
       {chapters.data?.map((c) => (
         <option key={c.id} value={c.id}>
-          {field === "fromChapterId" ? "From" : "Until"} ch. {c.order}
+          {field === "fromChapterId" ? t("cast.from") : t("world.until")} ch. {c.order}
         </option>
       ))}
     </select>
   );
   return (
-    <section className="card p-3" aria-label="Location states">
-      <h2 className="text-sm font-semibold">States over story time</h2>
-      <p className="muted mb-2 text-xs">
-        How the place changes: destroyed, snowed in, at night. A scene shows a state it picks by hand, else one whose
-        words match its time or weather, else one whose chapters hold it. Panels there are drawn as it is then.
-      </p>
+    <section className="card p-3" aria-label={t("world.locationStates")}>
+      <h2 className="text-sm font-semibold">{t("world.statesOverStoryTime")}</h2>
+      <p className="muted mb-2 text-xs">{t("world.howThePlaceChangesDestroyedSnowedInAtNightAScene")} </p>
       {q.isLoading && <Spinner />}
       <ul className="space-y-2">
         {q.data?.map((s) => (
@@ -100,7 +98,7 @@ export function LocationStates({
               <input
                 className="input py-1 text-sm font-medium"
                 defaultValue={s.name}
-                aria-label="State name"
+                aria-label={t("world.stateName")}
                 onBlur={(e) =>
                   e.target.value.trim() &&
                   e.target.value.trim() !== s.name &&
@@ -110,10 +108,10 @@ export function LocationStates({
               <button
                 type="button"
                 className="btn-ghost p-1"
-                aria-label={`Generate a reference image for ${s.name}`}
+                aria-label={t("cast.generateReferenceFor", { name: s.name })}
                 title={
                   !versionId
-                    ? "No version selected"
+                    ? t("cast.noVersionSelected")
                     : hasDesign
                       ? "Drawn from the approved design, so the place stays recognisable"
                       : "Drawn from the description only: approve a main reference first to keep the place recognisable"
@@ -126,7 +124,7 @@ export function LocationStates({
               <button
                 type="button"
                 className="btn-ghost p-1 text-red-500"
-                aria-label={`Delete state ${s.name}`}
+                aria-label={t("world.deleteStateAria", { name: s.name })}
                 onClick={() => remove.mutate(s.id)}
               >
                 <Trash2 className="size-4" />
@@ -134,18 +132,18 @@ export function LocationStates({
             </div>
             <textarea
               className="input min-h-12 text-xs"
-              placeholder="What differs: roof caved in, ash on every surface…"
+              placeholder={t("world.whatDiffersRoofCavedInAshOnEverySurface")}
               defaultValue={s.description}
-              aria-label={`What differs (${s.name})`}
+              aria-label={t("world.whatDiffersAria", { name: s.name })}
               onBlur={(e) =>
                 e.target.value !== s.description && update.mutate({ id: s.id, body: { description: e.target.value } })
               }
             />
             <input
               className="input py-1 text-xs"
-              placeholder="Scene time or weather words: night, snow"
+              placeholder={t("world.sceneTimeOrWeatherWordsNightSnow")}
               defaultValue={s.keywords.join(", ")}
-              aria-label={`Time or weather words (${s.name})`}
+              aria-label={t("world.timeWeatherAria", { name: s.name })}
               onBlur={(e) => {
                 const keywords = e.target.value
                   .split(",")
@@ -155,11 +153,13 @@ export function LocationStates({
               }}
             />
             <div className="grid grid-cols-2 gap-1">
-              {chapterSelect(s, "fromChapterId", "From chapter")}
-              {chapterSelect(s, "untilChapterId", "Until chapter")}
+              {chapterSelect(s, "fromChapterId", t("world.fromChapter"))}
+              {chapterSelect(s, "untilChapterId", t("world.untilChapter"))}
             </div>
             {s.scenes.length > 0 && (
-              <p className="muted text-xs">Picked by hand in: {s.scenes.map((x) => x.title).join(", ")}</p>
+              <p className="muted text-xs">
+                {t("world.pickedByHandIn")} {s.scenes.map((x) => x.title).join(", ")}
+              </p>
             )}
           </li>
         ))}
@@ -173,14 +173,14 @@ export function LocationStates({
       >
         <input
           className="input"
-          placeholder="New state: after the fire"
+          placeholder={t("world.newStateAfterTheFire")}
           value={name}
           maxLength={120}
           onChange={(e) => setName(e.target.value)}
-          aria-label="New state name"
+          aria-label={t("world.newStateName")}
         />
         <button type="submit" className="btn-secondary" disabled={!name.trim() || add.isPending}>
-          <Plus className="size-4" /> Add
+          <Plus className="size-4" /> {t("story.add")}{" "}
         </button>
       </form>
     </section>

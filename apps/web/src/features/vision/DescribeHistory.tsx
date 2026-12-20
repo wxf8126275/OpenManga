@@ -4,6 +4,7 @@ import { History, Loader2, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { assetUrl, del, get } from "../../api/client.ts";
 import { clsx, EmptyState, ErrorBox, fmt, Spinner, toast } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 
 type Row = {
   id: string;
@@ -43,7 +44,7 @@ export function DescribeHistory({ projectId, onReuse }: { projectId: string; onR
     <section className="space-y-3">
       <header className="flex items-center gap-2">
         <History className="size-4" />
-        <h2 className="font-medium">Earlier descriptions</h2>
+        <h2 className="font-medium">{t("vision.earlierDescriptions")}</h2>
         <div className="ml-auto flex overflow-hidden rounded-lg border border-[var(--border)] text-xs">
           {(["all", "project"] as const).map((s) => (
             <button
@@ -52,16 +53,15 @@ export function DescribeHistory({ projectId, onReuse }: { projectId: string; onR
               onClick={() => setScope(s)}
               className={clsx("px-2 py-1", scope === s ? "bg-accent-600 text-white" : "hover:bg-[var(--panel-2)]")}
             >
-              {s === "all" ? "All projects" : "This project"}
+              {s === "all" ? t("agents.allProjects") : t("vision.thisProject")}
             </button>
           ))}
         </div>
       </header>
 
       {!rows.length ? (
-        <EmptyState title="Nothing described yet">
-          Descriptions are kept here with the image they came from, so you can apply one again — including in another
-          project — without paying to read it twice.
+        <EmptyState title={t("vision.nothingDescribedYet")}>
+          {t("vision.descriptionsAreKeptHereWithTheImageTheyCameFromS")}{" "}
         </EmptyState>
       ) : (
         <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
@@ -95,12 +95,12 @@ export function DescribeHistory({ projectId, onReuse }: { projectId: string; onR
                 </button>
                 <button
                   type="button"
-                  aria-label="Delete this description"
-                  title="Delete this description and the image it was read from"
+                  aria-label={t("vision.deleteThisDescription")}
+                  title={t("vision.deleteThisDescriptionAndTheImageItWasReadFrom")}
                   className="btn-ghost absolute top-1 right-1 p-1 text-red-500 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
                   disabled={removing === r.id}
                   onClick={async () => {
-                    if (!window.confirm("Delete this description and the image it was read from?")) return;
+                    if (!window.confirm(t("vision.deleteThisDescriptionAndTheImageItWasReadFrom2"))) return;
                     setRemoving(r.id);
                     try {
                       await del(`/image-descriptions/${r.id}`);

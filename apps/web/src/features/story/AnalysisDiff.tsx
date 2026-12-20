@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { get } from "../../api/client.ts";
 import { clsx, ErrorBox, Spinner } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 
 type Work = { pages: number; drawnPanels: number };
 type Named = { added: string[]; removed: { id: string; name: string }[] };
@@ -21,7 +22,8 @@ export type Diff = {
 export type Removals = { chapters: string[]; characters: string[]; locations: string[]; props: string[] };
 export const NO_REMOVALS: Removals = { chapters: [], characters: [], locations: [], props: [] };
 
-const work = (w: Work) => (w.pages ? ` — ${w.pages} page(s), ${w.drawnPanels} drawn panel(s)` : " — no pages yet");
+const work = (w: Work) =>
+  w.pages ? ` — ${t("story.workPages", { pages: w.pages, drawn: w.drawnPanels })}` : ` — ${t("story.workNoPagesYet")}`;
 
 export const useAnalysisDiff = (analysisId: string, enabled = true) =>
   useQuery({
@@ -83,22 +85,22 @@ export function AnalysisDiff({
   return (
     <div className="space-y-3 rounded-lg border border-amber-500/40 bg-amber-500/5 p-3 text-sm">
       <div>
-        <h3 className="font-medium">What this analysis changes in the project</h3>
-        <p className="muted text-xs">
-          Applying keeps every chapter that is already there, with its pages and artwork, and adds what is new. Nothing
-          is removed unless you tick it below and confirm.
-        </p>
+        <h3 className="font-medium">{t("story.whatThisAnalysisChangesInTheProject")}</h3>
+        <p className="muted text-xs">{t("story.applyingKeepsEveryChapterThatIsAlreadyThereWithI")} </p>
       </div>
-      {nothing && <p className="muted text-xs">Nothing changes: the project already matches this analysis.</p>}
-      <Section title="New chapters" items={d.chapters.added.map((c) => `${c.position}. ${c.title}`)} />
-      <Section title="Renamed chapters" items={d.chapters.renamed.map((c) => `${c.from} → ${c.to}${work(c)}`)} />
+      {nothing && <p className="muted text-xs">{t("story.nothingChangesTheProjectAlreadyMatchesThisAnalys")}</p>}
+      <Section title={t("story.newChapters")} items={d.chapters.added.map((c) => `${c.position}. ${c.title}`)} />
       <Section
-        title="Chapters whose story text changed (pages are kept; once applied, choose for each to keep its pages or re-plan it)"
+        title={t("story.renamedChapters")}
+        items={d.chapters.renamed.map((c) => `${c.from} → ${c.to}${work(c)}`)}
+      />
+      <Section
+        title={t("story.chaptersWhoseStoryTextChangedPagesAreKeptOnceApp")}
         items={d.chapters.kept.filter((c) => c.textChanged).map((c) => `${c.title}${work(c)}`)}
       />
       {d.chapters.removed.length > 0 && (
         <div>
-          <div className="text-xs font-medium">Chapters no longer in the story (kept unless ticked)</div>
+          <div className="text-xs font-medium">{t("story.chaptersNoLongerInTheStoryKeptUnlessTicked")}</div>
           <ul className="space-y-0.5 text-xs">
             {d.chapters.removed.map((c) => removable("chapters", c.id, `${c.title}${work(c)}`))}
           </ul>
@@ -107,10 +109,14 @@ export function AnalysisDiff({
       {(["characters", "locations", "props"] as const).map((k) => (
         <div key={k} className={clsx(!d[k].added.length && !d[k].removed.length && "hidden")}>
           <div className="text-xs font-medium capitalize">{k === "locations" ? "places" : k}</div>
-          {d[k].added.length > 0 && <p className="text-xs">New: {d[k].added.join(", ")}</p>}
+          {d[k].added.length > 0 && (
+            <p className="text-xs">
+              {t("story.new")} {d[k].added.join(", ")}
+            </p>
+          )}
           {d[k].removed.length > 0 && (
             <>
-              <p className="text-xs">No longer in the story (kept unless ticked; ticked ones go to the trash):</p>
+              <p className="text-xs">{t("story.noLongerInTheStoryKeptUnlessTickedTickedOnesGoTo")}</p>
               <ul className="space-y-0.5 text-xs">{d[k].removed.map((r) => removable(k, r.id, r.name))}</ul>
             </>
           )}

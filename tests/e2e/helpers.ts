@@ -67,6 +67,7 @@ export async function sharedPage(browser: Browser, prefix: string) {
   const context = await browser.newContext({
     baseURL: test.info().project.use.baseURL,
     viewport: { width: 1600, height: 1000 },
+    locale: "en-US",
   });
   const page = await context.newPage();
   const errors = watchErrors(page);

@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, Columns2, MessageSquare, Play, Rows3 } from 
 import { useEffect, useMemo, useState } from "react";
 import { get } from "../../api/client.ts";
 import { ErrorBox, Spinner } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 import { VideoPreview } from "../video/VideoPreview.tsx";
 import { GuestComments } from "./GuestComments.tsx";
 
@@ -100,7 +101,7 @@ export function ReaderPage() {
     return (
       <div className="mx-auto max-w-md p-6">
         <ErrorBox error={error ?? new Error("This link is not available.")} />
-        <p className="muted mt-2 text-sm">The link may have been revoked. Ask whoever shared it for a new one.</p>
+        <p className="muted mt-2 text-sm">{t("reader.theLinkMayHaveBeenRevokedAskWhoeverSharedItForAN")}</p>
       </div>
     );
 
@@ -115,7 +116,7 @@ export function ReaderPage() {
         {data.chapters.length > 1 && (
           <select
             className="input w-auto max-w-[50vw] text-sm"
-            aria-label="Chapter"
+            aria-label={t("route.chapter")}
             value={chapterIdx}
             onChange={(e) => {
               setChapterIdx(Number(e.target.value));
@@ -134,8 +135,8 @@ export function ReaderPage() {
           type="button"
           className="btn-secondary"
           onClick={() => setMode(scroll ? "pages" : "scroll")}
-          aria-label={scroll ? "Read page by page" : "Read as a scroll"}
-          title={scroll ? "Read page by page" : "Read as a scroll"}
+          aria-label={scroll ? t("reader.readPageByPage") : t("reader.readAsAScroll")}
+          title={scroll ? t("reader.readPageByPage") : t("reader.readAsAScroll")}
         >
           {scroll ? <Columns2 className="size-4" /> : <Rows3 className="size-4" />}
         </button>
@@ -145,8 +146,8 @@ export function ReaderPage() {
             className="btn-secondary"
             aria-pressed={commenting}
             onClick={() => setCommenting((v) => !v)}
-            aria-label="Comments"
-            title="Comments"
+            aria-label={t("route.comments")}
+            title={t("route.comments")}
           >
             <MessageSquare className="size-4" />
           </button>
@@ -156,8 +157,8 @@ export function ReaderPage() {
             type="button"
             className="btn-secondary"
             onClick={() => setPlaying(true)}
-            aria-label="Play this chapter as a video preview"
-            title="Play this chapter as a video preview"
+            aria-label={t("reader.playThisChapterAsAVideoPreview")}
+            title={t("reader.playThisChapterAsAVideoPreview")}
           >
             <Play className="size-4" />
           </button>
@@ -187,7 +188,7 @@ export function ReaderPage() {
         />
       )}
       {!pageList.length ? (
-        <p className="muted p-6 text-center">This chapter has no pages yet.</p>
+        <p className="muted p-6 text-center">{t("reader.thisChapterHasNoPagesYet")}</p>
       ) : scroll ? (
         <main className="mx-auto flex max-w-3xl flex-col">
           {pageList.map((pg) => (
@@ -210,7 +211,7 @@ export function ReaderPage() {
                 window.scrollTo(0, 0);
               }}
             >
-              Next chapter: {data.chapters[chapterIdx + 1]!.title}
+              {t("reader.nextChapter")} {data.chapters[chapterIdx + 1]!.title}
             </button>
           )}
         </main>
@@ -227,7 +228,7 @@ export function ReaderPage() {
             <button
               type="button"
               className="absolute inset-y-0 left-0 flex w-1/2 cursor-w-resize items-center"
-              aria-label={rtl ? "Next page" : "Previous page"}
+              aria-label={rtl ? t("common.nextPage") : t("common.previousPage")}
               onClick={() => step(rtl ? 1 : -1)}
             >
               <ChevronLeft className="ml-1 size-6 opacity-30" />
@@ -235,7 +236,7 @@ export function ReaderPage() {
             <button
               type="button"
               className="absolute inset-y-0 right-0 flex w-1/2 cursor-e-resize items-center justify-end"
-              aria-label={rtl ? "Previous page" : "Next page"}
+              aria-label={rtl ? t("common.previousPage") : t("common.nextPage")}
               onClick={() => step(rtl ? -1 : 1)}
             >
               <ChevronRight className="mr-1 size-6 opacity-30" />

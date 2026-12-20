@@ -19,6 +19,7 @@ export default defineConfig({
     screenshot: "only-on-failure",
     viewport: { width: 1600, height: 1000 },
     ignoreHTTPSErrors: false,
+    locale: "en-US",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1600, height: 1000 } } }],
 });

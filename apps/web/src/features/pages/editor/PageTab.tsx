@@ -7,6 +7,7 @@ import { del, get, patch, post } from "../../../api/client.ts";
 import { qk, useAction, useMeta } from "../../../api/hooks.ts";
 import type { PageDocument } from "../../../api/types.ts";
 import { ConfirmDialog, clsx, Field, StatusChip } from "../../../components/ui.tsx";
+import { t as tr } from "../../../i18n/index.tsx";
 import { ActiveBatches } from "../../generation/BatchStatus.tsx";
 import { useProject, useProjectId } from "../../project/ProjectLayout.tsx";
 import { PreviewVideoButton } from "../../video/VideoPreview.tsx";
@@ -42,7 +43,7 @@ export function PageTab({ data }: { data: PageDocument }) {
     ...(library.data?.layouts ?? []).filter((l) => !projectLayouts.some((x) => x.id === l.id)),
   ];
   const saveLayout = useAction((name: string) => post("/layouts", { name, pageId: p.id }), {
-    success: "Saved to your layouts",
+    success: tr("pages.savedToLayouts"),
     onSuccess: () => {
       setLayoutName("");
       void qc.invalidateQueries({ queryKey: ["layouts"] });
@@ -59,7 +60,7 @@ export function PageTab({ data }: { data: PageDocument }) {
         });
     },
     {
-      success: "Layout deleted",
+      success: tr("pages.layoutDeleted"),
       onSuccess: () => {
         setRemoving(null);
         void qc.invalidateQueries({ queryKey: ["layouts"] });
@@ -75,16 +76,16 @@ export function PageTab({ data }: { data: PageDocument }) {
   const inv = [qk.page(p.id), qk.chapter(p.chapterId)];
   const save = useAction((body: Record<string, unknown>) => patch(`/pages/${p.id}`, body), {
     invalidate: inv,
-    success: "Page saved",
+    success: tr("pages.pageSaved"),
   });
   const layout = useAction((layoutTemplate: string) => post(`/pages/${p.id}/layout`, { layoutTemplate }), {
     invalidate: inv,
-    success: "Layout applied",
+    success: tr("pages.layoutApplied"),
     onSuccess: () => setSwap(null),
   });
   const exportPng = useAction(() => post(`/projects/${projectId}/exports`, { kind: "png_pages", pageIds: [p.id] }), {
     invalidate: [qk.exports(projectId)],
-    success: "PNG export queued — find it under Exports",
+    success: tr("pages.pngExportQueued"),
   });
   const idx = data.siblings.findIndex((s) => s.id === p.id);
   const prev = data.siblings[idx - 1];
@@ -101,13 +102,13 @@ export function PageTab({ data }: { data: PageDocument }) {
             search={{}}
             className="btn-ghost"
           >
-            <ChevronLeft className="size-4" /> Page {prev.order}
+            <ChevronLeft className="size-4" /> {tr("reader.page")} {prev.order}
           </Link>
         ) : (
           <span />
         )}
         <span className="muted text-xs">
-          Page {p.order} of {data.siblings.length}
+          {tr("reader.page")} {p.order} of {data.siblings.length}
         </span>
         {next ? (
           <Link
@@ -116,7 +117,7 @@ export function PageTab({ data }: { data: PageDocument }) {
             search={{}}
             className="btn-ghost"
           >
-            Page {next.order} <ChevronRight className="size-4" />
+            {tr("reader.page")} {next.order} <ChevronRight className="size-4" />
           </Link>
         ) : (
           <span />
@@ -126,16 +127,16 @@ export function PageTab({ data }: { data: PageDocument }) {
         <StatusChip status={p.status} />
         {p.status === "draft" && (
           <button type="button" className="btn-secondary py-1" onClick={() => save.mutate({ status: "approved" })}>
-            Approve page
+            {tr("pages.approvePage")}{" "}
           </button>
         )}
         {p.status === "approved" && (
           <>
             <button type="button" className="btn-secondary py-1" onClick={() => save.mutate({ status: "draft" })}>
-              Unapprove
+              {tr("cast.unapprove")}{" "}
             </button>
             <button type="button" className="btn-secondary py-1" onClick={() => save.mutate({ status: "locked" })}>
-              <Lock className="size-3.5" /> Lock
+              <Lock className="size-3.5" /> {tr("cast.lock")}{" "}
             </button>
           </>
         )}
@@ -146,10 +147,10 @@ export function PageTab({ data }: { data: PageDocument }) {
             key={k}
             label={
               {
-                purpose: "Page purpose",
-                pacing: "Pacing",
-                visualEmphasis: "Visual emphasis",
-                pageTurnHook: "Page-turn hook",
+                purpose: tr("pages.pagePurposeField"),
+                pacing: tr("story.pacing"),
+                visualEmphasis: tr("pages.visualEmphasisField"),
+                pageTurnHook: tr("pages.pageTurnHook"),
               }[k]
             }
           >
@@ -167,19 +168,19 @@ export function PageTab({ data }: { data: PageDocument }) {
           disabled={save.isPending}
           onClick={() => save.mutate(form)}
         >
-          Save page plan
+          {tr("pages.savePagePlan")}{" "}
         </button>
         <div hidden={film} className="space-y-2 rounded-lg border border-[var(--border)] p-2">
-          <div className="label">Borders</div>
+          <div className="label">{tr("pages.borders")}</div>
           <EdgePicker
-            label="This page's edge"
-            inheritLabel="Project default"
+            label={tr("pages.thisPagesEdge")}
+            inheritLabel={tr("pages.projectDefault")}
             value={p.edge ?? undefined}
             onChange={(edge) => save.mutate({ edge: edge ?? null })}
           />
           <EdgePicker
-            label="Every panel on this page"
-            inheritLabel="Project default"
+            label={tr("pages.everyPanelOnThisPage")}
+            inheritLabel={tr("pages.projectDefault")}
             value={panelEdge}
             onChange={(edge) =>
               useEditor.getState().commit((d) => ({
@@ -191,17 +192,14 @@ export function PageTab({ data }: { data: PageDocument }) {
               }))
             }
           />
-          <p className="muted text-xs">
-            The page edge overrides the project's for this page only. The panel border is set on every panel of the page
-            at once; a panel can still change its own on its Panel tab.
-          </p>
+          <p className="muted text-xs">{tr("pages.thePageEdgeOverridesTheProjectsForThisPageOnlyTh")} </p>
         </div>
         <div hidden={film}>
           <div className="label">
-            Layout template{" "}
+            {tr("pages.layoutTemplate")}{" "}
             {p.layoutTemplate
               ? `(current: ${p.layoutTemplate.startsWith("custom:") ? (saved.find((l) => `custom:${l.id}` === p.layoutTemplate)?.name ?? "a saved layout") : p.layoutTemplate})`
-              : "(custom)"}
+              : tr("pages.custom")}
           </div>
           <div className="grid grid-cols-4 gap-1.5">
             {meta?.layouts.map((t) => (
@@ -209,7 +207,7 @@ export function PageTab({ data }: { data: PageDocument }) {
                 key={t.key}
                 type="button"
                 title={t.name}
-                aria-label={`Use layout ${t.name}`}
+                aria-label={tr("pages.useLayoutAria", { name: t.name })}
                 onClick={() => setSwap(t.key)}
                 className={clsx(
                   "card flex flex-col items-center p-1.5 text-[10px] hover:border-accent-500",
@@ -222,14 +220,14 @@ export function PageTab({ data }: { data: PageDocument }) {
           </div>
           {saved.length > 0 && (
             <>
-              <div className="label mt-2">Your layouts</div>
+              <div className="label mt-2">{tr("pages.yourLayouts")}</div>
               <div className="grid grid-cols-4 gap-1.5">
                 {saved.map((l) => (
                   <div key={l.id} className="relative">
                     <button
                       type="button"
                       title={`${l.name} · ${l.frames.length} panel${l.frames.length === 1 ? "" : "s"}`}
-                      aria-label={`Use layout ${l.name}`}
+                      aria-label={tr("pages.useLayoutAria", { name: l.name })}
                       onClick={() => setSwap(`custom:${l.id}`)}
                       className={clsx(
                         "card flex flex-col items-center gap-0.5 p-1.5 text-[10px] hover:border-accent-500",
@@ -241,8 +239,8 @@ export function PageTab({ data }: { data: PageDocument }) {
                     </button>
                     <button
                       type="button"
-                      aria-label={`Delete layout ${l.name}`}
-                      title="Delete layout"
+                      aria-label={tr("pages.deleteLayoutAria", { name: l.name })}
+                      title={tr("pages.deleteLayout")}
                       onClick={() => setRemoving(l)}
                       className="absolute -top-1.5 -right-1.5 rounded-full border border-[var(--border)] bg-[var(--panel)] p-0.5 hover:text-red-500"
                     >
@@ -262,8 +260,8 @@ export function PageTab({ data }: { data: PageDocument }) {
           >
             <input
               className="input flex-1 text-xs"
-              aria-label="Layout name"
-              placeholder="Name this page's layout"
+              aria-label={tr("pages.layoutName")}
+              placeholder={tr("pages.nameThisPagesLayout")}
               maxLength={80}
               value={layoutName}
               onChange={(e) => setLayoutName(e.target.value)}
@@ -273,27 +271,24 @@ export function PageTab({ data }: { data: PageDocument }) {
               className="btn-secondary text-xs"
               disabled={saveLayout.isPending || !layoutName.trim()}
             >
-              Save as layout
+              {tr("pages.saveAsLayout")}{" "}
             </button>
           </form>
-          <p className="muted text-xs">
-            Saves this page's panels (shapes and borders included) to your layouts, for any of your projects. Pick the
-            ones a project plans new pages with in its settings → Page layouts.
-          </p>
+          <p className="muted text-xs">{tr("pages.savesThisPagesPanelsShapesAndBordersIncludedToYo")} </p>
         </div>
       </fieldset>
       <div className="grid gap-2">
         <BulkGenerateButton
           projectId={projectId}
           scope={{ pageId: p.id }}
-          label={film ? "Generate shot" : "Generate page"}
+          label={film ? tr("pages.generateShot") : tr("pages.generatePage")}
         />
         <ActiveBatches projectId={projectId} pageId={p.id} compact />
         <PreviewVideoButton
           projectId={projectId}
           scope={{ pageId: p.id }}
-          label={film ? "Preview shot video" : "Preview page video"}
-          title={`Preview — page ${p.order}`}
+          label={film ? tr("pages.previewShotVideo") : tr("pages.previewPageVideo")}
+          title={tr("pages.previewPageTitle", { order: p.order })}
         />
         <button
           type="button"
@@ -301,31 +296,29 @@ export function PageTab({ data }: { data: PageDocument }) {
           disabled={exportPng.isPending}
           onClick={() => exportPng.mutate()}
         >
-          <Download className="size-4" /> Export page PNG
+          <Download className="size-4" /> {tr("pages.exportPagePNG")}{" "}
         </button>
       </div>
       <ConfirmDialog
         open={Boolean(swap)}
-        title="Swap layout template?"
-        confirmLabel="Apply layout"
+        title={tr("pages.swapLayoutTemplate")}
+        confirmLabel={tr("pages.applyLayout")}
         busy={layout.isPending}
         onClose={() => setSwap(null)}
         onConfirm={() => swap && layout.mutate(swap)}
       >
-        Existing panels are moved into the new frames in reading order (artwork and lettering are kept). Missing frames
-        get new empty panels.
+        {tr("pages.existingPanelsAreMovedIntoTheNewFramesInReadingO")}{" "}
       </ConfirmDialog>
       <ConfirmDialog
         open={Boolean(removing)}
-        title={`Delete layout "${removing?.name ?? ""}"?`}
-        confirmLabel="Delete"
+        title={tr("pages.deleteLayoutTitle", { name: removing?.name ?? "" })}
+        confirmLabel={tr("series.delete")}
         danger
         busy={removeLayout.isPending}
         onClose={() => setRemoving(null)}
         onConfirm={() => removing && removeLayout.mutate(removing)}
       >
-        It is removed from your layouts and from this project. Pages already laid out with it keep their panels; other
-        projects that use it keep their copy.
+        {tr("pages.itIsRemovedFromYourLayoutsAndFromThisProjectPage")}{" "}
       </ConfirmDialog>
     </div>
   );

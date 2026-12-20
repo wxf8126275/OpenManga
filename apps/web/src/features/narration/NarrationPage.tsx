@@ -7,6 +7,7 @@ import { api, del, get, patch, post } from "../../api/client.ts";
 import { qk, useAction } from "../../api/hooks.ts";
 import type { ChapterListItem, NarrationDoc, PanelRow, TtsStatus } from "../../api/types.ts";
 import { ConfirmDialog, EmptyState, ErrorBox, Field, fmt, PageHeader, Spinner, toast } from "../../components/ui.tsx";
+import { t as tr } from "../../i18n/index.tsx";
 import { AiChip, useAiBody } from "../ai/AiPicker.tsx";
 import { JsonBlock } from "../generation/shared.tsx";
 import { useProject, useProjectId } from "../project/ProjectLayout.tsx";
@@ -20,12 +21,12 @@ function TtsBanner({ status }: { status: TtsStatus | undefined }) {
   const s = status.status.state;
   const ok = status.enabled && status.status.ok;
   const msg = !status.enabled
-    ? "Narration synthesis is disabled on this server (TTS_ENABLED=false). You can still write narration."
+    ? tr("narration.ttsDisabled")
     : ok
-      ? `Local Kokoro TTS is ready (${status.provider}). Synthesis costs $0 in external API fees.`
+      ? tr("narration.ttsReady", { provider: status.provider ?? "" })
       : s === "loading"
-        ? "Kokoro is still loading its model. Synthesis requests will wait and retry."
-        : "Kokoro is offline. Queued synthesis will retry; check the kokoro container.";
+        ? tr("narration.ttsLoading")
+        : tr("narration.ttsOffline");
   return (
     <div
       className={`mb-4 flex items-start gap-2 rounded-lg border p-3 text-sm ${ok ? "border-emerald-500/40 bg-emerald-500/10" : "border-amber-500/40 bg-amber-500/10"}`}
@@ -87,7 +88,7 @@ export function NarrationPage() {
   const saveDefaults = useAction(
     (s: { narrationVoice?: string; narrationSpeed?: number; narrationStyle?: string }) =>
       patch(`/projects/${projectId}`, { settings: s }),
-    { invalidate: [qk.project(projectId), ...invalidate], success: "Narration defaults saved" },
+    { invalidate: [qk.project(projectId), ...invalidate], success: tr("narration.defaultsSaved") },
   );
   const [style, setStyle] = useState<string>();
   const curStyle = style ?? settings?.narrationStyle ?? "";
@@ -97,7 +98,7 @@ export function NarrationPage() {
   const generate = useAction(
     (replace: boolean) =>
       post(`/chapters/${chapterId}/narration/generate`, { ...aiText(), style: curStyle, replace, language: lang }),
-    { success: "Narration writing queued", onSuccess: () => setConfirmReplace(false) },
+    { success: tr("narration.writingQueued"), onSuccess: () => setConfirmReplace(false) },
   );
   const synthAll = useAction(
     () =>
@@ -109,18 +110,16 @@ export function NarrationPage() {
     {
       invalidate,
       success: (r) =>
-        r.queued
-          ? `${r.queued} of ${r.total} segments queued for synthesis`
-          : "All segments already have current audio",
+        r.queued ? tr("narration.segmentsQueued", { queued: r.queued, total: r.total }) : tr("narration.allCurrent"),
     },
   );
   const applyPauses = useAction(
     () => post<{ updated: number }>(`/chapters/${chapterId}/narration/pauses`, { language: lang }),
-    { invalidate, success: (r) => `Pauses updated on ${r.updated} segment(s)` },
+    { invalidate, success: (r) => tr("narration.pausesUpdated", { count: r.updated }) },
   );
   const cancelSynth = useAction(
     () => post<{ cancelled: number }>(`/chapters/${chapterId}/narration/synthesize/cancel`),
-    { invalidate, success: (r) => `Cancelled ${r.cancelled} queued synthesis job(s)` },
+    { invalidate, success: (r) => tr("narration.cancelledJobs", { count: r.cancelled }) },
   );
   // Deletes audio files from disk; the narration text stays and can be synthesized again.
   const [deleteAudio, setDeleteAudio] = useState<"chapter" | "project" | null>(null);
@@ -135,12 +134,18 @@ export function NarrationPage() {
     {
       invalidate: [...invalidate, qk.project(projectId), ["narration-progress", projectId]],
       success: (r) =>
-        `Deleted ${r.files} audio file(s), ${fmt.bytes(r.bytes)} freed${r.protectedFiles ? `; ${r.protectedFiles} kept by production snapshots` : ""}`,
+        tr("narration.audioDeleted", {
+          files: r.files,
+          size: fmt.bytes(r.bytes),
+          protected_extra: r.protectedFiles
+            ? `; ${tr("narration.protectedBySnapshots", { count: r.protectedFiles })}`
+            : "",
+        }),
       onSuccess: () => setDeleteAudio(null),
     },
   );
   const addLine = useAction(
-    () => post(`/chapters/${chapterId}/narration/lines`, { text: "New narration line.", language: lang }),
+    () => post(`/chapters/${chapterId}/narration/lines`, { text: tr("narration.newLineDefault"), language: lang }),
     {
       invalidate,
     },
@@ -153,7 +158,7 @@ export function NarrationPage() {
         language: lang,
         audio: { format: "mp3", normalize: true },
       }),
-    { success: "Export queued — it will appear on the Exports page" },
+    { success: tr("narration.exportQueued") },
   );
   const [previewing, setPreviewing] = useState(false);
   const [current, setCurrent] = useState<string | null>(null);
@@ -189,8 +194,8 @@ export function NarrationPage() {
   return (
     <div className="mx-auto max-w-5xl p-6">
       <PageHeader
-        title="Narration"
-        subtitle="Structured narration text first, then local Kokoro speech."
+        title={tr("project.stageNarration")}
+        subtitle={tr("narration.structuredNarrationTextFirstThenLocalKokoroSpeec")}
         actions={
           <select
             className="input w-auto"
@@ -202,11 +207,11 @@ export function NarrationPage() {
                 search: { chapterId: e.target.value },
               })
             }
-            aria-label="Chapter"
+            aria-label={tr("route.chapter")}
           >
             {chapters.data?.chapters.map((c) => (
               <option key={c.id} value={c.id}>
-                Ch. {c.order} — {c.title}
+                {tr("comments.chapterNumber", { order: c.order })} — {c.title}
               </option>
             ))}
           </select>
@@ -215,7 +220,7 @@ export function NarrationPage() {
       <SynthesisProgress projectId={projectId} language={lang} />
       <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
         <label className="flex items-center gap-2">
-          Narration language
+          {tr("narration.narrationLanguage")}{" "}
           <select className="input w-auto" value={lang} onChange={(e) => setLanguage(e.target.value)}>
             {NARRATION_LANGUAGES.map((l) => {
               const n = doc.data?.tracks?.find((t) => t.language === l.code)?.lines;
@@ -228,22 +233,19 @@ export function NarrationPage() {
             })}
           </select>
         </label>
-        <span className="muted text-xs">
-          Each language is its own narration track over the same artwork; write it, then synthesize with a voice for
-          that language.
-        </span>
+        <span className="muted text-xs">{tr("narration.eachLanguageIsItsOwnNarrationTrackOverTheSameArt")} </span>
       </div>
 
       <TtsBanner status={tts.data} />
       {!chapters.isLoading && !chapters.data?.chapters.length && (
-        <EmptyState icon={<Mic className="size-8" />} title="No chapters yet">
-          Create chapters from the Story or Chapters page first.
+        <EmptyState icon={<Mic className="size-8" />} title={tr("chapters.noChaptersYet")}>
+          {tr("narration.createChaptersFromTheStoryOrChaptersPageFirst")}{" "}
         </EmptyState>
       )}
       {chapterId && (
         <>
           <div className="card mb-4 grid gap-3 p-4 md:grid-cols-[1fr_1fr_auto]">
-            <Field label="Default voice">
+            <Field label={tr("narration.defaultVoice")}>
               <select
                 className="input"
                 value={curVoice}
@@ -261,7 +263,7 @@ export function NarrationPage() {
                 ))}
               </select>
             </Field>
-            <Field label={`Default speed ×${curSpeed.toFixed(2)}`}>
+            <Field label={tr("narration.defaultSpeed", { speed: curSpeed.toFixed(2) })}>
               <input
                 type="range"
                 min={0.5}
@@ -281,17 +283,17 @@ export function NarrationPage() {
                 onClick={preview}
                 disabled={previewing || !tts.data?.enabled}
               >
-                {previewing ? <Spinner /> : <Volume2 className="size-4" />} Preview voice
+                {previewing ? <Spinner /> : <Volume2 className="size-4" />} {tr("narration.previewVoice")}{" "}
               </button>
             </div>
           </div>
 
           <div className="card mb-4 flex flex-wrap items-end gap-2 p-4">
             <div className="min-w-60 flex-1">
-              <Field label="Narration style (saved for every chapter)">
+              <Field label={tr("narration.narrationStyleSavedForEveryChapter")}>
                 <input
                   className="input"
-                  placeholder="e.g. suspenseful recap, second person"
+                  placeholder={tr("narration.stylePlaceholder")}
                   value={curStyle}
                   maxLength={500}
                   onChange={(e) => setStyle(e.target.value)}
@@ -308,19 +310,22 @@ export function NarrationPage() {
               onClick={() => generate.mutate(false)}
               disabled={generate.isPending}
             >
-              <Wand2 className="size-4" /> Write narration
+              <Wand2 className="size-4" /> {tr("narration.writeNarration")}{" "}
             </button>
             <button type="button" className="btn-ghost" onClick={() => setConfirmReplace(true)}>
-              Regenerate (replace)
+              {tr("narration.regenerateReplace")}{" "}
             </button>
             <button
               type="button"
               className="btn-ghost"
-              title={`Set every pause to ${settings?.narrationPauseMs ?? 350} ms and scene/chapter ends to ${settings?.sceneBreakPauseMs ?? 700} ms (Project settings). Audio is kept.`}
+              title={tr("narration.applyPausesTitle", {
+                pause: settings?.narrationPauseMs ?? 350,
+                scene: settings?.sceneBreakPauseMs ?? 700,
+              })}
               onClick={() => applyPauses.mutate()}
               disabled={applyPauses.isPending || !allSegments.length}
             >
-              Apply pause settings
+              {tr("narration.applyPauseSettings")}{" "}
             </button>
             <AiChip cap="tts" />
             <button
@@ -329,7 +334,7 @@ export function NarrationPage() {
               onClick={() => synthAll.mutate()}
               disabled={synthAll.isPending || !tts.data?.enabled || !allSegments.length}
             >
-              <Mic className="size-4" /> Synthesize all missing
+              <Mic className="size-4" /> {tr("narration.synthesizeAllMissing")}{" "}
             </button>
             {allSegments.length > 0 && <ImportRecording projectId={projectId} chapterId={chapterId} language={lang} />}
             {allSegments.some((sg) => sg.job?.status === "queued") && (
@@ -339,19 +344,19 @@ export function NarrationPage() {
                 onClick={() => cancelSynth.mutate()}
                 disabled={cancelSynth.isPending}
               >
-                Cancel queued synthesis
+                {tr("narration.cancelQueuedSynthesis")}{" "}
               </button>
             )}
             <button
               type="button"
               className="btn-ghost text-red-500"
-              title="Delete narration audio files from disk; the text is kept"
+              title={tr("narration.deleteNarrationAudioFilesFromDiskTheTextIsKept")}
               onClick={() => {
                 setAudioScope("chapter");
                 setDeleteAudio("chapter");
               }}
             >
-              <Trash2 className="size-4" /> Delete audio
+              <Trash2 className="size-4" /> {tr("narration.deleteAudio")}{" "}
             </button>
           </div>
 
@@ -359,19 +364,19 @@ export function NarrationPage() {
             <ChapterPlayer segments={allSegments} onCurrent={setCurrent} />
             <div className="flex flex-wrap gap-2">
               <button type="button" className="btn-secondary" onClick={() => exportKind.mutate("narration_audio")}>
-                <Download className="size-4" /> Download audio
+                <Download className="size-4" /> {tr("narration.downloadAudio")}{" "}
               </button>
               <Link
                 to="/projects/$projectId/narration/qa"
                 params={{ projectId }}
                 search={{ chapterId }}
                 className="btn-ghost"
-                title="Repetition, restated dialogue, density and pace, with fixes for only the flagged lines"
+                title={tr("narration.repetitionRestatedDialogueDensityAndPaceWithFixe")}
               >
-                <ListChecks className="size-4" /> Narration QA
+                <ListChecks className="size-4" /> {tr("route.narrationQA")}{" "}
               </Link>
               <Link to="/projects/$projectId/exports" params={{ projectId }} className="btn-ghost">
-                Exports →
+                {tr("narration.exports")}{" "}
               </Link>
             </div>
           </div>
@@ -381,14 +386,14 @@ export function NarrationPage() {
             <Spinner />
           ) : !doc.data?.lines.length ? (
             <EmptyState
-              title="No narration yet"
+              title={tr("narration.noNarrationYet")}
               action={
                 <button type="button" className="btn-primary" onClick={() => addLine.mutate()}>
-                  <Plus className="size-4" /> Add line
+                  <Plus className="size-4" /> {tr("narration.addLine")}{" "}
                 </button>
               }
             >
-              Generate narration with a text model or write it yourself.
+              {tr("narration.generateNarrationWithATextModelOrWriteItYourself")}{" "}
             </EmptyState>
           ) : (
             <div className="space-y-3">
@@ -409,25 +414,25 @@ export function NarrationPage() {
                 onClick={() => addLine.mutate()}
                 disabled={addLine.isPending}
               >
-                <Plus className="size-4" /> Add line
+                <Plus className="size-4" /> {tr("narration.addLine")}{" "}
               </button>
             </div>
           )}
 
           <details className="card mt-4 p-4" onToggle={(e) => setShowTimeline((e.target as HTMLDetailsElement).open)}>
-            <summary className="cursor-pointer font-medium">Timeline manifest</summary>
-            <p className="muted my-2 text-xs">Machine-readable panel/audio timing for future recap video generation.</p>
+            <summary className="cursor-pointer font-medium">{tr("narration.timelineManifest")}</summary>
+            <p className="muted my-2 text-xs">{tr("narration.machineReadablePanelAudioTimingForFutureRecapVid")}</p>
             {timeline.isLoading ? <Spinner /> : timeline.data ? <JsonBlock value={timeline.data} /> : null}
             <button type="button" className="btn-secondary mt-2" onClick={() => exportKind.mutate("timeline")}>
-              <Download className="size-4" /> Export timeline JSON
+              <Download className="size-4" /> {tr("narration.exportTimelineJSON")}{" "}
             </button>
           </details>
         </>
       )}
       <ConfirmDialog
         open={deleteAudio !== null}
-        title="Delete narration audio?"
-        confirmLabel="Delete audio"
+        title={tr("narration.deleteNarrationAudio")}
+        confirmLabel={tr("narration.deleteAudio")}
         danger
         busy={removeAudio.isPending}
         onClose={() => setDeleteAudio(null)}
@@ -436,29 +441,26 @@ export function NarrationPage() {
         <div className="space-y-2">
           <label className="flex items-center gap-2">
             <input type="radio" checked={audioScope === "chapter"} onChange={() => setAudioScope("chapter")} />
-            This chapter ({lang})
+            {tr("narration.thisChapter")}
+            {lang})
           </label>
           <label className="flex items-center gap-2">
             <input type="radio" checked={audioScope === "project"} onChange={() => setAudioScope("project")} />
-            The whole project: every chapter and language, including audio of deleted lines
+            {tr("narration.theWholeProjectEveryChapterAndLanguageIncludingA")}{" "}
           </label>
-          <p className="muted">
-            The audio files are deleted from disk now. The narration text is kept; synthesize again to get audio back
-            (free with the local voice).
-          </p>
+          <p className="muted">{tr("narration.theAudioFilesAreDeletedFromDiskNowTheNarrationTe")} </p>
         </div>
       </ConfirmDialog>
       <ConfirmDialog
         open={confirmReplace}
-        title="Replace narration?"
-        confirmLabel="Replace"
+        title={tr("narration.replaceNarration")}
+        confirmLabel={tr("narration.replace")}
         danger
         busy={generate.isPending}
         onClose={() => setConfirmReplace(false)}
         onConfirm={() => generate.mutate(true)}
       >
-        Existing narration lines that are not shown as on-page captions will be deleted and rewritten. Synthesized audio
-        for them will no longer be linked.
+        {tr("narration.existingNarrationLinesThatAreNotShownAsOnPageCap")}{" "}
       </ConfirmDialog>
     </div>
   );

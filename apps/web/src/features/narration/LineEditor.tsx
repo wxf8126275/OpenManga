@@ -5,6 +5,7 @@ import { api, assetUrl, del, patch, post } from "../../api/client.ts";
 import { useAction } from "../../api/hooks.ts";
 import type { NarrationDoc, NarrationSegment, Voice } from "../../api/types.ts";
 import { clsx, fmt, SaveIndicator, StatusChip, useAutosave } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 import { useAiBody } from "../ai/AiPicker.tsx";
 
 type Line = NarrationDoc["lines"][number];
@@ -35,7 +36,7 @@ export function LineEditor({
   const remove = useAction(() => del(`/narration-lines/${line.id}`), { invalidate, success: "Line deleted" });
   const reseg = useAction(() => post(`/narration-lines/${line.id}/resegment`, { maxChars: 400 }), {
     invalidate,
-    success: "Re-segmented",
+    success: t("narration.resegmented"),
   });
 
   return (
@@ -46,9 +47,9 @@ export function LineEditor({
           className="input w-auto py-1 text-xs"
           value={line.panelId ?? ""}
           onChange={(e) => update.mutate({ panelId: e.target.value || null })}
-          aria-label="Linked panel"
+          aria-label={t("narration.linkedPanel")}
         >
-          <option value="">No panel</option>
+          <option value="">{t("narration.noPanel")}</option>
           {panels.map((p) => (
             <option key={p.id} value={p.id}>
               {p.label}
@@ -62,7 +63,7 @@ export function LineEditor({
             disabled={!line.panelId}
             onChange={(e) => update.mutate({ showOnPage: e.target.checked })}
           />{" "}
-          Caption on page
+          {t("narration.captionOnPage")}{" "}
         </label>
         <SaveIndicator state={state} />
         <div className="ml-auto flex gap-1">
@@ -70,15 +71,15 @@ export function LineEditor({
             type="button"
             className="btn-ghost py-1"
             onClick={() => reseg.mutate()}
-            title="Re-split into segments"
+            title={t("narration.reSplitIntoSegments")}
           >
-            <Split className="size-3.5" /> Resegment
+            <Split className="size-3.5" /> {t("narration.resegment")}{" "}
           </button>
           <button
             type="button"
             className="btn-ghost py-1 text-red-500"
-            onClick={() => confirm("Delete this narration line?") && remove.mutate()}
-            aria-label="Delete line"
+            onClick={() => confirm(t("narration.deleteThisNarrationLine")) && remove.mutate()}
+            aria-label={t("narration.deleteLine")}
           >
             <Trash2 className="size-3.5" />
           </button>
@@ -88,7 +89,7 @@ export function LineEditor({
         className="input min-h-16 font-serif"
         value={text}
         onChange={(e) => setText(e.target.value)}
-        aria-label="Narration text"
+        aria-label={t("narration.narrationText")}
       />
       <LineVideo line={line} panels={panels} onChange={(video) => update.mutate({ video })} />
       <div className="mt-2 space-y-1.5">
@@ -143,22 +144,22 @@ function LineVideo({
   );
   return (
     <div className="muted mt-2 flex flex-wrap items-center gap-2 text-xs">
-      <span>In the video:</span>
+      <span>{t("narration.inTheVideo")}</span>
       <select
         className="input w-auto py-0.5 text-xs"
         value={v.untilPanelId ?? ""}
         onChange={(e) => onChange({ ...v, untilPanelId: e.target.value || null })}
-        aria-label="Spoken until panel"
+        aria-label={t("narration.spokenUntilPanel")}
       >
-        <option value="">Over its own shot</option>
+        <option value="">{t("narration.overItsOwnShot")}</option>
         {panels.slice(from + 1).map((p) => (
           <option key={p.id} value={p.id}>
-            Until {p.label}
+            {t("world.until")} {p.label}
           </option>
         ))}
       </select>
-      {ms("Start after", "startOffsetMs")}
-      {ms("Hold after", "endOffsetMs")}
+      {ms(t("narration.startAfter"), "startOffsetMs")}
+      {ms(t("narration.holdAfter"), "endOffsetMs")}
     </div>
   );
 }
@@ -208,7 +209,7 @@ function SegmentRow({
   const upload = useAction(
     (f: File) =>
       api(`/narration-segments/${seg.id}/audio?name=${encodeURIComponent(f.name)}`, { method: "POST", body: f }),
-    { invalidate, success: "Take uploaded" },
+    { invalidate, success: t("narration.takeUploaded") },
   );
   const status = segmentStatus(seg);
 
@@ -225,7 +226,7 @@ function SegmentRow({
         rows={Math.min(4, Math.ceil(text.length / 90) || 1)}
         value={text}
         onChange={(e) => setText(e.target.value)}
-        aria-label="Segment text"
+        aria-label={t("narration.segmentText")}
       />
       <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
         <StatusChip
@@ -245,9 +246,12 @@ function SegmentRow({
           className="input w-auto py-0.5 text-xs"
           value={seg.voice ?? ""}
           onChange={(e) => update.mutate({ voice: e.target.value || null })}
-          aria-label="Segment voice"
+          aria-label={t("narration.segmentVoice")}
         >
-          <option value="">Voice: default ({defaults.voice})</option>
+          <option value="">
+            {t("narration.voiceDefault")}
+            {defaults.voice})
+          </option>
           {voices.map((v) => (
             <option key={v.id} value={v.id}>
               {v.name} ({v.language})
@@ -255,7 +259,7 @@ function SegmentRow({
           ))}
         </select>
         <label className="flex items-center gap-1">
-          Speed
+          {t("narration.speed")}{" "}
           <input
             type="number"
             className="input w-16 py-0.5 text-xs"
@@ -268,7 +272,7 @@ function SegmentRow({
           />
         </label>
         <label className="flex items-center gap-1">
-          Pause
+          {t("narration.pause")}{" "}
           <input
             type="number"
             className="input w-20 py-0.5 text-xs"
@@ -289,7 +293,7 @@ function SegmentRow({
               type="button"
               className="btn-ghost py-0.5"
               onClick={() => new Audio(assetUrl(seg.audio!.assetId)).play()}
-              aria-label="Play segment"
+              aria-label={t("narration.playSegment")}
             >
               <Play className="size-3.5" />
             </button>
@@ -299,14 +303,14 @@ function SegmentRow({
             className="btn-ghost py-0.5"
             disabled={synth.isPending || status === "queued" || status === "processing"}
             onClick={() => synth.mutate()}
-            title="Synthesize with Kokoro"
+            title={t("narration.synthesizeWithKokoro")}
           >
             {seg.audio ? <RefreshCw className="size-3.5" /> : <Wand2 className="size-3.5" />}{" "}
-            {seg.audio ? "Regenerate" : "Synthesize"}
+            {seg.audio ? t("project.regenerate") : t("narration.synthesize")}
           </button>
           <label
             className={clsx("btn-ghost cursor-pointer py-0.5", upload.isPending && "pointer-events-none opacity-50")}
-            title="Upload this segment's audio, recorded elsewhere"
+            title={t("narration.uploadThisSegmentsAudioRecordedElsewhere")}
           >
             <Upload className="size-3.5" />
             <input
@@ -323,7 +327,7 @@ function SegmentRow({
           <button
             type="button"
             className="btn-ghost py-0.5"
-            title="Split at cursor"
+            title={t("narration.splitAtCursor")}
             onClick={() => {
               const at = ref.current?.selectionStart ?? 0;
               if (at > 0 && at < text.length) split.mutate(at);
@@ -335,7 +339,7 @@ function SegmentRow({
             <button
               type="button"
               className="btn-ghost py-0.5"
-              title="Merge with next segment"
+              title={t("narration.mergeWithNextSegment")}
               onClick={() => merge.mutate()}
             >
               <Merge className="size-3.5" />

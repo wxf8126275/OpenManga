@@ -5,6 +5,7 @@ import { useState } from "react";
 import { get, post } from "../../api/client.ts";
 import { useMe } from "../../api/hooks.ts";
 import { ErrorBox, Spinner } from "../../components/ui.tsx";
+import { t } from "../../i18n/index.tsx";
 import { type Grant, GrantEditor } from "./AgentsPage.tsx";
 
 type ConsentRequest = {
@@ -63,7 +64,7 @@ export function ConnectPage() {
   return (
     <div className="mx-auto max-w-2xl p-4 sm:p-6">
       {q.isLoading && <Spinner />}
-      {q.error && <ErrorBox error={q.error} title="This connection request is no longer valid" />}
+      {q.error && <ErrorBox error={q.error} title={t("agents.thisConnectionRequestIsNoLongerValid")} />}
       {req && value && (
         <div className="card space-y-5 p-5">
           <div className="flex items-start gap-3">
@@ -71,25 +72,20 @@ export function ConnectPage() {
             <div>
               <h1 className="text-lg font-semibold">{req.client.name} wants to connect to your OpenManga account</h1>
               <p className="muted text-sm">
-                Signed in as <strong>{me?.username}</strong>. After you allow it, you return to{" "}
+                {t("agents.signedInAs")} <strong>{me?.username}</strong>. After you allow it, you return to{" "}
                 <code>{req.redirectHost}</code>.
               </p>
             </div>
           </div>
           <div className="flex gap-2 rounded border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
             <TriangleAlert className="size-4 shrink-0 text-amber-500" />
-            <div>
-              An external AI agent will act <strong>as you</strong> in OpenManga, within what you choose below. Anything
-              that generates images, uses a text model with your key, or synthesizes speech with a provider spends{" "}
-              <strong>your own provider credits</strong> and counts toward your project budgets. Your API keys
-              themselves are never shared with it. You can change or revoke this any time in Agent access.
-            </div>
+            <div>{t("agents.connectNoticeLong")} You can change or revoke this any time in Agent access.</div>
           </div>
           <GrantEditor value={value} onChange={setGrant} offered={req.scopes.map((s) => s.scope)} />
           <ErrorBox error={error} />
           <div className="flex justify-end gap-2">
             <button type="button" className="btn-secondary" disabled={busy} onClick={() => answer(false)}>
-              Cancel
+              {t("common.cancel")}{" "}
             </button>
             <button
               type="button"
@@ -97,7 +93,7 @@ export function ConnectPage() {
               disabled={busy || !value.scopes.length || !value.name.trim()}
               onClick={() => answer(true)}
             >
-              {busy && <Spinner />} Allow
+              {busy && <Spinner />} {t("agents.allow")}{" "}
             </button>
           </div>
         </div>

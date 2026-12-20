@@ -3,6 +3,7 @@ import { X } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { get, post } from "../../api/client.ts";
 import { ErrorBox, fmt, Spinner, toast } from "../../components/ui.tsx";
+import { t as tr } from "../../i18n/index.tsx";
 import { CommentText } from "../comments/comments.tsx";
 
 type GuestComment = {
@@ -29,7 +30,8 @@ const readName = () => {
   }
 };
 
-const who = (c: GuestComment) => (c.guestName ? `${c.guestName} (guest)` : c.authorName || c.author || "The team");
+const who = (c: GuestComment) =>
+  c.guestName ? `${c.guestName}${tr("comments.guestSuffix")}` : c.authorName || c.author || tr("reader.theTeam");
 
 /**
  * Comments on a reader link that allows them: a reader picks a page and a panel and writes under a name (kept in this
@@ -78,7 +80,7 @@ export function GuestComments({
       setText("");
       setReplyTo(null);
       await qc.invalidateQueries({ queryKey: key });
-      toast.success("Comment sent");
+      toast.success(tr("reader.commentSent"));
     } catch (err) {
       toast.error(err);
     } finally {
@@ -91,51 +93,49 @@ export function GuestComments({
       <textarea
         className="input min-h-16 text-sm"
         maxLength={4000}
-        placeholder={threadId ? "Reply" : "Your comment"}
-        aria-label={threadId ? "Reply" : "Your comment"}
+        placeholder={threadId ? tr("comments.reply") : tr("reader.yourComment")}
+        aria-label={threadId ? tr("comments.reply") : tr("reader.yourComment")}
         value={text}
         onChange={(e) => setText(e.target.value)}
       />
       <button type="submit" className="btn-primary text-xs" disabled={busy || !name.trim() || !text.trim()}>
-        {busy && <Spinner />} {threadId ? "Reply" : "Comment"}
+        {busy && <Spinner />} {threadId ? tr("comments.reply") : tr("reader.comment")}
       </button>
     </form>
   );
   return (
     <aside
-      aria-label="Comments"
+      aria-label={tr("route.comments")}
       className="fixed inset-y-0 right-0 z-20 flex w-full flex-col gap-3 overflow-y-auto border-l border-[var(--border)] bg-[var(--panel)] p-4 sm:w-96"
     >
       <div className="flex items-center gap-2">
-        <h2 className="mr-auto text-sm font-semibold">Comments</h2>
-        <button type="button" className="btn-ghost p-1" aria-label="Close comments" onClick={onClose}>
+        <h2 className="mr-auto text-sm font-semibold">{tr("route.comments")}</h2>
+        <button type="button" className="btn-ghost p-1" aria-label={tr("reader.closeComments")} onClick={onClose}>
           <X className="size-4" />
         </button>
       </div>
-      <p className="muted text-xs">
-        Your name and comment are seen by the team behind this book and by other readers of this link.
-      </p>
+      <p className="muted text-xs">{tr("reader.yourNameAndCommentAreSeenByTheTeamBehindThisBook")} </p>
       <label className="text-xs">
-        <span className="label">Your name</span>
+        <span className="label">{tr("reader.yourName")}</span>
         <input className="input" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
       </label>
       <div className="grid grid-cols-2 gap-2 text-xs">
         <label>
-          <span className="label">Page</span>
+          <span className="label">{tr("reader.page")}</span>
           <select className="input" value={pageId} onChange={(e) => onPage(e.target.value)}>
             {pages.map((p) => (
               <option key={p.id} value={p.id}>
-                Page {p.order}
+                {tr("reader.page")} {p.order}
               </option>
             ))}
           </select>
         </label>
         <label>
-          <span className="label">Panel</span>
+          <span className="label">{tr("reader.panel")}</span>
           <select className="input" value={panelId} onChange={(e) => setPanelId(e.target.value)}>
             {page?.panels.map((p, i) => (
               <option key={p.id} value={p.id}>
-                Panel {i + 1}
+                {tr("reader.panel")} {i + 1}
               </option>
             ))}
           </select>
@@ -144,15 +144,15 @@ export function GuestComments({
       {!replyTo && form()}
       {q.isLoading && <Spinner />}
       <ErrorBox error={q.error} />
-      {q.data && !q.data.threads.length && <p className="muted text-xs">No comments on this page yet.</p>}
+      {q.data && !q.data.threads.length && <p className="muted text-xs">{tr("reader.noCommentsOnThisPageYet")}</p>}
       <ul className="space-y-2">
         {q.data?.threads.map((t) => (
           <li key={t.id} className={`card space-y-1.5 p-2.5 text-sm ${t.resolvedAt ? "opacity-70" : ""}`}>
             <div className="flex flex-wrap items-baseline gap-1.5 text-xs">
               <span className="font-medium">{who(t)}</span>
               <span className="muted">
-                panel {panelNo(t.panelId)} · {fmt.ago(t.createdAt)}
-                {t.resolvedAt && " · resolved"}
+                {tr("reader.panelTime", { panel: panelNo(t.panelId), time: fmt.ago(t.createdAt) })}
+                {t.resolvedAt && tr("reader.resolvedSuffix")}
               </span>
             </div>
             <CommentText body={t.body} />
@@ -168,12 +168,12 @@ export function GuestComments({
               <>
                 {form(t.id, t.panelId)}
                 <button type="button" className="btn-ghost text-xs" onClick={() => setReplyTo(null)}>
-                  Cancel
+                  {tr("common.cancel")}{" "}
                 </button>
               </>
             ) : (
               <button type="button" className="btn-ghost text-xs" onClick={() => setReplyTo(t.id)}>
-                Reply
+                {tr("comments.reply")}{" "}
               </button>
             )}
           </li>

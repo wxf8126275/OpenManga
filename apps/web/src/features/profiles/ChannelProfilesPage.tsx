@@ -7,6 +7,8 @@ import { assetUrl, del, get, patch, post } from "../../api/client.ts";
 import { useAction, useMe } from "../../api/hooks.ts";
 import type { TtsStatus } from "../../api/types.ts";
 import { ConfirmDialog, EmptyState, Field, PageHeader, Spinner } from "../../components/ui.tsx";
+import { currentLang, t as tr } from "../../i18n/index.tsx";
+import { productionPresetCopy } from "../../i18n/labels.ts";
 import { PronunciationSection } from "../project/PronunciationSection.tsx";
 import { LetteringSection } from "../project/SettingsPage.tsx";
 import { PublishingSection, VideoSection } from "../project/VideoSettings.tsx";
@@ -33,20 +35,22 @@ export function ChannelProfilesPage() {
   const [deleting, setDeleting] = useState<ChannelProfile | null>(null);
   const remove = useAction((id: string) => del(`/channel-profiles/${id}`), {
     invalidate: [["channel-profiles"]],
-    success: "Profile deleted",
+    success: tr("profiles.profileDeleted"),
   });
   const presetName = (key: string | null) =>
     !key
       ? "no preset"
       : key.startsWith("template:")
         ? `template ${presets.data?.templates.find((t) => `template:${t.id}` === key)?.name ?? "(deleted)"}`
-        : (presets.data?.presets.find((p) => p.key === key)?.name ?? key);
+        : presets.data?.presets.find((p) => p.key === key)
+          ? productionPresetCopy(presets.data.presets.find((p) => p.key === key)!, currentLang()).name
+          : key;
   if (draft) return <ProfileEditor draft={draft} presets={presets.data} onDone={() => setDraft(null)} />;
   return (
     <div className="mx-auto max-w-4xl space-y-4 p-4 sm:p-6">
       <PageHeader
-        title="Channel profiles"
-        subtitle="Your channel's identity, applied to new projects: narrator, branding, thumbnail and YouTube rules, export shape."
+        title={tr("route.channelProfiles")}
+        subtitle={tr("profiles.yourChannelsIdentityAppliedToNewProjectsNarrator")}
         actions={
           <button
             type="button"
@@ -61,19 +65,16 @@ export function ChannelProfilesPage() {
               })
             }
           >
-            <Plus className="size-4" /> New profile
+            <Plus className="size-4" /> {tr("profiles.newProfile")}{" "}
           </button>
         }
       />
-      <p className="muted text-sm">
-        A <strong>template</strong> or preset sets up a kind of project: type, format, style. A <strong>profile</strong>{" "}
-        is who publishes it, and can name a preset or template to start from. Choosing a profile in the new-project
-        wizard copies both in; a project keeps its own copy, and <em>Re-apply profile</em> on its overview brings later
-        profile changes over. You can also save a profile from a project's settings.
-      </p>
+      <p className="muted text-sm">{tr("profiles.explainerLong")}</p>
       {profiles.isLoading && <Spinner />}
       {profiles.data && !profiles.data.profiles.length && (
-        <EmptyState title="No profiles yet">Create one, or save one from a project's settings.</EmptyState>
+        <EmptyState title={tr("profiles.noProfilesYet")}>
+          {tr("profiles.createOneOrSaveOneFromAProjectsSettings")}
+        </EmptyState>
       )}
       <ul className="grid gap-3 sm:grid-cols-2">
         {profiles.data?.profiles.map((p) => {
@@ -91,7 +92,7 @@ export function ChannelProfilesPage() {
                 <div className="truncate font-medium">{p.name}</div>
                 {p.description && <div className="muted line-clamp-2 text-xs">{p.description}</div>}
                 <div className="muted mt-1 text-xs">
-                  Starts from {presetName(p.preset)} · {Object.keys(p.settings).length} settings
+                  {tr("profiles.startsFrom")} {presetName(p.preset)} · {Object.keys(p.settings).length} settings
                 </div>
                 <div className="mt-2 flex flex-wrap gap-2">
                   <button
@@ -107,13 +108,13 @@ export function ChannelProfilesPage() {
                       })
                     }
                   >
-                    Edit
+                    {tr("agents.action_write")}{" "}
                   </button>
                   <Link to="/projects/new" search={{ profile: p.id }} className="btn-secondary text-xs">
-                    New project
+                    {tr("experts.actionConcept")}{" "}
                   </Link>
                   <button type="button" className="btn-ghost text-xs text-red-500" onClick={() => setDeleting(p)}>
-                    Delete
+                    {tr("series.delete")}{" "}
                   </button>
                 </div>
               </div>
@@ -124,15 +125,15 @@ export function ChannelProfilesPage() {
       <ConfirmDialog
         open={Boolean(deleting)}
         danger
-        title={`Delete profile "${deleting?.name}"?`}
-        confirmLabel="Delete"
+        title={tr("profiles.deleteProfileTitle", { name: deleting?.name ?? "" })}
+        confirmLabel={tr("series.delete")}
         onClose={() => setDeleting(null)}
         onConfirm={() => {
           if (deleting) remove.mutate(deleting.id);
           setDeleting(null);
         }}
       >
-        Projects made from it keep their settings and their copy of its logo.
+        {tr("profiles.projectsMadeFromItKeepTheirSettingsAndTheirCopyO")}{" "}
       </ConfirmDialog>
     </div>
   );
@@ -155,7 +156,7 @@ function ProfileEditor({ draft, presets, onDone }: { draft: Draft; presets?: Pre
       const body = { name: d.name.trim(), description: d.description, preset: d.preset, settings: s };
       return d.id ? patch(`/channel-profiles/${d.id}`, body) : post("/channel-profiles", body);
     },
-    { invalidate: [["channel-profiles"]], success: "Profile saved", onSuccess: onDone },
+    { invalidate: [["channel-profiles"]], success: tr("profiles.profileSaved"), onSuccess: onDone },
   );
   const select = <K extends "imageQuality" | "referencePolicy" | "batchPolicy">(
     k: K,
@@ -191,12 +192,12 @@ function ProfileEditor({ draft, presets, onDone }: { draft: Draft; presets?: Pre
   return (
     <div className="mx-auto max-w-4xl space-y-4 p-4 sm:p-6">
       <PageHeader
-        title={d.id ? `Edit ${draft.name}` : "New channel profile"}
-        subtitle="Settings left on “keep” stay as the preset or project has them."
+        title={d.id ? `Edit ${draft.name}` : tr("profiles.newChannelProfile")}
+        subtitle={tr("profiles.settingsLeftOnKeepStayAsThePresetOrProjectHasThe")}
         actions={
           <>
             <button type="button" className="btn-secondary" onClick={onDone}>
-              Cancel
+              {tr("common.cancel")}{" "}
             </button>
             <button
               type="button"
@@ -204,13 +205,13 @@ function ProfileEditor({ draft, presets, onDone }: { draft: Draft; presets?: Pre
               disabled={!d.name.trim() || save.isPending}
               onClick={() => save.mutate()}
             >
-              {save.isPending && <Spinner />} Save profile
+              {save.isPending && <Spinner />} {tr("project.saveProfile")}{" "}
             </button>
           </>
         }
       />
       <section className="card grid gap-3 p-4 sm:grid-cols-2">
-        <Field label="Name">
+        <Field label={tr("world.name")}>
           <input
             className="input"
             maxLength={80}
@@ -219,27 +220,27 @@ function ProfileEditor({ draft, presets, onDone }: { draft: Draft; presets?: Pre
             autoFocus
           />
         </Field>
-        <Field label="Starts from" hint="The preset or template new projects are set up with: type, format, style.">
+        <Field label={tr("profiles.startsFrom")} hint={tr("profiles.thePresetOrTemplateNewProjectsAreSetUpWithTypeFo")}>
           <select
             className="input"
             value={d.preset ?? ""}
             onChange={(e) => setD({ ...d, preset: e.target.value || null })}
           >
-            <option value="">No preset (choose in the wizard)</option>
+            <option value="">{tr("profiles.noPresetChooseInTheWizard")}</option>
             {presets?.presets.map((p) => (
               <option key={p.key} value={p.key}>
-                {p.name}
+                {productionPresetCopy(p, currentLang()).name}
               </option>
             ))}
             {presets?.templates.map((t) => (
               <option key={t.id} value={`template:${t.id}`}>
-                Template: {t.name}
+                {tr("profiles.template")} {t.name}
               </option>
             ))}
           </select>
         </Field>
         <div className="sm:col-span-2">
-          <Field label="Description">
+          <Field label={tr("dashboard.description")}>
             <textarea
               className="input min-h-14"
               maxLength={500}
@@ -251,21 +252,21 @@ function ProfileEditor({ draft, presets, onDone }: { draft: Draft; presets?: Pre
       </section>
 
       <section className="card grid gap-3 p-4 sm:grid-cols-3">
-        <h2 className="font-medium sm:col-span-3">Production</h2>
-        <Field label="Image quality">
+        <h2 className="font-medium sm:col-span-3">{tr("project.production")}</h2>
+        <Field label={tr("project.imageQualityLabel")}>
           {select("imageQuality", [
             ["low", "Low"],
             ["medium", "Medium"],
             ["high", "High"],
           ])}
         </Field>
-        <Field label="References to generate">
+        <Field label={tr("profiles.referencesToGenerate")}>
           {select("referencePolicy", [
             ["all", "All"],
             ["main", "Main cast and recurring places"],
           ])}
         </Field>
-        <Field label="Production runs spend">
+        <Field label={tr("project.productionRunsSpend")}>
           {select("batchPolicy", [
             ["interactive", "Everything now"],
             ["images", "Images in batches"],
@@ -273,7 +274,7 @@ function ProfileEditor({ draft, presets, onDone }: { draft: Draft; presets?: Pre
             ["cheapest", "Everything in batches"],
           ])}
         </Field>
-        <Field label="Target runtime">
+        <Field label={tr("project.targetRuntime")}>
           <select
             className="input"
             value={rt === undefined ? "" : rt === null ? "none" : "set"}
@@ -289,23 +290,23 @@ function ProfileEditor({ draft, presets, onDone }: { draft: Draft; presets?: Pre
             }
           >
             <option value="">{KEEP}</option>
-            <option value="none">No target</option>
-            <option value="set">Aim for a length</option>
+            <option value="none">{tr("profiles.noTarget")}</option>
+            <option value="set">{tr("profiles.aimForALength")}</option>
           </select>
         </Field>
         {rt && (
           <div className="grid grid-cols-2 gap-3 sm:col-span-2 sm:grid-cols-4">
-            <Field label="Minutes">{rtNum("minutes", 1, 600)}</Field>
-            <Field label="Words/min">{rtNum("wordsPerMinute", 80, 260)}</Field>
-            <Field label="Shortest shot (s)">{rtNum("minShotSeconds", 1, 30, 0.5)}</Field>
-            <Field label="Longest shot (s)">{rtNum("maxShotSeconds", 2, 60, 0.5)}</Field>
+            <Field label={tr("project.minutes")}>{rtNum("minutes", 1, 600)}</Field>
+            <Field label={tr("profiles.wordsMin")}>{rtNum("wordsPerMinute", 80, 260)}</Field>
+            <Field label={tr("project.shortestShotS")}>{rtNum("minShotSeconds", 1, 30, 0.5)}</Field>
+            <Field label={tr("project.longestShotS")}>{rtNum("maxShotSeconds", 2, 60, 0.5)}</Field>
           </div>
         )}
       </section>
 
       <section className="card grid gap-3 p-4 sm:grid-cols-2">
-        <h2 className="font-medium sm:col-span-2">Narrator</h2>
-        <Field label="Voice">
+        <h2 className="font-medium sm:col-span-2">{tr("profiles.narrator")}</h2>
+        <Field label={tr("ai.voice")}>
           <select
             className="input"
             value={s.narrationVoice ?? ""}
@@ -322,7 +323,7 @@ function ProfileEditor({ draft, presets, onDone }: { draft: Draft; presets?: Pre
             ))}
           </select>
         </Field>
-        <Field label="Speed (0.5–2×)" hint="Empty keeps the project's.">
+        <Field label={tr("profiles.speed052")} hint={tr("profiles.emptyKeepsTheProjects")}>
           <input
             className="input"
             type="number"

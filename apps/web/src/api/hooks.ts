@@ -1,6 +1,7 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { toast } from "../components/ui.tsx";
+import { tGlobal } from "../i18n/index.tsx";
 import { refreshQueue } from "../lib/coalesce.ts";
 import { get, post } from "./client.ts";
 import type { Meta, SessionUser } from "./types.ts";
@@ -189,11 +190,11 @@ export function useProjectEvents(projectId: string | undefined) {
           )
             toast.action(
               e.failureReason
-                ? `That answer was rejected — ${String(e.kind).replace(/_/g, " ")} is waiting for a corrected one.`
-                : `${String(e.kind).replace(/_/g, " ")} is waiting for your answer. Copy its prompt into your chat and paste the reply back.`,
-              { label: "Open it in Generation", to: `/projects/${projectId}/generation/${e.jobId}` },
+                ? tGlobal("errors.answerRejected", { kind: String(e.kind).replace(/_/g, " ") })
+                : tGlobal("errors.answerWaiting", { kind: String(e.kind).replace(/_/g, " ") }),
+              { label: tGlobal("errors.openInGeneration"), to: `/projects/${projectId}/generation/${e.jobId}` },
             );
-          if (e.type === "export.updated" && e.status === "completed") toast.success("Export ready");
+          if (e.type === "export.updated" && e.status === "completed") toast.success(tGlobal("errors.exportReady"));
           // Removed from the project (or left it in another tab): nothing here is ours to see any more.
           if (
             e.type === "members.updated" &&

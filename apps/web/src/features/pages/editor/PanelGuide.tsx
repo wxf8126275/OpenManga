@@ -6,6 +6,7 @@ import { api, patch, post } from "../../../api/client.ts";
 import { useAction } from "../../../api/hooks.ts";
 import type { EditorPanel } from "../../../api/types.ts";
 import { AssetImage, clsx, Field, Spinner, toast } from "../../../components/ui.tsx";
+import { t } from "../../../i18n/index.tsx";
 import { BoardGuidePicker } from "../../board/BoardPicker.tsx";
 import { DescribePose } from "./DescribePose.tsx";
 import { GuideDrawer } from "./GuideDrawer.tsx";
@@ -28,11 +29,11 @@ export function LayoutGuide({
   const g = panel.guide;
   const guideTool = useAction((tool: "clean" | "lineart") => post(`/panels/${panel.id}/guide/tools`, { tool }), {
     invalidate,
-    success: "Layout guide tidied",
+    success: t("pages.guideTidied"),
   });
   const setGuide = useAction((guide: PanelGuide | null) => patch(`/panels/${panel.id}`, { guide }), {
     invalidate,
-    success: "Layout guide saved",
+    success: t("pages.layoutGuideSaved"),
   });
   const upload = async (file: File) => {
     setUploading(true);
@@ -41,7 +42,7 @@ export function LayoutGuide({
       form.set("file", file);
       form.set("strength", g?.strength ?? "loose");
       await api(`/panels/${panel.id}/guide`, { method: "POST", body: form });
-      toast.success("Layout guide set");
+      toast.success(t("pages.layoutGuideSet"));
       for (const key of invalidate) qc.invalidateQueries({ queryKey: key });
     } catch (e) {
       toast.error(e);
@@ -51,18 +52,13 @@ export function LayoutGuide({
   };
   return (
     <fieldset disabled={locked} className="space-y-2 rounded-lg border border-[var(--border)] p-2">
-      <div className="label mb-0">Layout guide</div>
-      <p className="muted text-xs">
-        A rough sketch, stick-figure pose or thumbnail. Generate and Regenerate send it as a reference for composition,
-        framing and poses only: its drawing style is ignored, and faces and outfits still come from the approved
-        references. Masked edits do not use it. With a prompt override the image is still sent, but only your text
-        describes it.
-      </p>
+      <div className="label mb-0">{t("pages.layoutGuide")}</div>
+      <p className="muted text-xs">{t("pages.aRoughSketchStickFigurePoseOrThumbnailGenerateAn")} </p>
       <div className="flex items-center gap-2">
         {g && (
           <AssetImage
             assetId={g.assetId}
-            alt="Layout guide"
+            alt={t("pages.layoutGuide")}
             fit="contain"
             className="size-20 shrink-0 rounded border border-[var(--border)]"
           />
@@ -74,7 +70,8 @@ export function LayoutGuide({
               (uploading || locked) && "pointer-events-none opacity-50",
             )}
           >
-            {uploading ? <Spinner /> : <ImagePlus className="size-3.5" />} {g ? "Replace sketch" : "Upload sketch"}
+            {uploading ? <Spinner /> : <ImagePlus className="size-3.5" />}{" "}
+            {g ? t("pages.replaceSketch") : t("pages.uploadSketch")}
             <input
               type="file"
               className="sr-only"
@@ -93,7 +90,7 @@ export function LayoutGuide({
             disabled={uploading || locked}
             onClick={() => setDrawing(true)}
           >
-            <PencilLine className="size-3.5" /> {g ? "Edit drawing" : "Draw guide"}
+            <PencilLine className="size-3.5" /> {g ? t("pages.editDrawing") : t("pages.drawGuide")}
           </button>
           {g && (
             <>
@@ -101,19 +98,19 @@ export function LayoutGuide({
                 type="button"
                 className="btn-secondary text-xs"
                 disabled={uploading || locked || guideTool.isPending}
-                title="Grey paper and smudges to white, strokes to solid black"
+                title={t("pages.greyPaperAndSmudgesToWhiteStrokesToSolidBlack")}
                 onClick={() => guideTool.mutate("clean")}
               >
-                Clean up
+                {t("pages.cleanUp")}{" "}
               </button>
               <button
                 type="button"
                 className="btn-secondary text-xs"
                 disabled={uploading || locked || guideTool.isPending}
-                title="Keep only the lines of the picture"
+                title={t("pages.keepOnlyTheLinesOfThePicture")}
                 onClick={() => guideTool.mutate("lineart")}
               >
-                Line art
+                {t("pages.lineArt")}{" "}
               </button>
             </>
           )}
@@ -130,31 +127,31 @@ export function LayoutGuide({
               disabled={setGuide.isPending}
               onClick={() => setGuide.mutate(null)}
             >
-              <Trash2 className="size-3.5" /> Remove
+              <Trash2 className="size-3.5" /> {t("project.remove")}{" "}
             </button>
           )}
         </div>
       </div>
       {g && (
-        <Field label="How closely to follow it">
+        <Field label={t("pages.howCloselyToFollowIt")}>
           <select
             className="input text-xs"
             value={g.strength}
             onChange={(e) => setGuide.mutate({ ...g, strength: e.target.value as PanelGuide["strength"] })}
           >
-            <option value="loose">Loosely: the panel description wins where they differ</option>
-            <option value="strict">Strictly: keep its composition, framing and poses</option>
+            <option value="loose">{t("pages.looselyThePanelDescriptionWinsWhereTheyDiffer")}</option>
+            <option value="strict">{t("pages.strictlyKeepItsCompositionFramingAndPoses")}</option>
           </select>
         </Field>
       )}
       {g && (
-        <Field label="Pose, in words (optional)">
+        <Field label={t("pages.poseInWordsOptional")}>
           <textarea
             key={`${panel.id}-${g.pose ?? ""}`}
             className="input text-xs"
             rows={2}
             maxLength={800}
-            placeholder="e.g. one figure standing centred, full body, facing the viewer, hands on hips"
+            placeholder={t("pages.guidePlaceholder")}
             defaultValue={g.pose ?? ""}
             onBlur={(e) => {
               const pose = e.target.value.trim();
