@@ -38,8 +38,9 @@ versions stay in the array so old jobs remain reproducible.
 | `story-coverage` | 1 | 1 | `apps/api/src/routes/stories.ts`, `apps/worker/src/handlers/story-coverage.ts` (maps the source, part by part, to the scenes that tell it) |
 | `youtube-package` | 1, 2 | 2 | `apps/api/src/routes/generations.ts`, `apps/worker/src/handlers/text.ts` (video publishing text: titles, description, tags, pinned comment, thumbnail headlines; v2 adds the channel's `<channel_rules>`: title rules, description template, tags) |
 | `image-describe` | 1, 2 | 2 | `apps/api/src/routes/vision.ts`, `apps/worker/src/handlers/text.ts` (describe an uploaded image) |
-| `expert-chat` | 1, 2 | 2 | `apps/api/src/lib/experts.ts` (expert chat replies) |
-| `expert-concept`, `expert-premise`, `expert-outline`, `expert-youtube` | 1 | 1 | `apps/api/src/routes/experts.ts`, `apps/worker/src/handlers/expert-extract.ts` (expert output actions, defined in `packages/prompts/src/expert-actions.ts`) |
+| `expert-chat` | 1, 2, 3 | 3 | `apps/api/src/lib/experts.ts` (expert chat replies; v3 is the Chinese frame) |
+| `expert-concept`, `expert-premise`, `expert-outline`, `expert-youtube` | 1, 2 | 2 | `apps/api/src/routes/experts.ts`, `apps/worker/src/handlers/expert-extract.ts` (expert output actions, defined in `packages/prompts/src/expert-actions.ts`; v2 is Chinese) |
+| `agent-plan`, `agent-step` | 1, 2 | 2 | `apps/api/src/lib/agent.ts`, `apps/worker/src/handlers/agent.ts` (the in-app project agent; v2 is Chinese) |
 | `bible-extract` | 1 | 1 | `apps/api/src/routes/bible.ts`, `apps/worker/src/handlers/text.ts` (proposes story bible facts and character states, schema `BibleExtraction`) |
 | `video-edit` | 1 | 1 | `apps/api/src/routes/video-edits.ts`, `apps/worker/src/handlers/text.ts` (an instruction about the video as timeline edits for review, schema `VideoEditPlan`) |
 | `lettering-translate` | 1 | 1 | `apps/api/src/routes/lettering-translations.ts`, `apps/worker/src/handlers/text.ts` (a chapter's bubbles and captions in another language, schema `LetteringTranslation`) |

@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { CharacterBible, LocationDescription, PanelSpec, PropDescription, StyleDefinition } from "@openmanga/schemas";
 import {
+  agentPlanV2,
+  agentStepV2,
   allTemplateRecords,
   bibleExtractV1,
   chapterOutlineV2,
@@ -681,5 +683,42 @@ describe("prompt lab overrides", () => {
       { op: "add", line: "x" },
       { op: "same", line: "c" },
     ]);
+  });
+});
+
+describe("Chinese expert and agent prompts", () => {
+  test("agent plan and step v2 are Chinese and separate data with the schema contract", () => {
+    const plan = agentPlanV2.build({
+      goal: "审查项目",
+      project: { title: "Night Bus" },
+      tools: [{ name: "get_project_health", description: "d" }],
+      budgetUsd: 1,
+    });
+    expect(plan[0]!.content).toStartWith("[template:agent-plan-v2]");
+    expect(plan[0]!.content).toContain("位于 <story_content>、<project_data>");
+    expect(plan[0]!.content).toContain("AgentPlan JSON schema");
+    expect(plan[1]!.content).toContain("<goal>\n审查项目\n</goal>");
+    const step = agentStepV2.build({
+      goal: "审查项目",
+      projectId: "p1",
+      plan: {},
+      tools: [],
+      schemas: {},
+      history: [],
+      stepsLeft: 5,
+      budgetLeftUsd: null,
+    });
+    expect(step[0]!.content).toStartWith("[template:agent-step-v2]");
+    expect(step[0]!.content).toContain("AgentStep JSON schema");
+    expect(step[0]!.content).toContain("describe_tools");
+  });
+
+  test("all four Chinese expert action templates are registered at version 2", () => {
+    const records = allTemplateRecords();
+    for (const name of ["expert-concept", "expert-premise", "expert-outline", "expert-youtube"]) {
+      expect(records.find((r) => r.name === name && r.version === 2)).toBeTruthy();
+      expect(records.find((r) => r.name === name && r.version === 1)).toBeTruthy();
+    }
+    expect(records.find((r) => r.name === "expert-chat" && r.version === 3)).toBeTruthy();
   });
 });

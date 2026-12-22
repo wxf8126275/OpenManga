@@ -12,7 +12,7 @@ import {
   userServices,
 } from "@openmanga/db";
 import { PRIORITY } from "@openmanga/domain";
-import { agentPlanV1, agentStepV1 } from "@openmanga/prompts";
+import { agentPlanV2, agentStepV2 } from "@openmanga/prompts";
 import type { AgentPlan, AgentStep } from "@openmanga/schemas";
 import { z } from "zod";
 import type { Deps } from "../context.ts";
@@ -89,7 +89,7 @@ export async function projectSpendUsd(deps: Deps, projectId: string) {
 }
 
 async function queueThinking(deps: Deps, run: Run, phase: "plan" | "step", prompt: unknown) {
-  const tpl = phase === "plan" ? agentPlanV1 : agentStepV1;
+  const tpl = phase === "plan" ? agentPlanV2 : agentStepV2;
   const job = await deps.db.transaction((tx) =>
     deps.jobs.createGenerationJob(tx, {
       projectId: run.projectId,

@@ -27,9 +27,26 @@ import {
   VideoEditPlan,
   YoutubePackage,
 } from "@openmanga/schemas";
-import { expertConceptV1, expertOutlineV1, expertPremiseV1, expertYoutubeV1 } from "./expert-actions.ts";
-import { expertChatV1, expertChatV2 } from "./experts.ts";
-import { DATA_RULE, defineTextTemplate, schemaInstructions, templateHeader, untrusted } from "./text-templates.ts";
+import {
+  expertConceptV1,
+  expertConceptV2,
+  expertOutlineV1,
+  expertOutlineV2,
+  expertPremiseV1,
+  expertPremiseV2,
+  expertYoutubeV1,
+  expertYoutubeV2,
+} from "./expert-actions.ts";
+import { expertChatV1, expertChatV2, expertChatV3 } from "./experts.ts";
+import {
+  DATA_RULE,
+  DATA_RULE_ZH,
+  defineTextTemplate,
+  schemaInstructions,
+  schemaInstructionsZh,
+  templateHeader,
+  untrusted,
+} from "./text-templates.ts";
 
 export const storyAnalysisV1 = defineTextTemplate<{
   story: string;
@@ -762,6 +779,100 @@ export const agentStepV1 = defineTextTemplate<{
   },
 });
 
+const AGENT_RULES_ZH = [
+  "你是 OpenManga 中的项目代理；OpenManga 是一个把故事制作成漫画、条漫和旁白视频的工作室。你代表已登录用户在一个项目内工作，使用的工具与外部代理相同。你的所有操作都会被记录并展示给用户。",
+  "严格停留在目标范围内：只做目标要求的事，不做别的。当目标要求不要动某样东西时，绝不要调用会改动它的工具。除非目标明确要求删除，否则绝不要删除任何内容。",
+  "先读后改：在动手前先用读取类工具查看项目状态。",
+  "有些调用需要等待用户批准。这不是错误，下一步会看到其结果。当用户拒绝某个操作时，尊重该决定，不要试图绕道执行。",
+  "遵守预算：消耗服务商额度的操作（绘图、AI 文本、云端语音）都会计入预算。预算快用完时，停下来并说明还剩多少。",
+];
+
+/** agent-plan v2: the plan prompt in Simplified Chinese. */
+export const agentPlanV2 = defineTextTemplate<{
+  goal: string;
+  project: Record<string, unknown>;
+  tools: AgentTool[];
+  budgetUsd: number | null;
+  /** The previous plan and what the user said about it, when they sent it back. */
+  revision?: { plan: unknown; feedback: string } | null;
+}>({
+  name: "agent-plan",
+  version: 2,
+  description: "The in-app project agent's plan for a goal, approved by the user before it runs.",
+  system: [
+    templateHeader("agent-plan", 2),
+    ...AGENT_RULES_ZH,
+    "现在制定计划：按顺序列出你将采取的步骤，每一步写明要调用的工具（只能使用工具目录中的名称）。在目标允许范围内尽量简短。估算将要花费多少，并指出用户在批准前应了解的任何风险。",
+    DATA_RULE_ZH,
+    schemaInstructionsZh("AgentPlan", AgentPlan),
+  ].join("\n\n"),
+  build(i) {
+    return [
+      { role: "system", content: this.system },
+      {
+        role: "user",
+        content: [
+          untrusted("goal", i.goal),
+          untrusted("project_data", JSON.stringify({ project: i.project, budgetUsd: i.budgetUsd })),
+          untrusted("tool_catalogue", JSON.stringify(i.tools)),
+          i.revision ? untrusted("plan_feedback", JSON.stringify(i.revision)) : "",
+        ]
+          .filter(Boolean)
+          .join("\n\n"),
+      },
+    ];
+  },
+});
+
+/** agent-step v2: the next-step prompt in Simplified Chinese. */
+export const agentStepV2 = defineTextTemplate<{
+  goal: string;
+  projectId: string;
+  plan: unknown;
+  tools: AgentTool[];
+  /** Input schemas of the tools the plan names, and of any the agent asked about with describe_tools. */
+  schemas: Record<string, unknown>;
+  history: unknown[];
+  stepsLeft: number;
+  budgetLeftUsd: number | null;
+}>({
+  name: "agent-step",
+  version: 2,
+  description: "The in-app project agent's next move: one tool call, or done with a summary.",
+  system: [
+    templateHeader("agent-step", 2),
+    ...AGENT_RULES_ZH,
+    "你正在执行用户已批准的计划。选择接下来要进行的单个工具调用，参数必须符合该工具的输入 schema；或者结束。所有项目工具都需要传入本项目的 id。历史记录展示你已做的每次调用及其返回结果（结果可能被截断）。",
+    "要查看未列在 schemas 中的工具输入 schema，请调用 describe_tools 工具并传入 { names: [..] }；该调用不消耗费用。",
+    "当目标已达成，或无法继续时（某一步被拒绝、预算或步数耗尽），设置 done=true，action 留空，并写出总结：做了什么、没做什么，以及用户接下来可能想做什么。",
+    DATA_RULE_ZH,
+    schemaInstructionsZh("AgentStep", AgentStep),
+  ].join("\n\n"),
+  build(i) {
+    return [
+      { role: "system", content: this.system },
+      {
+        role: "user",
+        content: [
+          untrusted("goal", i.goal),
+          untrusted(
+            "run_state",
+            JSON.stringify({
+              projectId: i.projectId,
+              plan: i.plan,
+              stepsLeft: i.stepsLeft,
+              budgetLeftUsd: i.budgetLeftUsd,
+            }),
+          ),
+          untrusted("tool_catalogue", JSON.stringify(i.tools)),
+          untrusted("tool_schemas", JSON.stringify(i.schemas)),
+          untrusted("history", JSON.stringify(i.history)),
+        ].join("\n\n"),
+      },
+    ];
+  },
+});
+
 export const socialCopyV1 = defineTextTemplate<{
   project: { title: string; description: string; language: string };
   items: { id: string; kind: string; label: string; quote?: string; narration: string }[];
@@ -1448,10 +1559,15 @@ export const storyCoverageV1 = defineTextTemplate<{
 export const TEXT_TEMPLATES = [
   expertChatV1,
   expertChatV2,
+  expertChatV3,
   expertConceptV1,
   expertPremiseV1,
   expertOutlineV1,
   expertYoutubeV1,
+  expertConceptV2,
+  expertPremiseV2,
+  expertOutlineV2,
+  expertYoutubeV2,
   storyAnalysisV1,
   storyAnalysisV2,
   storyAnalysisV3,
@@ -1472,6 +1588,8 @@ export const TEXT_TEMPLATES = [
   panelCheckV1,
   agentPlanV1,
   agentStepV1,
+  agentPlanV2,
+  agentStepV2,
   storyRewriteV1,
   adScriptV1,
   youtubePackageV1,

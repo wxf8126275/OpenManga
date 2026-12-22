@@ -23,7 +23,7 @@ import {
   sql,
 } from "@openmanga/db";
 import type { Logger } from "@openmanga/logger";
-import { expertChatV2 as expertChat, splitImagePrompt, styleSection } from "@openmanga/prompts";
+import { expertChatV3 as expertChat, splitImagePrompt, styleSection } from "@openmanga/prompts";
 import type { EventBus } from "@openmanga/queue";
 import type { AssetService } from "./assets.ts";
 import type { JobService } from "./jobs.ts";

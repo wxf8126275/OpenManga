@@ -64,7 +64,7 @@ test("the built-in experts are offered, each with a prompt and openers", async (
 
 test("a chat about a project answers with the project in view, and is kept to come back to", async () => {
   const chat = await newChat("title-doctor", projectId);
-  expect(chat.systemPrompt).toContain("You are the Title Doctor");
+  expect(chat.systemPrompt).toContain("标题医生");
   await send(chat.id, { text: "Better titles for chapter 1?" });
   const messages = await settled(chat.id);
   expect(messages.map((m) => [m.role, m.status])).toEqual([
@@ -142,8 +142,8 @@ test("with no key, the reply waits for an answer pasted from any chat", async ()
   const waiting = (await settled(chat.id)).at(-1)!;
   expect(waiting.status).toBe("awaiting_input");
   // The whole conversation, ready to copy: the frame, the expert, and the question.
-  expect(waiting.prompt).toContain("YOUR ROLE:");
-  expect(waiting.prompt).toContain("development scout");
+  expect(waiting.prompt).toContain("你的角色：");
+  expect(waiting.prompt).toContain("选题开发侦察员");
   expect(waiting.prompt).toContain("Premises for a heist story");
   // Nothing else is sent while it waits.
   await alice.post(`/api/expert-chats/${chat.id}/messages`, { text: "and another" }, 409);
@@ -274,7 +274,7 @@ test("a chat about a project gets its art style, and its images draw named chara
   await send(asked.id, { text: "Design Doyun's rival", ai: { manual: true } });
   const waiting = (await settled(asked.id)).at(-1)!;
   expect(waiting.prompt).toContain('"artStyle":');
-  expect(waiting.prompt).toContain("[template:expert-chat-v2]");
+  expect(waiting.prompt).toContain("[template:expert-chat-v3]");
 
   // Naming him in the image prompt sends his approved reference with it.
   const chat = await newChat("thumbnail-designer", projectId);
