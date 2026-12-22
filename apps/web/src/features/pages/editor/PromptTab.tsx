@@ -68,7 +68,7 @@ export function PromptInspector({ panelId, open, onClose }: { panelId: string; o
                 [
                   t("pages.inspectorCharacters"),
                   d.characters
-                    .map((c) => `${c.name} v${c.versionNumber}${c.hasReference ? "" : " (no approved ref)"}`)
+                    .map((c) => `${c.name} v${c.versionNumber}${c.hasReference ? "" : t("pages.noApprovedRef")}`)
                     .join(", ") || "none",
                 ],
               ]}
@@ -80,8 +80,9 @@ export function PromptInspector({ panelId, open, onClose }: { panelId: string; o
               </div>
               <p className="muted mb-2 text-xs">
                 {t("pages.canonicalReferencesStayFullResolutionRequestsSen")} {meta?.referenceDefaults.maxWidth ?? 192}×
-                {meta?.referenceDefaults.maxHeight ?? 288}, fit {meta?.referenceDefaults.fit ?? "inside"}). A layout
-                guide is the exception: it goes as a lossless PNG up to 1024 px, so the pose's thin strokes survive.
+                {meta?.referenceDefaults.maxHeight ?? 288}
+                {t("pages.fit")} {meta?.referenceDefaults.fit ?? "inside"}
+                {t("pages.aLayoutGuideIsTheExceptionItGoesAsALosslessPNGUp")}
               </p>
               <ul className="space-y-2">
                 {d.references.map((r) => (
@@ -96,7 +97,7 @@ export function PromptInspector({ panelId, open, onClose }: { panelId: string; o
                         #{r.index} {r.label}
                       </div>
                       <div className="muted">
-                        {r.role.replace("_", " ")} · canonical {r.canonicalWidth}×{r.canonicalHeight}
+                        {r.role.replace("_", " ")} {t("pages.canonical")} {r.canonicalWidth}×{r.canonicalHeight}
                       </div>
                     </div>
                   </li>

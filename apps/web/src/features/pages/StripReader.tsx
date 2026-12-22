@@ -149,7 +149,7 @@ export function StripReaderPage() {
                   className="absolute inset-x-0 flex items-center justify-center bg-[var(--panel-2)] text-xs"
                   style={{ top: place.top * scale, height: block.height * scale }}
                 >
-                  {t("reader.panel")} {block.order} has no artwork yet
+                  {t("reader.panel")} {block.order} {t("pages.hasNoArtworkYet")}
                 </div>
               );
             })}
@@ -158,7 +158,9 @@ export function StripReaderPage() {
       </div>
       {d && layout && (
         <p className="muted mt-3 text-center text-xs">
-          {d.blocks.length} panels · {layout.height}px tall at {d.width}px wide
+          {d.blocks.length} {t("pages.panels")} {layout.height}
+          {t("pages.pxTallAt")} {d.width}
+          {t("pages.pxWide")}
         </p>
       )}
     </div>

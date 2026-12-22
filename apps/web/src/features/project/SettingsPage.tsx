@@ -30,6 +30,7 @@ import {
   toast,
   useAutosave,
 } from "../../components/ui.tsx";
+import * as omI18n from "../../i18n/index.tsx";
 import { t as tr } from "../../i18n/index.tsx";
 import { useAiOptions } from "../ai/AiPicker.tsx";
 import { EdgePicker } from "../pages/EdgePicker.tsx";
@@ -524,7 +525,14 @@ export function LetteringSection({
         </label>
         <span className="flex items-center gap-2">
           {tr("project.maxBoxWidthOfPage")}{" "}
-          {n(Math.round(l.maxWidth * 100), (v) => onChange({ ...cur, maxWidth: v / 100 }), 10, 100, 1, "Max box width")}
+          {n(
+            Math.round(l.maxWidth * 100),
+            (v) => onChange({ ...cur, maxWidth: v / 100 }),
+            10,
+            100,
+            1,
+            omI18n.t("project.maxBoxWidth"),
+          )}
         </span>
       </div>
       <div className="overflow-x-auto">
@@ -846,8 +854,8 @@ function ConsistencySection({
         />
       </Field>
       <p className="muted text-xs">
-        {tr("project.regenerateUpToBudgetRedrawsAFailingPanelUntilItP")} {MAX_AUTO_REGENERATIONS} times in a row, while
-        the project's automatic redraws have cost less than this budget. The project budget still applies.
+        {tr("project.regenerateUpToBudgetRedrawsAFailingPanelUntilItP")} {MAX_AUTO_REGENERATIONS}{" "}
+        {omI18n.t("project.timesInARowWhileTheProjectsAutomaticRedrawsHaveC")}
       </p>
       {!creds.length ? (
         <p className="text-xs text-amber-600">{tr("project.addAnAPIKeyWithAVisionModelInAccountAIProvidersT")} </p>
@@ -961,10 +969,11 @@ function RuntimeSection({
                     </td>
                   )}
                   <td className="py-1 pr-2">
-                    {c.planned.pages} pages · {c.planned.panels} panels
+                    {c.planned.pages} {omI18n.t("project.pages")} {c.planned.panels} {omI18n.t("pages.nounPanels")}
                   </td>
                   <td className="py-1 pr-2">
-                    {c.narrationWords} words · ≈{c.estimatedMinutes} min
+                    {c.narrationWords} {omI18n.t("project.words")}
+                    {c.estimatedMinutes} {omI18n.t("project.min")}
                   </td>
                 </tr>
               ))}
@@ -972,13 +981,16 @@ function RuntimeSection({
           </table>
           {report.data.neededChapters && report.data.chapters.length < report.data.neededChapters && (
             <p className="mt-2 rounded-md bg-amber-500/10 p-2 text-xs text-amber-700 dark:text-amber-300">
-              {tr("project.thisLengthNeedsAbout")} {report.data.neededChapters} chapters so that each fits one chapter
-              plan; the project has {report.data.chapters.length}. Analyse the story again (the analysis now aims for
-              that many), split long chapters, or choose longer shots.
+              {tr("project.thisLengthNeedsAbout")} {report.data.neededChapters}{" "}
+              {omI18n.t("project.chaptersSoThatEachFitsOneChapterPlanTheProjectHa")} {report.data.chapters.length}
+              {omI18n.t("project.analyseTheStoryAgainTheAnalysisNowAimsForThatMan")}
             </p>
           )}
           <p className="muted mt-2 text-xs">
-            {tr("project.narrationSoFarAddsUpToAbout")} <strong>{report.data.estimatedMinutes} min</strong>
+            {tr("project.narrationSoFarAddsUpToAbout")}{" "}
+            <strong>
+              {report.data.estimatedMinutes} {omI18n.t("project.min")}
+            </strong>
             {saved ? ` of the ${saved.minutes} min target` : ""}.
           </p>
         </div>
@@ -1026,7 +1038,7 @@ function SaveProfile({ projectId, defaultName }: { projectId: string; defaultNam
   const [name, setName] = useState("");
   const save = useAction(() => post(`/projects/${projectId}/channel-profile`, { name: name.trim() || defaultName }), {
     invalidate: [["channel-profiles"]],
-    success: "Profile saved: edit it under Profiles, or start a new project from it",
+    success: omI18n.t("project.profileSavedEditItUnderProfilesOrStartANewProjec"),
     onSuccess: () => setName(""),
   });
   return (

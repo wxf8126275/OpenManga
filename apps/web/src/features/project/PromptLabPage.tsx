@@ -4,6 +4,7 @@ import { get, post } from "../../api/client.ts";
 import { qk, useAction } from "../../api/hooks.ts";
 import type { ChapterListItem } from "../../api/types.ts";
 import { clsx, ErrorBox, Field, fmt, PageHeader, Spinner } from "../../components/ui.tsx";
+import * as omI18n from "../../i18n/index.tsx";
 import { t as tr } from "../../i18n/index.tsx";
 import { useProjectId } from "./ProjectLayout.tsx";
 
@@ -185,7 +186,7 @@ function Editor({ projectId, t, invalidate }: { projectId: string; t: Template; 
           onClick={() => save.mutate()}
         >
           {tr("project.saveAsV")}
-          {(t.versions[0]?.version ?? 0) + 1} and use it
+          {(t.versions[0]?.version ?? 0) + 1} {omI18n.t("project.andUseIt")}
         </button>
       </div>
       {preview && (

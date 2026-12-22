@@ -113,11 +113,11 @@ function aspectText(v: unknown): string {
 }
 
 const TARGETS = [
-  ["character", "Character"],
-  ["outfit", "Outfit"],
-  ["location", "Location"],
-  ["prop", "Prop"],
-  ["style", "Project style"],
+  ["character", t("pages.characterFallback")],
+  ["outfit", t("project.checkOutfit")],
+  ["location", t("project.checkLocation")],
+  ["prop", t("route.prop")],
+  ["style", t("board.projectStyle")],
 ] as const;
 
 function BoardCard({ item, projectId }: { item: BoardItem; projectId: string }) {
@@ -185,7 +185,10 @@ function BoardCard({ item, projectId }: { item: BoardItem; projectId: string }) 
       </div>
       {d && !summaries.length && (
         <div className="flex items-center gap-1 text-xs">
-          <StatusChip status={d.status} /> <span className="muted">describing {d.aspects.join(", ")}</span>
+          <StatusChip status={d.status} />{" "}
+          <span className="muted">
+            {t("board.describing")} {d.aspects.join(", ")}
+          </span>
         </div>
       )}
       {summaries.map(([a, s]) => (

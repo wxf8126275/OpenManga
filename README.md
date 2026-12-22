@@ -4,6 +4,8 @@
 
 <h1 align="center">OpenManga</h1>
 
+<p align="center"><a href="README.zh-CN.md">中文文档</a></p>
+
 <p align="center"><strong>Self-hosted studio that turns a story into a consistent AI-illustrated comic, webtoon or
 narrated video.</strong></p>
 

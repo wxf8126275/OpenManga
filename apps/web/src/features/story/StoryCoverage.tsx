@@ -107,8 +107,8 @@ export function StoryCoverage({
       ) : (
         <div className="space-y-4">
           <p className="muted text-sm">
-            {t("story.revision")} {r.revisionNumber}, {fmt.num(r.paragraphs.length)} paragraphs in {r.parts} part(s),
-            checked {fmt.ago(r.finishedAt)}.
+            {t("story.revision")} {r.revisionNumber}, {fmt.num(r.paragraphs.length)} {t("story.paragraphsIn")} {r.parts}{" "}
+            {t("story.partSChecked")} {fmt.ago(r.finishedAt)}.
             {data?.stale?.story && <span className="text-amber-600"> {t("story.theStoryWasRevisedSince")}</span>}
             {data?.stale?.plan && <span className="text-amber-600"> {t("story.thePlanChangedSince")}</span>}
           </p>

@@ -15,14 +15,14 @@ import {
   youtubeReach,
   youtubeSnapshots,
 } from "@openmanga/db";
-import { first48Curve, isShortsUrl, parseYouTubeVideoId } from "@openmanga/domain";
+import { first48Curve, isShortsUrl, localizeServerMessage, parseYouTubeVideoId } from "@openmanga/domain";
 import { YouTubeError, type YoutubeChannelRow, type YtVideo } from "@openmanga/services";
 import type { Context } from "hono";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { AppEnv } from "../context.ts";
 import { projectAccess } from "../lib/access.ts";
-import { ApiError, badRequest, body, conflict, notFound, query, user, uuidParam } from "../lib/http.ts";
+import { ApiError, badRequest, body, conflict, notFound, query, requestLang, user, uuidParam } from "../lib/http.ts";
 import { rateLimit } from "../lib/middleware.ts";
 import { doc } from "../lib/openapi.ts";
 
@@ -165,7 +165,10 @@ youtubeAccountRoutes.get("/oauth/callback", async (c) => {
   const back = (params: Record<string, string>) =>
     c.redirect(deps.urls.appUrl((st?.returnTo ?? "/account").replace(/^\//, ""), params));
   // The state is single use and bound to the account that started the flow: a link from someone else does nothing.
-  if (!st || st.userId !== user(c).id) return back({ youtube_error: "This connection attempt expired; try again." });
+  if (!st || st.userId !== user(c).id)
+    return back({
+      youtube_error: localizeServerMessage("This connection attempt expired; try again.", requestLang(c)),
+    });
   if (q.error || !q.code)
     return back({ youtube_error: q.error === "access_denied" ? "Access was not granted." : q.error || "No code" });
   try {

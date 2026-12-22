@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { and, assets, eq, exportsTable, like } from "@openmanga/db";
+import { and, assets, eq, exportsTable, like, projects } from "@openmanga/db";
 import { ProviderError } from "@openmanga/domain";
 import { UnrecoverableError } from "@openmanga/queue";
 import {
@@ -35,6 +35,10 @@ export async function publishToZernio(deps: WorkerDeps, job: Job, progress: (p: 
       ),
     );
   if (!file) throw new UnrecoverableError("The video was deleted. Render it again, then publish.");
+  const [project] = await deps.db
+    .select({ language: projects.language })
+    .from(projects)
+    .where(eq(projects.id, job.projectId));
   // Only messages written for the user become the job's failure reason; anything else (a database or storage
   // error) is logged and shown as the generic "Publishing failed" text.
   const fail = (e: unknown): never => {
@@ -50,7 +54,11 @@ export async function publishToZernio(deps: WorkerDeps, job: Job, progress: (p: 
     const url = await uploadZernioVideo(cred.apiKey, file.name, Bun.file(path)).catch(fail);
     // Last moment a cancel takes effect: after this the post exists.
     await progress(0.7);
-    const post = await publishZernioPost(cred.apiKey, zernioPostBody(o, url, job.id), job.id).catch(fail);
+    const post = await publishZernioPost(
+      cred.apiKey,
+      zernioPostBody({ ...o, language: project?.language ?? null }, url, job.id),
+      job.id,
+    ).catch(fail);
     return { zernio: post };
   });
 }

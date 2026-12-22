@@ -145,7 +145,7 @@ export function CastPage() {
                 <StatusChip status={c.referenceStatus} label={`ref: ${c.referenceStatus}`} />
                 {c.sourceId && (
                   <span className="chip" title={t("cast.followsTheSeriesLibraryChangeItThereThenSync")}>
-                    from series
+                    {t("cast.fromSeries")}
                   </span>
                 )}
                 {c.staleReferences > 0 && (
@@ -153,7 +153,7 @@ export function CastPage() {
                     className="chip bg-amber-500/15 text-amber-600"
                     title={t("cast.referenceMadeFromAnOlderDescription")}
                   >
-                    stale ref
+                    {t("cast.staleRef")}
                   </span>
                 )}
                 {c.contentWarnings > 0 && (
@@ -168,7 +168,7 @@ export function CastPage() {
               </div>
               {c.aliases.length > 0 && (
                 <div className="muted truncate text-xs" title={c.aliases.map((a) => a.alias).join(", ")}>
-                  aka {c.aliases.map((a) => a.alias).join(", ")}
+                  {t("cast.aka")} {c.aliases.map((a) => a.alias).join(", ")}
                 </div>
               )}
               {trash && (
@@ -256,7 +256,7 @@ function AddCharacterModal({ open, onClose, projectId }: { open: boolean; onClos
       }
     >
       <div className="grid gap-3 sm:grid-cols-2">
-        {text("name", "Name")}
+        {text("name", t("world.name"))}
         <label className="block">
           <span className="label">{t("project.role")}</span>
           <select className="input" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}>
@@ -267,12 +267,12 @@ function AddCharacterModal({ open, onClose, projectId }: { open: boolean; onClos
             ))}
           </select>
         </label>
-        {text("genderPresentation", "Gender presentation")}
-        {text("ageRange", "Age range")}
-        {text("hair", "Hair")}
-        {text("eyes", "Eyes")}
-        {text("build", "Build")}
-        {text("wardrobe", "Default wardrobe")}
+        {text("genderPresentation", t("cast.genderPresentation"))}
+        {text("ageRange", t("cast.ageRange"))}
+        {text("hair", t("cast.hair"))}
+        {text("eyes", t("cast.eyes"))}
+        {text("build", t("story.build"))}
+        {text("wardrobe", t("cast.defaultWardrobe"))}
         <div className="sm:col-span-2">
           <span className="label">{t("cast.aliases")}</span>
           <TagInput

@@ -109,7 +109,7 @@ export function MembersDialog({ projectId, open, onClose }: { projectId: string;
                   {m.userId === me?.id && <span className="muted font-normal"> {t("project.you")}</span>}
                 </div>
                 <div className="muted truncate text-xs">
-                  @{m.username} · joined {fmt.ago(m.createdAt)}
+                  @{m.username} {t("project.joined")} {fmt.ago(m.createdAt)}
                 </div>
               </div>
               {manage && m.role !== "owner" ? (
@@ -150,7 +150,7 @@ export function MembersDialog({ projectId, open, onClose }: { projectId: string;
                   <div className="mr-auto min-w-0">
                     <div className="truncate">{i.email ?? `@${i.username}`}</div>
                     <div className="muted text-xs">
-                      <span className="capitalize">{i.role}</span> · expires {fmt.date(i.expiresAt)}
+                      <span className="capitalize">{i.role}</span> {t("dashboard.expires")} {fmt.date(i.expiresAt)}
                     </div>
                   </div>
                   <button

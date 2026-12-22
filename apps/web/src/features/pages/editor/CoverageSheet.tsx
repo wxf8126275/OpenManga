@@ -3,7 +3,7 @@ import { useState } from "react";
 import { get, post } from "../../../api/client.ts";
 import { qk, useAction } from "../../../api/hooks.ts";
 import { AssetImage, clsx, Spinner, StatusChip } from "../../../components/ui.tsx";
-import { t } from "../../../i18n/index.tsx";
+import { serverText, t } from "../../../i18n/index.tsx";
 import { AiChip, useAiBody } from "../../ai/AiPicker.tsx";
 
 type Sheet = { jobId: string; status: string; failureReason: string | null; assetId: string | null; createdAt: string };
@@ -67,7 +67,7 @@ export function CoverageSheet({ panelId, pageId, locked }: { panelId: string; pa
         {sheet && !sheet.assetId && (
           <div className="flex items-center gap-2">
             <StatusChip status={sheet.status} />
-            {sheet.failureReason && <span className="muted">{sheet.failureReason}</span>}
+            {sheet.failureReason && <span className="muted">{serverText(sheet.failureReason)}</span>}
           </div>
         )}
         {sheet?.assetId && (
@@ -110,7 +110,7 @@ export function CoverageSheet({ panelId, pageId, locked }: { panelId: string; pa
                 disabled={!picked.length || use.isPending}
                 onClick={() => use.mutate("new")}
               >
-                {t("story.add")} {picked.length || ""} as new panels
+                {t("story.add")} {picked.length || ""} {t("pages.asNewPanels")}
               </button>
             </div>
           </>

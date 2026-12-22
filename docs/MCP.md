@@ -1,5 +1,7 @@
 # MCP: letting AI agents work on your projects
 
+> 中文版：[docs/zh-CN/MCP.md](zh-CN/MCP.md)
+
 OpenManga serves a [Model Context Protocol](https://modelcontextprotocol.io) endpoint so ChatGPT and other
 MCP-capable agents can read and build projects **as you**: create a project, write and analyse the story, plan
 chapters, fix panels, write and synthesize narration, and export — including the whole pipeline in paste (manual)

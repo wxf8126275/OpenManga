@@ -129,8 +129,9 @@ function PendingInvites() {
             <div className="mr-auto min-w-0">
               <div className="truncate font-medium">{i.projectTitle}</div>
               <div className="muted text-xs">
-                {i.invitedBy ? `@${i.invitedBy}` : t("auth.someone")} invited you as{" "}
-                {i.role === "editor" ? t("auth.roleEditor") : t("auth.roleViewer")} · expires {fmt.date(i.expiresAt)}
+                {i.invitedBy ? `@${i.invitedBy}` : t("auth.someone")} {t("dashboard.invitedYouAs")}{" "}
+                {i.role === "editor" ? t("auth.roleEditor") : t("auth.roleViewer")} {t("dashboard.expires")}{" "}
+                {fmt.date(i.expiresAt)}
               </div>
             </div>
             <button
@@ -237,7 +238,7 @@ function ProjectCard({ p, filter }: { p: ProjectListItem; filter: Filter }) {
               {p.title}
             </h3>
             <div className="muted text-xs capitalize">
-              {p.projectType.replace("_", " ")} · updated {fmt.ago(p.updatedAt)}
+              {p.projectType.replace("_", " ")} {t("dashboard.updated")} {fmt.ago(p.updatedAt)}
             </div>
             {shared && (
               <div
@@ -279,7 +280,7 @@ function ProjectCard({ p, filter }: { p: ProjectListItem; filter: Filter }) {
                       <button
                         type="button"
                         className="btn-ghost w-full justify-start"
-                        onClick={() => run(() => post(`/projects/${p.id}/duplicate`), "Project duplicated")}
+                        onClick={() => run(() => post(`/projects/${p.id}/duplicate`), t("dashboard.projectDuplicated"))}
                       >
                         <Copy className="size-4" /> {t("dashboard.duplicate")}{" "}
                       </button>
@@ -296,7 +297,9 @@ function ProjectCard({ p, filter }: { p: ProjectListItem; filter: Filter }) {
                         type="button"
                         className="btn-ghost w-full justify-start text-red-500"
                         disabled={!me}
-                        onClick={() => run(() => del(`/projects/${p.id}/members/${me?.id}`), "You left the project")}
+                        onClick={() =>
+                          run(() => del(`/projects/${p.id}/members/${me?.id}`), t("dashboard.youLeftTheProject"))
+                        }
                       >
                         <LogOut className="size-4" /> {t("dashboard.leaveProject")}{" "}
                       </button>
@@ -304,7 +307,9 @@ function ProjectCard({ p, filter }: { p: ProjectListItem; filter: Filter }) {
                       <button
                         type="button"
                         className="btn-ghost w-full justify-start"
-                        onClick={() => run(() => post(`/projects/${p.id}/status`, { action: "archive" }), "Archived")}
+                        onClick={() =>
+                          run(() => post(`/projects/${p.id}/status`, { action: "archive" }), t("dashboard.archived"))
+                        }
                       >
                         <Archive className="size-4" /> {t("dashboard.archive")}{" "}
                       </button>
@@ -312,7 +317,9 @@ function ProjectCard({ p, filter }: { p: ProjectListItem; filter: Filter }) {
                       <button
                         type="button"
                         className="btn-ghost w-full justify-start"
-                        onClick={() => run(() => post(`/projects/${p.id}/status`, { action: "unarchive" }), "Restored")}
+                        onClick={() =>
+                          run(() => post(`/projects/${p.id}/status`, { action: "unarchive" }), t("world.restored"))
+                        }
                       >
                         <ArchiveRestore className="size-4" /> {t("dashboard.unarchive")}{" "}
                       </button>
@@ -334,7 +341,10 @@ function ProjectCard({ p, filter }: { p: ProjectListItem; filter: Filter }) {
                       type="button"
                       className="btn-ghost w-full justify-start"
                       onClick={() =>
-                        run(() => post(`/projects/${p.id}/status`, { action: "restore" }), "Restored from trash")
+                        run(
+                          () => post(`/projects/${p.id}/status`, { action: "restore" }),
+                          t("dashboard.restoredFromTrash"),
+                        )
                       }
                     >
                       <RotateCcw className="size-4" /> {t("dashboard.restore")}{" "}
@@ -378,9 +388,10 @@ function ProjectCard({ p, filter }: { p: ProjectListItem; filter: Filter }) {
         confirmLabel={t("dashboard.moveToTrash")}
         busy={busy}
         onClose={() => setConfirm(null)}
-        onConfirm={() => run(() => post(`/projects/${p.id}/status`, { action: "trash" }), "Moved to trash")}
+        onConfirm={() => run(() => post(`/projects/${p.id}/status`, { action: "trash" }), t("world.movedToTrash"))}
       >
-        “{p.title}” will be moved to trash. You can restore it later; nothing is deleted yet.
+        “{p.title}
+        {t("dashboard.willBeMovedToTrashYouCanRestoreItLaterNothingIsD")}
       </ConfirmDialog>
       <ConfirmDialog
         open={confirm === "delete"}
@@ -389,7 +400,7 @@ function ProjectCard({ p, filter }: { p: ProjectListItem; filter: Filter }) {
         confirmLabel={t("dashboard.deleteForever")}
         busy={busy}
         onClose={() => setConfirm(null)}
-        onConfirm={() => run(() => del(`/projects/${p.id}`), "Project deleted")}
+        onConfirm={() => run(() => del(`/projects/${p.id}`), t("dashboard.projectDeleted"))}
       >
         {t("dashboard.deleteProjectConfirm", { title: p.title })}
       </ConfirmDialog>

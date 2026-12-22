@@ -5,7 +5,7 @@ import { useState } from "react";
 import { get, post } from "../../api/client.ts";
 import { useAction } from "../../api/hooks.ts";
 import { AssetImage, Modal, Spinner, StatusChip } from "../../components/ui.tsx";
-import { t } from "../../i18n/index.tsx";
+import { serverText, t } from "../../i18n/index.tsx";
 
 type Member = {
   assetId: string;
@@ -68,14 +68,16 @@ export function DuplicatesButton({ projectId }: { projectId: string }) {
           {q.isLoading && <Spinner />}
           {s && !s.result && (
             <div className="flex items-center gap-2">
-              <StatusChip status={s.status} /> {s.failureReason && <span className="muted">{s.failureReason}</span>}
+              <StatusChip status={s.status} />{" "}
+              {s.failureReason && <span className="muted">{serverText(s.failureReason)}</span>}
             </div>
           )}
           {s?.result && (
             <>
               <p className="text-xs">
-                {s.result.panels} panel{s.result.panels === 1 ? "" : "s"} scanned · {s.result.groups.length} group
-                {s.result.groups.length === 1 ? "" : "s"} found
+                {s.result.panels} {t("pages.nounPanel")}
+                {s.result.panels === 1 ? "" : "s"} {t("pages.scanned")} {s.result.groups.length} {t("pages.group")}
+                {s.result.groups.length === 1 ? "" : "s"} {t("pages.found")}
               </p>
               {!s.result.groups.length && <p className="muted">{t("pages.nothingRepeats")}</p>}
               <ul className="space-y-3">

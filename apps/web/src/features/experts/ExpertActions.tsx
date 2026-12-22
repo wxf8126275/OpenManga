@@ -13,7 +13,8 @@ import type { z } from "zod";
 import { get, post } from "../../api/client.ts";
 import { qk, useAction } from "../../api/hooks.ts";
 import { ConfirmDialog, Field, Modal, Spinner, toast } from "../../components/ui.tsx";
-import { t as tr } from "../../i18n/index.tsx";
+import * as omI18n from "../../i18n/index.tsx";
+import { serverText, t as tr } from "../../i18n/index.tsx";
 import { useAiBody } from "../ai/AiPicker.tsx";
 import { ManualAnswer } from "../generation/JobDetailPage.tsx";
 import { CopyButton } from "../generation/shared.tsx";
@@ -176,7 +177,7 @@ function ExtractionCard({
         )}
         {(e.status === "failed" || e.status === "cancelled") && (
           <>
-            <span className="text-red-500">{e.failureReason ?? `The extraction ${e.status}.`}</span>
+            <span className="text-red-500">{serverText(e.failureReason) || `The extraction ${e.status}.`}</span>
             <button type="button" className="btn-ghost px-1 py-0 text-xs" onClick={onRetry}>
               {tr("experts.tryAgain")}{" "}
             </button>
@@ -212,13 +213,13 @@ function ExtractionCard({
         }}
         onClose={() => setConfirmAgain(false)}
       >
-        {tr("experts.itWasAlreadyApplied")} {applied ? ` on ${new Date(applied.at).toLocaleString()}` : ""}. Applying it
-        again{" "}
+        {tr("experts.itWasAlreadyApplied")} {applied ? ` on ${new Date(applied.at).toLocaleString()}` : ""}
+        {omI18n.t("experts.applyingItAgain")}{" "}
         {e.action === "concept"
-          ? "creates another project"
+          ? omI18n.t("experts.createsAnotherProject")
           : e.action === "outline"
-            ? "saves another outline revision"
-            : "replaces the current text with this one again"}
+            ? omI18n.t("experts.savesAnotherOutlineRevision")
+            : omI18n.t("experts.replacesTheCurrentTextWithThisOneAgain")}
         .
       </ConfirmDialog>
     </div>
@@ -316,7 +317,7 @@ function Review({
   const busy = run.isPending;
   const title = {
     concept: tr("experts.applyConcept"),
-    premise: "Replace the project's premise",
+    premise: tr("experts.replacePremise"),
     outline: tr("experts.applyOutline"),
     youtube: tr("experts.applyYoutube"),
   }[e.action];

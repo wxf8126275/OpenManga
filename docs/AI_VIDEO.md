@@ -1,5 +1,7 @@
 # AI video
 
+> 中文版：[docs/zh-CN/AI_VIDEO.md](zh-CN/AI_VIDEO.md)
+
 A shot can play a **generated video clip** instead of its still and slow camera move. Clips are made from the shot's
 own artwork (image-to-video), so the characters, outfits and places stay the ones your references fixed; a few models
 can also make a shot from its words alone. Videos (panel cut, Shorts) then play each clip where the shot is, held on

@@ -23,7 +23,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { api, get } from "../../api/client.ts";
 import { qk } from "../../api/hooks.ts";
 import { clsx, ErrorBox, Field, toast } from "../../components/ui.tsx";
-import { t } from "../../i18n/index.tsx";
+import { serverText, t } from "../../i18n/index.tsx";
 import { AiChip, useAiBody } from "../ai/AiPicker.tsx";
 
 const ICONS: Record<string, typeof ImageIcon> = {
@@ -78,7 +78,7 @@ function AspectCard({
         <span className="muted block text-xs leading-snug">{aspect.hint}</span>
         {aspect.applies && (
           <span className="mt-1 inline-block rounded bg-emerald-500/15 px-1.5 py-0.5 text-[11px] text-emerald-700 dark:text-emerald-300">
-            can be applied to the project
+            {t("vision.canBeAppliedToTheProject")}
           </span>
         )}
       </span>
@@ -228,7 +228,7 @@ export function DescribeImage({
           break;
         }
         if (["failed", "cancelled"].includes(d.job.status))
-          throw new Error(d.job.failureReason ?? t("vision.jobDidNotFinish"));
+          throw new Error(serverText(d.job.failureReason) || t("vision.jobDidNotFinish"));
         // Paste mode: the job waits for a person, so polling here only runs out the clock.
         if (d.job.status === "awaiting_input")
           throw new Error("The description is waiting for your pasted answer: answer it on the Generation page");
@@ -290,7 +290,7 @@ export function DescribeImage({
         });
         toast.success(t("vision.newLocationVersionCreatedFromTheImage"));
       } else {
-        const name = window.prompt("Name this location", description.location?.kind || "New location");
+        const name = window.prompt(t("vision.nameThisLocation"), description.location?.kind || "New location");
         if (!name) return;
         await api(`/projects/${projectId}/locations`, {
           method: "POST",
@@ -405,7 +405,9 @@ export function DescribeImage({
           <div>
             <div className="mb-2 flex items-center gap-2">
               <span className="label">{t("bible.extract")}</span>
-              <span className="muted text-xs">{picked.length} selected</span>
+              <span className="muted text-xs">
+                {picked.length} {t("assets.selected")}
+              </span>
               {picked.length > 0 && (
                 <button type="button" className="btn-ghost ml-auto px-2 py-0.5 text-xs" onClick={() => setPicked([])}>
                   {t("auth.clear")}{" "}
@@ -450,7 +452,7 @@ export function DescribeImage({
             <h2 className="font-medium">{t("vision.whatTheModelSaw")}</h2>
             {reusedFrom && (
               <span className="chip bg-sky-500/15 text-xs text-sky-700 dark:text-sky-300">
-                reused from {reusedFrom.projectTitle} — nothing was spent
+                {t("vision.reusedFrom")} {reusedFrom.projectTitle} {t("vision.nothingWasSpent")}
               </span>
             )}
           </div>

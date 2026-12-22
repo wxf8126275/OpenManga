@@ -18,7 +18,7 @@ import {
   StatusChip,
   Tabs,
 } from "../../components/ui.tsx";
-import { t } from "../../i18n/index.tsx";
+import { serverText, t } from "../../i18n/index.tsx";
 import { AdminActivity } from "../account/ActivityStats.tsx";
 import { JOB_STATUSES, JsonBlock, kindLabel } from "../generation/shared.tsx";
 import { UsageDashboard } from "../usage/UsageDashboard.tsx";
@@ -98,7 +98,7 @@ function OverviewTab() {
     queryFn: () => get<Overview>("/admin/overview"),
     refetchInterval: 10_000,
   });
-  const maint = useAction(() => post("/admin/maintenance"), { success: "Maintenance queued" });
+  const maint = useAction(() => post("/admin/maintenance"), { success: t("admin.maintenanceQueued") });
   if (q.error) return <ErrorBox error={q.error} onRetry={() => q.refetch()} />;
   if (!q.data) return <Spinner />;
   const d = q.data;
@@ -120,7 +120,7 @@ function OverviewTab() {
           <KeyValue
             items={[
               [
-                "Mode",
+                t("admin.mode"),
                 d.mockMode ? (
                   <StatusChip key="m" status="queued" label={t("common.mockAI")} />
                 ) : (
@@ -128,17 +128,19 @@ function OverviewTab() {
                 ),
               ],
               [
-                "Image provider",
+                t("admin.imageProvider"),
                 d.providers.image
                   ? `${d.providers.image.provider} / ${d.providers.image.model} (${d.providers.image.quality})`
-                  : "each user's own key",
+                  : t("admin.eachUsersOwnKey"),
               ],
               [
-                "Text provider",
-                d.providers.text ? `${d.providers.text.provider} / ${d.providers.text.model}` : "each user's own key",
+                t("ai.textProvider"),
+                d.providers.text
+                  ? `${d.providers.text.provider} / ${d.providers.text.model}`
+                  : t("admin.eachUsersOwnKey"),
               ],
               [
-                "Kokoro",
+                t("admin.kokoro"),
                 <span key="k">
                   <StatusChip
                     status={d.tts.ok ? "ready" : d.tts.state === "disabled" ? "draft" : "failed"}
@@ -147,9 +149,12 @@ function OverviewTab() {
                   {d.tts.detail && <span className="muted text-xs">{d.tts.detail}</span>}
                 </span>,
               ],
-              ["Asset storage", `${fmt.bytes(d.counts.assetBytes)} + ${fmt.bytes(d.counts.variantBytes)} derivatives`],
               [
-                "Disk",
+                t("admin.assetStorage"),
+                `${fmt.bytes(d.counts.assetBytes)} + ${fmt.bytes(d.counts.variantBytes)} derivatives`,
+              ],
+              [
+                t("admin.disk"),
                 d.disk ? `${fmt.bytes(d.disk.freeBytes)} free of ${fmt.bytes(d.disk.totalBytes)}` : "unavailable",
               ],
             ]}
@@ -171,13 +176,20 @@ function OverviewTab() {
             <table className="w-full text-xs">
               <thead className="muted text-left">
                 <tr>
-                  {["Queue", "workers", "waiting", "prioritized", "active", "delayed", "failed", "completed"].map(
-                    (h) => (
-                      <th key={h} className="p-1.5 font-normal">
-                        {h}
-                      </th>
-                    ),
-                  )}
+                  {[
+                    t("admin.queue"),
+                    "workers",
+                    "waiting",
+                    "prioritized",
+                    "active",
+                    "delayed",
+                    "failed",
+                    "completed",
+                  ].map((h) => (
+                    <th key={h} className="p-1.5 font-normal">
+                      {h}
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
@@ -205,7 +217,8 @@ function OverviewTab() {
           .filter((u) => u.waiting > 0)
           .map((u) => (
             <p key={u.queue} className="rounded-lg bg-amber-500/10 p-2 text-sm">
-              {u.waiting} job(s) wait on <strong>{u.queue}</strong>, and no running worker takes it
+              {u.waiting} {t("admin.jobSWaitOn")} <strong>{u.queue}</strong>
+              {t("admin.andNoRunningWorkerTakesIt")}
               {u.needs.length ? ` (it needs ${u.needs.join(", ")}` : ""}
               {u.needs.length && u.refusedBy.length
                 ? `; ${u.refusedBy.map((w) => w.host).join(", ")} lack${u.refusedBy.length === 1 ? "s" : ""} it)`
@@ -223,7 +236,7 @@ function OverviewTab() {
           <table className="w-full text-xs">
             <thead className="muted text-left">
               <tr>
-                {["Host", "Can", "Takes", "Version", "Seen"].map((h) => (
+                {[t("admin.host"), t("admin.can"), t("admin.takes"), t("admin.version"), t("admin.seen")].map((h) => (
                   <th key={h} className="p-1.5 font-normal">
                     {h}
                   </th>
@@ -239,7 +252,7 @@ function OverviewTab() {
                     {w.queues.join(", ")}
                     {w.refused.length > 0 && (
                       <span className="muted block">
-                        leaves {w.refused.map((r) => `${r.queue} (no ${r.missing.join(", ")})`).join(", ")}
+                        {t("admin.leaves")} {w.refused.map((r) => `${r.queue} (no ${r.missing.join(", ")})`).join(", ")}
                       </span>
                     )}
                   </td>
@@ -301,10 +314,10 @@ function CredentialEncryption() {
       <h2 className="mb-2 font-medium">{t("admin.savedAPIKeyEncryption")}</h2>
       <KeyValue
         items={[
-          ["Primary key id", <code key="p">{d.primaryKeyId}</code>],
-          ["Keys that can decrypt", d.configuredKeyIds.join(", ")],
+          [t("admin.primaryKeyId"), <code key="p">{d.primaryKeyId}</code>],
+          [t("admin.keysThatCanDecrypt"), d.configuredKeyIds.join(", ")],
           [
-            "Saved keys by encryption key",
+            t("admin.savedKeysByEncryptionKey"),
             Object.entries(d.byKey).length
               ? Object.entries(d.byKey)
                   .map(([k, n]) => `${k === d.primaryKeyId ? `${k} (primary)` : k}: ${n}`)
@@ -312,7 +325,7 @@ function CredentialEncryption() {
               : "none",
           ],
           [
-            "Pending rotation",
+            t("admin.pendingRotation"),
             d.pending ? <StatusChip key="r" status="queued" label={`${d.pending} to re-encrypt`} /> : "none",
           ],
         ]}
@@ -336,13 +349,13 @@ function UsersTab() {
   const q = useQuery({ queryKey: ["admin", "users"], queryFn: () => get<{ users: AdminUser[] }>("/admin/users") });
   const update = useAction((v: { id: string; body: Record<string, string> }) => patch(`/admin/users/${v.id}`, v.body), {
     invalidate: [["admin", "users"]],
-    success: "User updated",
+    success: t("admin.userUpdated"),
   });
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState({ username: "", email: "", password: "", role: "user" });
   const create = useAction(() => post("/admin/users", form), {
     invalidate: [["admin", "users"]],
-    success: "Account created",
+    success: t("admin.accountCreated"),
     onSuccess: () => {
       setCreating(false);
       setForm({ username: "", email: "", password: "", role: "user" });
@@ -363,7 +376,15 @@ function UsersTab() {
           <table className="w-full text-sm">
             <thead className="muted text-left text-xs">
               <tr className="border-b border-[var(--border)]">
-                {["User", "Role", "Status", "Projects", "Last seen", "Created", ""].map((h) => (
+                {[
+                  t("admin.user"),
+                  t("project.role"),
+                  t("assets.detailStatus"),
+                  t("route.projects"),
+                  t("admin.lastSeen"),
+                  t("world.created"),
+                  "",
+                ].map((h) => (
                   <th key={h} className="p-2 font-normal">
                     {h}
                   </th>
@@ -494,7 +515,7 @@ function JobsTab() {
   );
   const retry = useAction((id: string) => post(`/admin/jobs/${id}/retry`), {
     invalidate: [key],
-    success: "Retry queued",
+    success: t("generation.retryQueued"),
   });
   const cancel = useAction((id: string) => post<{ result: string }>(`/admin/jobs/${id}/cancel`), {
     invalidate: [key],
@@ -542,7 +563,7 @@ function JobsTab() {
                     <div className="muted text-xs">
                       {j.projectTitle} · {fmt.ago(j.createdAt)}
                     </div>
-                    {j.failureReason && <div className="text-xs text-red-500">{j.failureReason}</div>}
+                    {j.failureReason && <div className="text-xs text-red-500">{serverText(j.failureReason)}</div>}
                   </td>
                   <td className="p-2">
                     <StatusChip status={j.status} />
@@ -624,12 +645,12 @@ function ServerBudget() {
   const [draft, setDraft] = useState<string | null>(null);
   const save = useAction((monthlyUsd: number | null) => put("/admin/budget", { monthlyUsd }), {
     invalidate: [["admin", "budget"]],
-    success: "Server budget saved",
+    success: t("admin.serverBudgetSaved"),
     onSuccess: () => setDraft(null),
   });
   const reset = useAction(() => del("/admin/budget"), {
     invalidate: [["admin", "budget"]],
-    success: "Server budget reset to the default",
+    success: t("admin.serverBudgetResetToTheDefault"),
     onSuccess: () => setDraft(null),
   });
   if (!q.data) return q.error ? <ErrorBox error={q.error} /> : null;
@@ -650,8 +671,8 @@ function ServerBudget() {
               : "chip bg-[var(--panel-2)] text-[var(--text)]"
           }
         >
-          {fmt.usd(b.spentUsd)} spent · {fmt.usd(b.reservedUsd)} reserved{" "}
-          {b.limitUsd === null ? "· no ceiling" : `of ${fmt.usd(b.limitUsd)}`}
+          {fmt.usd(b.spentUsd)} {t("admin.spent")} {fmt.usd(b.reservedUsd)} {t("admin.reserved")}{" "}
+          {b.limitUsd === null ? t("admin.noCeiling2") : `of ${fmt.usd(b.limitUsd)}`}
         </span>
       </div>
       {b.limitUsd !== null && (
@@ -705,10 +726,10 @@ function ServerBudget() {
         {b.source === "admin"
           ? t("admin.setHere")
           : b.source === "env"
-            ? "From INSTANCE_BUDGET_USD_MONTHLY. "
-            : "No ceiling set. "}
-        {t("admin.defaultFromTheEnvironment")} {envDefaultUsd === null ? "none" : fmt.usd(envDefaultUsd)}. Leave the
-        field empty and save for no ceiling at all.
+            ? t("admin.fromINSTANCEBUDGETUSDMONTHLY")
+            : t("admin.noCeilingSet")}
+        {t("admin.defaultFromTheEnvironment")} {envDefaultUsd === null ? "none" : fmt.usd(envDefaultUsd)}
+        {t("admin.leaveTheFieldEmptyAndSaveForNoCeilingAtAll")}
       </p>
     </section>
   );
@@ -748,7 +769,7 @@ function RatesTab() {
   });
   const add = useAction(() => post("/admin/rates", { ...f, effectiveFrom: new Date(f.effectiveFrom).toISOString() }), {
     invalidate: [["admin", "rates"]],
-    success: "Rate snapshot added",
+    success: t("admin.rateSnapshotAdded"),
   });
   return (
     <div className="space-y-4">
@@ -760,15 +781,15 @@ function RatesTab() {
             <thead className="muted text-left text-xs">
               <tr className="border-b border-[var(--border)]">
                 {[
-                  "Provider",
-                  "Model",
-                  "Effective",
-                  "Text in",
-                  "Cached in",
-                  "Text out",
-                  "Image in",
-                  "Image out",
-                  "Note",
+                  t("generation.provider"),
+                  t("pages.inspectorModel"),
+                  t("admin.effective"),
+                  t("generation.textIn"),
+                  t("admin.cachedIn"),
+                  t("generation.textOut"),
+                  t("generation.imageIn"),
+                  t("generation.imageOut"),
+                  t("admin.note"),
                 ].map((h) => (
                   <th key={h} className="p-2 font-normal">
                     {h}
@@ -825,7 +846,7 @@ function RatesTab() {
           <input className="input" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} />
         </Field>
         {RATE_FIELDS.map((k) => (
-          <Field key={k} label={`${k.replace("Rate", "").replace(/([A-Z])/g, " $1")} ($/1M)`}>
+          <Field key={k} label={`${k.replace(/Rate$/, "").replace(/([A-Z])/g, " $1")} ($/1M)`}>
             <input
               className="input"
               type="number"

@@ -1,5 +1,7 @@
 # Data model
 
+> 中文版：[docs/zh-CN/DATA_MODEL.md](zh-CN/DATA_MODEL.md)
+
 PostgreSQL via Drizzle. 80 tables in nine schema files under `packages/db/src/schema` (`auth.ts`, `projects.ts`,
 `bible.ts`, `media.ts`, `jobs.ts`, `comments.ts`, `experts.ts`, `mcp.ts`, `youtube.ts`, with shared column helpers and every
 `pgEnum` in `common.ts`). UUID

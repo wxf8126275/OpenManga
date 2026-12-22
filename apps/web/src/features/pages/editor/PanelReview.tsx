@@ -28,7 +28,7 @@ export function ReviewBadge({
       disabled={dismiss.isPending}
       onClick={() => dismiss.mutate()}
     >
-      needs review
+      {t("pages.needsReview2")}
     </button>
   );
 }
@@ -48,16 +48,18 @@ export type Qa = {
 export function QaBadge({ panelId, qa, hasArt }: { panelId: string; qa: Qa | null; hasArt: boolean }) {
   // Falls back to a text key of the caller's; the project's configured vision key still takes priority server-side.
   const aiText = useAiBody("text");
-  const check = useAction(() => post(`/panels/${panelId}/check`, aiText()), { success: "Consistency check queued" });
+  const check = useAction(() => post(`/panels/${panelId}/check`, aiText()), {
+    success: t("pages.consistencyCheckQueued"),
+  });
   if (!hasArt) return null;
   // A mismatch names its first problem, so a stray sign in the art is not reported as a wrong cast.
   const label = !qa
-    ? "not checked"
+    ? t("bible.notChecked")
     : qa.stale
-      ? "check outdated"
+      ? t("pages.checkOutdated")
       : qa.verdict === "ok"
-        ? "check OK"
-        : `${qa.problems[0] ?? t("pages.mismatch")}${qa.problems.length > 1 ? ` +${qa.problems.length - 1}` : ""}${qa.autoFix?.jobId ? " · redrawing" : ""}`;
+        ? t("pages.checkOK")
+        : `${qa.problems[0] ?? t("pages.mismatch")}${qa.problems.length > 1 ? ` +${qa.problems.length - 1}` : ""}${qa.autoFix?.jobId ? t("pages.redrawing") : ""}`;
   const cls =
     qa?.verdict === "mismatch" && !qa.stale
       ? "chip bg-amber-500/15 text-amber-700 dark:text-amber-300"

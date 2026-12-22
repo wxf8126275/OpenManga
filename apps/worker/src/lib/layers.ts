@@ -1,4 +1,4 @@
-import { readingOrder } from "@openmanga/domain";
+import { exportLabel, exportPanelName, readingOrder } from "@openmanga/domain";
 import { renderPanelArt, sharp } from "@openmanga/image-utils";
 import {
   artOutline,
@@ -125,7 +125,7 @@ const layer = (name: string, r: Raster, extra: Partial<PsdLayer> = {}): PsdLayer
  * The PSD layer tree, bottom to top: a white background, the panels (each a group of its hidden layout guide, art and
  * frame), then effects, captions and dialogue, each element its own layer named by its text.
  */
-export function psdTree(l: PageLayers): PsdNode[] {
+export function psdTree(l: PageLayers, language: string | null = null): PsdNode[] {
   const white: Raster = {
     left: 0,
     top: 0,
@@ -134,11 +134,11 @@ export function psdTree(l: PageLayers): PsdNode[] {
     rgba: new Uint8Array(l.width * l.height * 4).fill(255),
   };
   const panels: PsdNode[] = l.panels.map((p) => ({
-    name: `Panel ${p.number}`,
+    name: exportPanelName(p.number, language),
     children: [
-      ...(p.guide ? [layer("Layout guide", p.guide, { hidden: true, opacity: 0.5 })] : []),
-      ...(p.art ? [layer("Art", p.art)] : []),
-      ...(p.frame ? [layer("Frame", p.frame)] : []),
+      ...(p.guide ? [layer(exportLabel("guide", language), p.guide, { hidden: true, opacity: 0.5 })] : []),
+      ...(p.art ? [layer(exportLabel("art", language), p.art)] : []),
+      ...(p.frame ? [layer(exportLabel("frame", language), p.frame)] : []),
     ],
   }));
   const group = (name: string, kind: LetteringPart["kind"]): PsdNode[] => {
@@ -146,11 +146,11 @@ export function psdTree(l: PageLayers): PsdNode[] {
     return children.length ? [{ name, children }] : [];
   };
   return [
-    layer("Background", white),
-    ...(panels.length ? [{ name: "Panels", children: panels }] : []),
-    ...group("Effects", "sfx"),
-    ...group("Captions", "narration"),
-    ...group("Dialogue", "dialogue"),
+    layer(exportLabel("background", language), white),
+    ...(panels.length ? [{ name: exportLabel("panels", language), children: panels }] : []),
+    ...group(exportLabel("effectsGroup", language), "sfx"),
+    ...group(exportLabel("captionsGroup", language), "narration"),
+    ...group(exportLabel("dialogue", language), "dialogue"),
   ];
 }
 

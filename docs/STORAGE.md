@@ -1,5 +1,7 @@
 # Storage
 
+> 中文版：[docs/zh-CN/STORAGE.md](zh-CN/STORAGE.md)
+
 Every binary the system produces or accepts — references, panel art, masks, thumbnails, audio, exports — is one
 `assets` row plus one opaque file. Derived renditions are `asset_variants` rows that can be deleted and recreated.
 `docs/DATA_MODEL.md` has the columns; this document covers the file layer.

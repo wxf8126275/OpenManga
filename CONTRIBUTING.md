@@ -1,5 +1,7 @@
 # Contributing
 
+> 中文版：[CONTRIBUTING.zh-CN.md](CONTRIBUTING.zh-CN.md)
+
 Thanks for looking. OpenManga is a self-hosted studio, so the most useful contributions are usually the ones that make
 it easier to run, or that fix something you hit on your own instance.
 

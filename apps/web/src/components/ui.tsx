@@ -75,8 +75,11 @@ export function Pager({
     <div className={clsx("flex items-center justify-end gap-2 text-sm", className)}>
       {busy && <Spinner />}
       <span className="muted">
-        {(page * size + 1).toLocaleString()}–{Math.min(total, (page + 1) * size).toLocaleString()} of{" "}
-        {total.toLocaleString()}
+        {tr("common.pagerRange", {
+          from: (page * size + 1).toLocaleString(),
+          to: Math.min(total, (page + 1) * size).toLocaleString(),
+          total: total.toLocaleString(),
+        })}
       </span>
       <button
         type="button"

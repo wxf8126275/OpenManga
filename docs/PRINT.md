@@ -1,5 +1,7 @@
 # Print workflow
 
+> 中文版：[docs/zh-CN/PRINT.md](zh-CN/PRINT.md)
+
 How a project becomes a printed book: the interior PDF, the wraparound cover, and the preflight that checks the
 interior before it goes to a printer. Everything here is a deterministic composition like any other export (no AI
 calls, nothing spent), queued through `POST /api/projects/:projectId/exports`. The numbers follow Amazon KDP's

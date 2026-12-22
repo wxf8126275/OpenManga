@@ -90,8 +90,12 @@ export function UsageDashboard({ data }: { data: UsageSummary }) {
         />
       </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label={t("usage.images")} value={fmt.usd(data.breakdown.imagesUsd)} hint="image models" />
-        <Stat label={t("project.text2")} value={fmt.usd(data.breakdown.textUsd)} hint="planning, prompts, narration" />
+        <Stat label={t("usage.images")} value={fmt.usd(data.breakdown.imagesUsd)} hint={t("usage.imageModels")} />
+        <Stat
+          label={t("project.text2")}
+          value={fmt.usd(data.breakdown.textUsd)}
+          hint={t("usage.planningPromptsNarration")}
+        />
         <Stat label={t("usage.narrationLocalTTS")} value="$0.00" hint={t("usage.noExternalAPICost")} />
         <Stat
           label={t("usage.providers")}
@@ -115,8 +119,8 @@ export function UsageDashboard({ data }: { data: UsageSummary }) {
       )}
       {data.unpricedCalls > 0 && (
         <p className="rounded-md bg-amber-500/10 p-2 text-sm text-amber-700 dark:text-amber-300">
-          {data.unpricedCalls} call{data.unpricedCalls === 1 ? "" : "s"} could not be priced (no rate snapshot for that
-          model), so spend is understated. An administrator can add rates under Admin → Rates.
+          {data.unpricedCalls} {t("usage.call")}
+          {data.unpricedCalls === 1 ? "" : "s"} {t("usage.couldNotBePricedNoRateSnapshotForThatModelSoSpen")}
         </p>
       )}
 

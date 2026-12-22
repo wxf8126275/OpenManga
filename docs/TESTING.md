@@ -1,5 +1,7 @@
 # Testing
 
+> 中文版：[docs/zh-CN/TESTING.md](zh-CN/TESTING.md)
+
 No test spends money. Unit and integration tests use in-process fakes (`AI_MOCK_MODE=true`, `TTS_PROVIDER=fake`); E2E
 and the deployment smoke test either run with the server in mock mode or point a BYOK credential at the `mock-ai`
 service, which speaks the real provider wire formats.

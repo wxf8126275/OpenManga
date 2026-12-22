@@ -111,7 +111,7 @@ export function AnimateShots({ chapterId }: { chapterId: string }) {
           {estimate && (
             <>
               <span>
-                {estimate.shots} shots · {estimate.seconds} s of video ·{" "}
+                {estimate.shots} {t("chapters.shots")} {estimate.seconds} {t("chapters.sOfVideo")}{" "}
                 <strong>{estimate.usd ? fmt.usd(estimate.usd) : "free"}</strong>
               </span>
               <button
@@ -120,7 +120,7 @@ export function AnimateShots({ chapterId }: { chapterId: string }) {
                 disabled={!estimate.shots || run.isPending}
                 onClick={() => run.mutate()}
               >
-                {t("chapters.animate")} {estimate.shots} shots
+                {t("chapters.animate")} {estimate.shots} {t("chapters.shots2")}
               </button>
             </>
           )}

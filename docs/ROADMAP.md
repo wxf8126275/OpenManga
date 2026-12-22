@@ -1,5 +1,7 @@
 # Roadmap
 
+> 中文版：[docs/zh-CN/ROADMAP.md](zh-CN/ROADMAP.md)
+
 Only unfinished work: what is being considered, and what will not be built. Everything that has shipped is in
 [CHANGELOG.md](../CHANGELOG.md). Nothing here carries a date or a promise; items move when someone builds them.
 

@@ -33,7 +33,10 @@ export function LineEditor({
   const update = useAction((body: Record<string, unknown>) => patch(`/narration-lines/${line.id}`, body), {
     invalidate,
   });
-  const remove = useAction(() => del(`/narration-lines/${line.id}`), { invalidate, success: "Line deleted" });
+  const remove = useAction(() => del(`/narration-lines/${line.id}`), {
+    invalidate,
+    success: t("narration.lineDeleted"),
+  });
   const reseg = useAction(() => post(`/narration-lines/${line.id}/resegment`, { maxChars: 400 }), {
     invalidate,
     success: t("narration.resegmented"),
@@ -139,7 +142,7 @@ function LineVideo({
           if (n !== v[key]) onChange({ ...v, [key]: n });
         }}
       />
-      ms
+      {t("narration.msUnit")}
     </label>
   );
   return (
@@ -231,7 +234,7 @@ function SegmentRow({
       <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
         <StatusChip
           status={status === "stale" ? "queued" : status}
-          label={status === "none" ? "no audio" : status === "stale" ? "outdated" : status}
+          label={status === "none" ? t("narration.noAudio") : status === "stale" ? "outdated" : status}
         />
         {seg.job?.status === "failed" && seg.job.failureReason && (
           <span className="text-red-500">{seg.job.failureReason}</span>
@@ -284,7 +287,7 @@ function SegmentRow({
               Number(e.target.value) !== seg.pauseAfterMs && update.mutate({ pauseAfterMs: Number(e.target.value) })
             }
           />
-          ms
+          {t("narration.msUnit")}
         </label>
         <SaveIndicator state={state} />
         <div className="ml-auto flex gap-1">

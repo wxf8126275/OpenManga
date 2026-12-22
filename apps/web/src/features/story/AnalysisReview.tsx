@@ -135,13 +135,19 @@ export function AnalysisReview({
             .map((c) => (
               <li key={c.id}>
                 {t("story.chapter")}
-                {c.title}”, deleted with its {c.pages} page(s) and {c.drawnPanels} drawn panel(s)
+                {c.title}
+                {t("story.deletedWithIts")} {c.pages} {t("story.pageSAnd")} {c.drawnPanels} {t("story.drawnPanelS")}
               </li>
             ))}
           {(["characters", "locations", "props"] as const).flatMap((k) =>
             (diff.data?.[k].removed ?? [])
               .filter((r) => removals[k].includes(r.id))
-              .map((r) => <li key={r.id}>{r.name}, moved to the trash with its reference images</li>),
+              .map((r) => (
+                <li key={r.id}>
+                  {r.name}
+                  {t("story.movedToTheTrashWithItsReferenceImages")}
+                </li>
+              )),
           )}
         </ul>
       </ConfirmDialog>

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { get, post } from "../../../api/client.ts";
 import { qk, useAction } from "../../../api/hooks.ts";
 import { AssetImage, fmt, StatusChip } from "../../../components/ui.tsx";
-import { t } from "../../../i18n/index.tsx";
+import { serverText, t } from "../../../i18n/index.tsx";
 import { useAiChoices, useAiOptions } from "../../ai/AiPicker.tsx";
 
 type Run = {
@@ -151,7 +151,7 @@ export function CompareModels({
             disabled={locked || run.isPending}
             onClick={() => run.mutate()}
           >
-            {t("pages.drawWith")} {rows.length} models
+            {t("pages.drawWith")} {rows.length} {t("pages.models")}
           </button>
         </div>
         {Boolean(q.data?.runs.length) && (
@@ -182,7 +182,7 @@ export function CompareModels({
                     {r.check.problems?.length ? ` (${r.check.problems.length})` : ""}
                   </div>
                 )}
-                {r.failureReason && <div className="text-red-500">{r.failureReason}</div>}
+                {r.failureReason && <div className="text-red-500">{serverText(r.failureReason)}</div>}
                 <button
                   type="button"
                   className="btn-secondary w-full px-2 py-1 text-xs"

@@ -91,7 +91,7 @@ export function ChapterDetailPage() {
     <div className="space-y-5 p-6">
       <nav className="flex flex-wrap items-center gap-2 text-xs" aria-label={t("project.statChapters")}>
         <Link to="/projects/$projectId/chapters" params={{ projectId }} className="muted mr-auto hover:underline">
-          ← Chapters
+          {t("chapters.chapters")}
         </Link>
         {prev && (
           <Link
@@ -124,7 +124,7 @@ export function ChapterDetailPage() {
         title={t("chapters.chapterTitle", { order: ch.order, title: ch.title })}
         subtitle={
           <span className="inline-flex items-center gap-2">
-            plan <StatusChip status={ch.planStatus} />
+            {t("chapters.plan")} <StatusChip status={ch.planStatus} />
           </span>
         }
         actions={
@@ -138,7 +138,7 @@ export function ChapterDetailPage() {
                   className="btn-secondary"
                   onClick={() => setPlanStatus.mutate(a.status)}
                 >
-                  {a.label} plan
+                  {a.label} {t("chapters.plan")}
                 </button>
               ))}
             {data.pages.length > 0 && (
@@ -259,7 +259,7 @@ export function ChapterDetailPage() {
                 {t("reader.page")} {pg.order}
               </div>
               <div className="muted text-xs">
-                {pg.readyCount}/{pg.panelCount} panels ready
+                {pg.readyCount}/{pg.panelCount} {t("chapters.panelsReady")}
               </div>
               <div className="muted truncate text-xs">{pg.layoutTemplate ?? "custom layout"}</div>
               <div className="mt-1">
@@ -350,9 +350,9 @@ function ChapterEditor({ chapter, onSaved }: { chapter: ChapterRow; onSaved: () 
             onChange={(e) => setF({ ...f, closingState: e.target.value })}
           />
         </label>
-        {list("characterStateChanges", "Character state changes")}
-        {list("locationStateChanges", "Location state changes")}
-        <div className="md:col-span-2">{list("revealedFacts", "Important revealed facts")}</div>
+        {list("characterStateChanges", t("chapters.characterStateChanges"))}
+        {list("locationStateChanges", t("chapters.locationStateChanges"))}
+        <div className="md:col-span-2">{list("revealedFacts", t("chapters.importantRevealedFacts"))}</div>
       </div>
     </section>
   );

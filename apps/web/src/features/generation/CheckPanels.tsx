@@ -85,8 +85,9 @@ export function CheckPanelsButton({
         {estimate && (
           <div className="space-y-3 text-sm">
             <p>
-              {t("generation.aVisionModelLooksAt")} <strong>{estimate.count}</strong> panel
-              {estimate.count === 1 ? "" : "s"}: whether the expected characters are there, and where their faces are.
+              {t("generation.aVisionModelLooksAt")} <strong>{estimate.count}</strong> {t("pages.nounPanel")}
+              {estimate.count === 1 ? "" : "s"}
+              {t("generation.whetherTheExpectedCharactersAreThereAndWhereThei")}
               {skipped && (
                 <span className="muted">
                   {" "}
@@ -97,7 +98,7 @@ export function CheckPanelsButton({
             <p>
               {t("pages.estimatedCost")}{" "}
               <strong>
-                {estimate.estimatedUsd === null ? "unknown (no rate snapshot)" : `≈ ${fmt.usd(estimate.estimatedUsd)}`}
+                {estimate.estimatedUsd === null ? t("pages.unknownPrice") : `≈ ${fmt.usd(estimate.estimatedUsd)}`}
               </strong>
               <span className="muted">
                 {" "}

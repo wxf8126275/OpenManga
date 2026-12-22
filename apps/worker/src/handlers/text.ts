@@ -42,24 +42,7 @@ import {
   spokenWords,
   wordsPerPanelFor,
 } from "@openmanga/domain";
-import {
-  adScriptV1,
-  bibleExtractV1,
-  imageDescribeV1,
-  jsonRepairV1,
-  letteringTranslateV1,
-  narrationRetimeV1,
-  narrationV6,
-  overrideSystem,
-  panelPromptsV5,
-  planningTemplates,
-  socialCopyV2,
-  storyAnalysisV3,
-  storyRewriteV1,
-  timelineExtractV1,
-  videoEditV1,
-  youtubePackageV2,
-} from "@openmanga/prompts";
+import { jsonRepairV1, overrideSystem, planningTemplates, storyAnalysisV3, templatesFor } from "@openmanga/prompts";
 import {
   AdBrief,
   AdScript,
@@ -125,7 +108,18 @@ export async function structured<T>(
   // the provider's place, and resolves no credential because it has none to resolve.
   // The project's prompt-lab rules for this template, in place of the built-in ones (header, data rule and answer
   // format stay), recorded on the job.
-  const header = /^\[template:([a-z-]+)-v\d+\]/.exec(messages[0]?.role === "system" ? messages[0].content : "")?.[1];
+  const stamped = /^\[template:([a-z-]+)-v(\d+)\]/.exec(messages[0]?.role === "system" ? messages[0].content : "");
+  const header = stamped?.[1];
+  // The job records the template it actually ran: a Chinese project runs a Chinese version, and the row must say so
+  // (provenance and the prompt-version grouping read it).
+  if (stamped) {
+    const version = Number(stamped[2]);
+    if (job.templateName !== stamped[1] || job.templateVersion !== version)
+      await deps.db
+        .update(generationJobs)
+        .set({ templateName: stamped[1]!, templateVersion: version })
+        .where(eq(generationJobs.id, job.id));
+  }
   const override = header && job.projectId ? await activeOverride(deps.db, job.projectId, header) : null;
   if (override) {
     messages = [
@@ -180,7 +174,8 @@ export async function storyAnalysis(deps: WorkerDeps, job: ProjectJob) {
   // A target runtime sets how many chapters the story is cut into, so each fits a single chapter plan.
   const target = project?.settings.targetRuntime;
   const chapters = target ? chaptersForRuntime(target, project!.settings.format) : null;
-  const messages = storyAnalysisV3.build({
+  const templates = templatesFor(project?.language);
+  const messages = templates.storyAnalysis.build({
     story: rev.content,
     inputKind: rev.inputKind,
     language: project?.language ?? "en",
@@ -212,10 +207,15 @@ export async function storyRewrite(deps: WorkerDeps, job: ProjectJob) {
     .from(storyRevisions)
     .where(eq(storyRevisions.id, String(job.input.storyRevisionId)));
   if (!rev) throw new InputError("Story revision no longer exists");
+  const [project] = await deps.db
+    .select({ language: projects.language })
+    .from(projects)
+    .where(eq(projects.id, job.projectId));
+  const templates = templatesFor(project?.language);
   const r = await structured(
     deps,
     job,
-    storyRewriteV1.build({ story: rev.content, instruction: String(job.input.instruction ?? "") }),
+    templates.storyRewrite.build({ story: rev.content, instruction: String(job.input.instruction ?? "") }),
     StoryRewrite,
     "StoryRewrite",
     32_000,
@@ -246,10 +246,19 @@ export async function storyRewrite(deps: WorkerDeps, job: ProjectJob) {
 /** An ad's script from its brief, saved as a new story revision (a screenplay), ready for analysis and planning. */
 export async function adScript(deps: WorkerDeps, job: ProjectJob) {
   const brief = AdBrief.parse(job.input.brief);
+  const [project] = await deps.db
+    .select({ language: projects.language })
+    .from(projects)
+    .where(eq(projects.id, job.projectId));
+  const templates = templatesFor(project?.language);
   const r = await structured(
     deps,
     job,
-    adScriptV1.build({ brief, language: String(job.input.language ?? "en"), look: String(job.input.look ?? "") }),
+    templates.adScript.build({
+      brief,
+      language: String(job.input.language ?? "en"),
+      look: String(job.input.look ?? ""),
+    }),
     AdScript,
     "AdScript",
     16_000,
@@ -298,7 +307,7 @@ export async function youtubePackage(deps: WorkerDeps, job: ProjectJob) {
   const r = await structured(
     deps,
     job,
-    youtubePackageV2.build({
+    templatesFor(p.language).youtubePackage.build({
       project: { title: p.title, description: p.description, type: p.projectType, language: p.language },
       chapters: chs,
       cast,
@@ -360,7 +369,7 @@ export async function narrationRetime(deps: WorkerDeps, job: ProjectJob) {
   const r = await structured(
     deps,
     job,
-    narrationRetimeV1.build({
+    templatesFor(p.language).narrationRetime.build({
       language: languageName(rows[0]!.language),
       style: p.settings.narrationStyle ?? "",
       lines,
@@ -388,7 +397,7 @@ export async function socialCopy(deps: WorkerDeps, job: ProjectJob) {
   const r = await structured(
     deps,
     job,
-    socialCopyV2.build({
+    templatesFor(p.language).socialCopy.build({
       project: { title: p.title, description: p.description, language: languageName(p.language) },
       items,
     }),
@@ -703,6 +712,11 @@ export async function pagePrompts(deps: WorkerDeps, job: ProjectJob) {
   const pageId = String(job.input.pageId);
   const [page] = await deps.db.select().from(pages).where(eq(pages.id, pageId));
   if (!page) throw new InputError("Page no longer exists");
+  const [owning] = await deps.db
+    .select({ language: projects.language })
+    .from(projects)
+    .where(eq(projects.id, page.projectId));
+  const templates = templatesFor(owning?.language);
   const pns = await deps.db.select().from(panels).where(eq(panels.pageId, pageId)).orderBy(asc(panels.order));
   if (!pns.length) throw new InputError("Page has no panels");
   const specs = await deps.db.execute<{ panel_id: string; spec: Record<string, unknown> }>(
@@ -822,7 +836,7 @@ export async function pagePrompts(deps: WorkerDeps, job: ProjectJob) {
   const r = await structured(
     deps,
     job,
-    panelPromptsV5.build({ context, panels: panelData }),
+    templates.panelPrompts.build({ context, panels: panelData }),
     PanelPromptDraft,
     "PanelPromptDraft",
   );
@@ -840,8 +854,8 @@ export async function pagePrompts(deps: WorkerDeps, job: ProjectJob) {
           composition: d.composition,
           lighting: d.lighting,
           continuity: d.continuity,
-          templateName: panelPromptsV5.name,
-          templateVersion: panelPromptsV5.version,
+          templateName: templates.panelPrompts.name,
+          templateVersion: templates.panelPrompts.version,
           jobId: job.id,
         },
         status: pn.status === "planned" || pn.status === "failed" ? "prompt-ready" : pn.status,
@@ -947,7 +961,7 @@ export async function narrationText(deps: WorkerDeps, job: ProjectJob) {
   const r = await structured(
     deps,
     job,
-    narrationV6.build({
+    templatesFor(language).narration.build({
       language: `${languageName(language)} (${language})`,
       context: {
         chapter: { title: chapter.title, summary: chapter.summary },
@@ -1055,8 +1069,12 @@ export async function imageDescribe(deps: WorkerDeps, job: ProjectJob) {
     : { mime: asset.mimeType, data: await deps.assets.read(asset), assetId: asset.id };
 
   const aspects = Array.isArray(job.input.aspects) ? (job.input.aspects as string[]) : [];
+  const [owning] = await deps.db
+    .select({ language: projects.language })
+    .from(projects)
+    .where(eq(projects.id, job.projectId));
   const messages: ChatMessage[] = [
-    ...imageDescribeV1.build({
+    ...templatesFor(owning?.language).imageDescribe.build({
       aspects,
       custom: String(job.input.custom ?? ""),
       note: String(job.input.note ?? ""),
@@ -1147,7 +1165,7 @@ export async function bibleExtract(deps: WorkerDeps, job: ProjectJob) {
   const r = await structured(
     deps,
     job,
-    bibleExtractV1.build({
+    templatesFor(project?.language).bibleExtract.build({
       projectData: {
         worldNotes: project?.settings.worldNotes,
         characters: cast.map((c) => ({
@@ -1210,7 +1228,7 @@ export async function timelineExtract(deps: WorkerDeps, job: ProjectJob) {
   const r = await structured(
     deps,
     job,
-    timelineExtractV1.build({
+    templatesFor(project?.language).timelineExtract.build({
       projectData: {
         characters: cast.map((c) => ({
           name: c.name,
@@ -1245,7 +1263,7 @@ export async function letteringTranslate(deps: WorkerDeps, job: ProjectJob) {
   const r = await structured(
     deps,
     job,
-    letteringTranslateV1.build({
+    templatesFor(project.language).letteringTranslate.build({
       language: { code: language, name: languageName(language) },
       source: { code: project.language, name: languageName(project.language) },
       cast,
@@ -1348,7 +1366,7 @@ export async function videoEdit(deps: WorkerDeps, job: ProjectJob) {
   const r = await structured(
     deps,
     job,
-    videoEditV1.build({ instruction, video }),
+    templatesFor(p.language).videoEdit.build({ instruction, video }),
     VideoEditPlan,
     "VideoEditPlan",
     8_000,

@@ -97,24 +97,50 @@ function typeOf(s: JsonSchema, path: string, docs: FieldDocs, indent: string): s
 }
 
 /** The rules a field's type does not already say: bounds, a pattern, and whether it can be left out. */
-function constraints(s: JsonSchema, optional: boolean): string[] {
+export type InterfaceLabels = {
+  between: (lo: number, hi: number, unit: string) => string;
+  atLeast: (lo: number, unit: string) => string;
+  atMost: (hi: number, unit: string) => string;
+  chars: string;
+  items: string;
+  mustMatch: (pattern: string) => string;
+  defaultsTo: (value: string) => string;
+  optional: string;
+  noDescription: string;
+  example: string;
+};
+
+const EN_LABELS: InterfaceLabels = {
+  between: (lo, hi, unit) => `Between ${lo} and ${hi}${unit}.`,
+  atLeast: (lo, unit) => `At least ${lo}${unit}.`,
+  atMost: (hi, unit) => `At most ${hi}${unit}.`,
+  chars: " characters",
+  items: " items",
+  mustMatch: (p) => `Must match /${p}/.`,
+  defaultsTo: (v) => `Optional — defaults to ${v} when left out.`,
+  optional: "Optional — may be left out.",
+  noDescription: "(no description)",
+  example: "@example",
+};
+
+export function constraints(s: JsonSchema, optional: boolean, labels: InterfaceLabels = EN_LABELS): string[] {
   const out: string[] = [];
   const range = (lo?: number, hi?: number, unit = "") =>
     lo !== undefined && hi !== undefined
-      ? `Between ${lo} and ${hi}${unit}.`
+      ? labels.between(lo, hi, unit)
       : lo !== undefined
-        ? `At least ${lo}${unit}.`
+        ? labels.atLeast(lo, unit)
         : hi !== undefined
-          ? `At most ${hi}${unit}.`
+          ? labels.atMost(hi, unit)
           : null;
   const r =
     range(s.minimum, s.maximum) ??
-    range(s.minLength, s.maxLength, " characters") ??
-    range(s.minItems, s.maxItems, " items");
+    range(s.minLength, s.maxLength, labels.chars) ??
+    range(s.minItems, s.maxItems, labels.items);
   if (r) out.push(r);
-  if (s.pattern) out.push(`Must match /${s.pattern}/.`);
-  if (s.default !== undefined) out.push(`Optional — defaults to ${literal(s.default)} when left out.`);
-  else if (optional) out.push("Optional — may be left out.");
+  if (s.pattern) out.push(labels.mustMatch(s.pattern));
+  if (s.default !== undefined) out.push(labels.defaultsTo(literal(s.default)));
+  else if (optional) out.push(labels.optional);
   return out;
 }
 
@@ -123,18 +149,24 @@ function exampleLine(s: JsonSchema, value: unknown): string | null {
   return literal(value);
 }
 
-function objectBody(s: JsonSchema, path: string, docs: FieldDocs, indent: string): string {
+function objectBody(
+  s: JsonSchema,
+  path: string,
+  docs: FieldDocs,
+  indent: string,
+  labels: InterfaceLabels = EN_LABELS,
+): string {
   const inner = `${indent}  `;
   const required = new Set(s.required ?? []);
   const lines: string[] = ["{"];
   for (const [key, field] of Object.entries(s.properties ?? {})) {
     const p = path ? `${path}.${key}` : key;
     const optional = !required.has(key);
-    const comment = [describe(docs[p]) ?? "(no description)", ...constraints(field, optional)];
+    const comment = [describe(docs[p]) ?? labels.noDescription, ...constraints(field, optional, labels)];
     const ex = exampleLine(field, exampleOf(docs[p]));
     lines.push(`${inner}/**`);
     for (const c of comment) lines.push(`${inner} * ${c}`);
-    if (ex) lines.push(`${inner} * @example ${ex}`);
+    if (ex) lines.push(`${inner} * ${labels.example} ${ex}`);
     lines.push(`${inner} */`);
     lines.push(`${inner}${key}${optional ? "?" : ""}: ${typeOf(field, p, docs, inner)};`);
   }
@@ -143,9 +175,14 @@ function objectBody(s: JsonSchema, path: string, docs: FieldDocs, indent: string
 }
 
 /** `interface Name { ... }` with every field explained, typed exactly, and given its example value. */
-export function renderInterface(name: string, schema: JsonSchema, docs: FieldDocs): string {
+export function renderInterface(
+  name: string,
+  schema: JsonSchema,
+  docs: FieldDocs,
+  labels: InterfaceLabels = EN_LABELS,
+): string {
   const head = describe(docs[""]) ? `/** ${describe(docs[""])} */\n` : "";
-  return `${head}interface ${name} ${objectBody(schema, "", docs, "")}`;
+  return `${head}interface ${name} ${objectBody(schema, "", docs, "", labels)}`;
 }
 
 /**
@@ -171,10 +208,11 @@ export function assembleExample(schema: JsonSchema, docs: FieldDocs, path = ""):
 
 /**
  * The schema a prompt asks its answer to match, as the prompt states it: every text prompt ends with
- * "matching the <Name> JSON schema:" and the schema on the next line.
+ * "matching the <Name> JSON schema:" (English) or "必须符合 <Name> JSON schema：" (Chinese) and the schema on the next
+ * line.
  */
 export function schemaFromPrompt(prompt: string): { name: string; schema: JsonSchema } | null {
-  const m = prompt.match(/matching the (\w+) JSON schema:\n(\{.*\})/);
+  const m = prompt.match(/(?:matching the|必须符合) (\w+) JSON schema[:：]\n(\{.*\})/);
   if (!m) return null;
   try {
     return { name: m[1]!, schema: JSON.parse(m[2]!) as JsonSchema };

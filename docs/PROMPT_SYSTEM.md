@@ -1,5 +1,7 @@
 # Prompt system
 
+> 中文版：[docs/zh-CN/PROMPT_SYSTEM.md](zh-CN/PROMPT_SYSTEM.md)
+
 All prompts live in `packages/prompts`. No prompt strings elsewhere — `packages/services/src/planner.ts` compiles them,
 the API and worker only pass structured data in.
 

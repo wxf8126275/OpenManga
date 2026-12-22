@@ -46,8 +46,8 @@ export function ProfileCard({ projectId, from }: { projectId: string; from: Proj
       <p className="muted text-xs">
         {from ? (
           <>
-            {t("profiles.fromProfile")} <strong className="text-[var(--text)]">{from.name}</strong>, applied{" "}
-            {fmt.ago(from.appliedAt)}.
+            {t("profiles.fromProfile")} <strong className="text-[var(--text)]">{from.name}</strong>
+            {t("profiles.applied")} {fmt.ago(from.appliedAt)}.
           </>
         ) : (
           "Not made from a profile."
@@ -102,7 +102,7 @@ function ApplyDialog({
             disabled={!changes.length || apply.isPending}
             onClick={() => apply.mutate()}
           >
-            {apply.isPending && <Spinner />} {t("narration.apply")} {changes.length || ""} change
+            {apply.isPending && <Spinner />} {t("narration.apply")} {changes.length || ""} {t("profiles.change")}
             {changes.length === 1 ? "" : "s"}
           </button>
         </>

@@ -46,7 +46,7 @@ export function GenerationPage() {
     invalidate: [qk.generations(projectId)],
     success: (r) =>
       r.result === "cancel_requested"
-        ? "Cancellation requested; running output will not be activated"
+        ? t("generation.cancellationRequestedRunningOutputWillNotBeActiv")
         : t("generation.jobCancelled"),
   });
   const retry = useAction((id: string) => post(`/generations/${id}/retry`), {
@@ -95,11 +95,11 @@ export function GenerationPage() {
         </div>
         <ProgressBar value={total ? done / total : 0} label={t("generation.jobsFinished")} />
         <div className="muted mt-1 text-xs">
-          {counts.completed ?? 0} / {total} completed · {counts.processing ?? 0} generating · {counts.queued ?? 0}{" "}
-          queued
+          {counts.completed ?? 0} / {total} {t("generation.completed")} {counts.processing ?? 0}{" "}
+          {t("generation.generating2")} {counts.queued ?? 0} {t("status.queued")}
           {(counts.awaiting_input ?? 0) > 0 && (
             <button type="button" className="ml-1 underline" onClick={() => setStatusAt("awaiting_input")}>
-              · {counts.awaiting_input} waiting for your answer
+              · {counts.awaiting_input} {t("generation.waitingForYourAnswer2")}
             </button>
           )}
         </div>

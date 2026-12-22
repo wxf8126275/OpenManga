@@ -1,3 +1,4 @@
+import { localizeServerMessage } from "@openmanga/domain/browser";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { en, type Message, type MessageKey } from "./en.ts";
 import { zh } from "./zh.ts";
@@ -70,6 +71,21 @@ export function t(key: MessageKey, vars?: Vars): string {
 
 export function tGlobal(key: MessageKey, vars?: Vars): string {
   return t(key, vars);
+}
+
+/**
+ * Text the server stored or sent (a job's failure reason, an agent run's error) in the current language. The stored
+ * form stays English so logs and older rows agree; this is where it becomes what a person reads. Unknown text is
+ * shown unchanged, and null/undefined becomes "".
+ */
+export function serverText(message: string | null | undefined): string {
+  if (!message) return "";
+  return localizeServerMessage(message, current);
+}
+
+/** Test seam: pin the module's current language without a provider. */
+export function setLangForTest(lang: Lang) {
+  current = lang;
 }
 
 type I18nContextValue = { lang: Lang; setLang: (lang: Lang) => void };

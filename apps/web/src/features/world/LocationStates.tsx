@@ -113,8 +113,8 @@ export function LocationStates({
                   !versionId
                     ? t("cast.noVersionSelected")
                     : hasDesign
-                      ? "Drawn from the approved design, so the place stays recognisable"
-                      : "Drawn from the description only: approve a main reference first to keep the place recognisable"
+                      ? t("world.drawnFromTheApprovedDesignSoThePlaceStaysRecogni")
+                      : t("world.drawnFromTheDescriptionOnlyApproveAMainReference")
                 }
                 disabled={!versionId || generate.isPending}
                 onClick={() => generate.mutate(s.id)}

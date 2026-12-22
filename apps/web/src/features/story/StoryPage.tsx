@@ -18,6 +18,7 @@ import {
   toast,
   useAutosave,
 } from "../../components/ui.tsx";
+import * as omI18n from "../../i18n/index.tsx";
 import { t as tr } from "../../i18n/index.tsx";
 import { AiChip, useAiBody } from "../ai/AiPicker.tsx";
 import { useProject, useProjectId } from "../project/ProjectLayout.tsx";
@@ -151,7 +152,8 @@ export function StoryPage() {
                         <span className="muted text-[11px]">{r.source.replace("_", " ")}</span>
                       </div>
                       <div className="muted text-[11px]">
-                        {fmt.num(r.length)} chars · {fmt.ago(r.updatedAt)} {r.lockedAt ? "· 🔒 analyzed" : ""}
+                        {fmt.num(r.length)} {omI18n.t("story.chars")} {fmt.ago(r.updatedAt)}{" "}
+                        {r.lockedAt ? omI18n.t("story.analyzed") : ""}
                       </div>
                     </button>
                   </li>

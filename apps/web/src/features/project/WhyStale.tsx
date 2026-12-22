@@ -68,7 +68,11 @@ export function WhyStale({ projectId, stage, label }: { projectId: string; stage
               </div>
             </li>
           ))}
-          {s.more > 0 && <li className="muted">and {s.more} more</li>}
+          {s.more > 0 && (
+            <li className="muted">
+              {t("project.and")} {s.more} {t("project.more")}
+            </li>
+          )}
         </ul>
       )}
     </section>

@@ -36,3 +36,13 @@ test("detectLang picks zh for any zh prefix, en otherwise", () => {
   expect(normalizeLang("zh")).toBe("zh");
   expect(normalizeLang("fr")).toBeNull();
 });
+
+test("serverText translates stored server messages for the current language", async () => {
+  const { serverText, setLangForTest } = await import("./index.tsx");
+  setLangForTest("zh");
+  expect(serverText("Chapter no longer exists")).toBe("章节已不存在");
+  expect(serverText("A message nobody translated")).toBe("A message nobody translated");
+  expect(serverText(null)).toBe("");
+  setLangForTest("en");
+  expect(serverText("Chapter no longer exists")).toBe("Chapter no longer exists");
+});

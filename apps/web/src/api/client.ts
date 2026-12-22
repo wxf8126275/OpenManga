@@ -1,4 +1,5 @@
-import { tGlobal } from "../i18n/index.tsx";
+import { localizeServerMessage } from "@openmanga/domain/browser";
+import { currentLang, tGlobal } from "../i18n/index.tsx";
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -55,7 +56,10 @@ async function request<T>(
   // parses back to a string and rejects with "expected object, received string" — a confusing error a long way
   // from its cause, so fail at the call site instead. Checked before anything else happens.
   if (typeof init.body === "string") throw new Error(tGlobal("errors.bodyIsString", { path }));
-  const headers: Record<string, string> = init.overBudget ? { "x-allow-over-budget": "1" } : {};
+  const headers: Record<string, string> = {
+    "x-om-lang": currentLang(),
+    ...(init.overBudget ? { "x-allow-over-budget": "1" } : {}),
+  };
   let body: BodyInit | undefined;
   if (method !== "GET") {
     await ensureCsrf();
@@ -101,7 +105,8 @@ async function toError(res: Response) {
       : res.status >= 500
         ? tGlobal("errors.server")
         : tGlobal("errors.requestFailed", { status: res.status });
-  return new ApiError(res.status, e?.code ?? "http_error", e?.message ?? fallback, e?.details, e?.requestId);
+  const message = e?.message ? localizeServerMessage(e.message, currentLang()) : fallback;
+  return new ApiError(res.status, e?.code ?? "http_error", message, e?.details, e?.requestId);
 }
 
 export const get = <T>(p: string) => api<T>(p);
@@ -132,5 +137,5 @@ export function errorMessage(e: unknown) {
       return `${e.message}: ${(e.details as { path: string; message: string }[]).map((d) => `${d.path || "input"} ${d.message}`).join("; ")}`;
     return e.message;
   }
-  return e instanceof Error ? e.message : String(e);
+  return e instanceof Error ? localizeServerMessage(e.message, currentLang()) : String(e);
 }

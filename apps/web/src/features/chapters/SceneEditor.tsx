@@ -137,7 +137,9 @@ export function SceneEditor({
               .filter(Boolean)
               .join(" · ")}
           </span>
-          <span className="muted ml-auto text-xs">{scene.beats.length} beats</span>
+          <span className="muted ml-auto text-xs">
+            {scene.beats.length} {t("chapters.beats2")}
+          </span>
         </button>
         {projectId && (
           <div className="flex max-w-full flex-wrap items-center gap-1 px-2 pb-2 sm:pb-0">
@@ -153,7 +155,7 @@ export function SceneEditor({
       {open && (
         <div className="space-y-3 border-t border-[var(--border)] p-3">
           <div className="grid gap-3 sm:grid-cols-2">
-            {text("title", "Title")}
+            {text("title", t("series.title"))}
             <label className="block">
               <span className="label">{t("project.checkLocation")}</span>
               <select
@@ -169,8 +171,8 @@ export function SceneEditor({
                 ))}
               </select>
             </label>
-            {text("time", "Time")}
-            {text("weather", "Weather")}
+            {text("time", t("account.time"))}
+            {text("weather", t("chapters.weather"))}
             {s.locationId && (
               <StatePick
                 locationId={s.locationId}
@@ -179,7 +181,7 @@ export function SceneEditor({
               />
             )}
           </div>
-          {text("summary", "Summary", true)}
+          {text("summary", t("world.styleSummary"), true)}
           <div>
             <span className="label">{t("chapters.charactersPresent")}</span>
             <div className="flex flex-wrap gap-1">

@@ -143,7 +143,7 @@ function EntityDetail({ kind }: { kind: Kind }) {
               <span className="font-medium">v{v.versionNumber}</span>
               <StatusChip status={v.status} />
               {v.id === entity.currentVersionId && (
-                <span className="chip bg-accent-500/15 text-accent-500">current</span>
+                <span className="chip bg-accent-500/15 text-accent-500">{t("cast.current")}</span>
               )}
             </button>
           ))}

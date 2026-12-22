@@ -15,7 +15,7 @@ import {
   StatusChip,
   toast,
 } from "../../components/ui.tsx";
-import { t } from "../../i18n/index.tsx";
+import { serverText, t } from "../../i18n/index.tsx";
 import { AiChip, useAiBody } from "../ai/AiPicker.tsx";
 import { useProjectId } from "../project/ProjectLayout.tsx";
 
@@ -114,8 +114,8 @@ export function TimelinePage() {
                 <li key={e.id}>
                   {e.outOfOrder ? (
                     <div className="py-1 pl-4 text-xs text-amber-700 dark:text-amber-300">
-                      {t("bible.day")} {e.day !== null ? fmtDay(e.day) : "?"} is earlier than an event above it: move
-                      it, or fix its day
+                      {t("bible.day")} {e.day !== null ? fmtDay(e.day) : "?"}{" "}
+                      {t("bible.isEarlierThanAnEventAboveItMoveItOrFixItsDay")}
                     </div>
                   ) : (
                     e.elapsed &&
@@ -453,7 +453,7 @@ function Review({ data, onDone }: { data: Data; onDone: () => void }) {
       <div className="card mb-4 flex flex-wrap items-center gap-2 p-3 text-sm">
         <span>{t("bible.timelineExtraction")}</span>
         <StatusChip status={x.status} />
-        {x.status === "failed" && <span className="muted">{x.failureReason}</span>}
+        {x.status === "failed" && <span className="muted">{serverText(x.failureReason)}</span>}
         {x.status === "awaiting_input" && (
           <Link className="underline" to="/projects/$projectId/generation/$jobId" params={{ projectId, jobId: x.id }}>
             {t("bible.pasteTheAnswer")}{" "}
@@ -494,7 +494,7 @@ function Review({ data, onDone }: { data: Data; onDone: () => void }) {
           {t("bible.discard")}{" "}
         </button>
         <button type="button" className="btn-primary" disabled={busy || keep === 0} onClick={() => apply(true)}>
-          {busy && <Spinner />} {t("common.save")} {keep} events
+          {busy && <Spinner />} {t("common.save")} {keep} {t("bible.events")}
         </button>
       </div>
       <p className="muted text-xs">{t("bible.untickWhatYouDoNotWantDatedEventsAreMergedInByTh")}</p>

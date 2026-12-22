@@ -5,6 +5,7 @@ import { del, get, patch, post } from "../../api/client.ts";
 import { qk, useAction, useMe } from "../../api/hooks.ts";
 import type { TtsStatus } from "../../api/types.ts";
 import { ErrorBox, Field, fmt, PageHeader, Spinner, toast } from "../../components/ui.tsx";
+import * as omI18n from "../../i18n/index.tsx";
 import { t as tr } from "../../i18n/index.tsx";
 import { ProviderKeys } from "../ai/AiPicker.tsx";
 import { YoutubeChannels } from "../youtube/YoutubePage.tsx";
@@ -203,7 +204,7 @@ function ProjectTemplates() {
             <span className="mr-auto">
               {t.name}{" "}
               <span className="muted text-xs">
-                · {t.format} · saved {fmt.ago(t.createdAt)}
+                · {t.format} {omI18n.t("account.saved")} {fmt.ago(t.createdAt)}
               </span>
             </span>
             <button type="button" className="btn-ghost text-xs text-red-500" onClick={() => remove.mutate(t.id)}>

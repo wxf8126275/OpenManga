@@ -48,6 +48,7 @@ import {
 } from "@openmanga/services";
 import { createAssetStorage, sha256Hex } from "@openmanga/storage";
 import { mockChapterPlan, mockImagePng, mockNarration, mockStoryAnalysis, mockWav } from "@openmanga/testing";
+import { cliText } from "./cli-lang.ts";
 
 const STORY = `Chapter 1: The Rooftop
 
@@ -58,6 +59,8 @@ Kim Do-yun stepped out of the shadows, calm and smiling. Kim Do-yun had been wai
 Woo Jin clenched his fists. Whatever happened next, he would not run again.`;
 
 const config = getConfig();
+/** The CLI's language: read once, so every line of a run agrees. */
+const configEnv = process.env;
 const argv = process.argv;
 const ownerArg = argv.includes("--owner") ? argv[argv.indexOf("--owner") + 1] : undefined;
 const repeated = (flag: string) =>
@@ -77,7 +80,13 @@ if (!owner) {
   const auth = new AuthService(db, { secret: config.SESSION_SECRET, sessionTtlDays: config.SESSION_TTL_DAYS });
   await auth.createUser({ username: "demo", email: "demo@example.invalid", password });
   [owner] = await db.select().from(users).where(eq(users.username, "demo"));
-  console.log(`Created user "demo" with password: ${password}`);
+  console.log(
+    cliText(
+      configEnv,
+      { en: 'Created user "demo" with password: {password}', zh: "已创建用户 “demo”，密码：{password}" },
+      { password },
+    ),
+  );
 }
 
 if (sampleArgs.length) {
@@ -112,9 +121,27 @@ if (sampleArgs.length) {
       });
       return { project: row!, job: j };
     });
-    console.log(`Queued import of ${src} (sha256 ${sha}) as project ${p.id}, export job ${job.id}`);
+    console.log(
+      cliText(
+        configEnv,
+        {
+          en: "Queued import of {src} (sha256 {sha}) as project {project}, export job {job}",
+          zh: "已排队导入 {src}（sha256 {sha}），项目 {project}，导出任务 {job}",
+        },
+        { src, sha, project: p.id, job: job.id },
+      ),
+    );
   }
-  console.log(`${sampleArgs.length} sample import(s) queued for ${owner!.username}; the worker does the rest.`);
+  console.log(
+    cliText(
+      configEnv,
+      {
+        en: "{count} sample import(s) queued for {owner}; the worker does the rest.",
+        zh: "已为 {owner} 排队 {count} 个示例导入；其余由 Worker 完成。",
+      },
+      { count: sampleArgs.length, owner: owner!.username },
+    ),
+  );
   await client.end();
   process.exit(0);
 }
@@ -314,6 +341,13 @@ for (const line of draft.lines.slice(0, 4)) {
 }
 
 console.log(
-  `Seeded demo project "${project!.title}" (${pid}) for user ${owner!.username}: ${pageRows.length} pages, ${panelRows.length} panels.`,
+  cliText(
+    configEnv,
+    {
+      en: 'Seeded demo project "{title}" ({id}) for user {owner}: {pages} pages, {panels} panels.',
+      zh: "已为用户 {owner} 播种演示项目“{title}”（{id}）：{pages} 页，{panels} 个分镜。",
+    },
+    { title: project!.title, id: pid, owner: owner!.username, pages: pageRows.length, panels: panelRows.length },
+  ),
 );
 await client.end();

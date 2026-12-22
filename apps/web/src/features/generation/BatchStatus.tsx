@@ -81,7 +81,9 @@ function statusLine(b: BatchInfo) {
     : null;
   if (b.state === "waiting") return `${p.queued} ${wait}`;
   if (b.state === "queued")
-    return b.queuedAhead > 0 ? t("generation.batchQueuedAhead", { count: b.queuedAhead }) : "Queued — starting shortly";
+    return b.queuedAhead > 0
+      ? t("generation.batchQueuedAhead", { count: b.queuedAhead })
+      : t("generation.queuedStartingShortly");
   if (b.state === "running") return t("generation.batchRunning", { count: p.generating });
   if (b.state === "submitted")
     return t("generation.batchSubmitted", {
@@ -237,7 +239,8 @@ export function BatchCard({ projectId, batch, compact }: { projectId: string; ba
       </div>
       <div className="muted mt-1 flex flex-wrap justify-between gap-x-2 text-xs">
         <span>
-          {p.completed} / {p.total} completed · {p.generating} generating · {p.queued} queued
+          {p.completed} / {p.total} {t("generation.completed")} {p.generating} {t("generation.generating2")} {p.queued}{" "}
+          {t("status.queued")}
           {p.submitted ? ` · ${p.submitted} in provider batch` : ""}
           {p.failed ? ` · ${p.failed} failed` : ""}
           {p.cancelled ? ` · ${p.cancelled} cancelled` : ""}
@@ -302,7 +305,7 @@ export function ChapterBatchChip({ projectId, chapterId }: { projectId: string; 
     </span>
   ) : (
     <span className="chip bg-amber-500/15 text-amber-700 dark:text-amber-300">
-      <Clock className="size-3" /> {t("generation.queued")} {queued} images
+      <Clock className="size-3" /> {t("generation.queued")} {queued} {t("generation.images")}
       {active[0]!.queuedAhead ? ` · ${active[0]!.queuedAhead} ahead` : ""}
     </span>
   );

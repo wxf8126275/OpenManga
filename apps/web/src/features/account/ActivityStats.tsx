@@ -120,7 +120,7 @@ function ActivityView({ path, scope }: { path: string; scope: "user" | "instance
         </select>
         {instance && s && (
           <span className="muted text-xs">
-            {s.users} {s.users === 1 ? "person" : "people"} with stats
+            {s.users} {s.users === 1 ? "person" : "people"} {t("account.withStats")}
           </span>
         )}
         <span className="mr-auto" />

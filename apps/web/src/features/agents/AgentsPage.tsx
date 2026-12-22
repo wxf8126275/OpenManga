@@ -16,6 +16,7 @@ import {
   StatusChip,
   Tabs,
 } from "../../components/ui.tsx";
+import * as omI18n from "../../i18n/index.tsx";
 import { t as tr } from "../../i18n/index.tsx";
 
 export type Grant = {
@@ -243,7 +244,7 @@ const emptyGrant = (name: string): Grant => ({
 });
 
 function TokenWizard({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const [grant, setGrant] = useState<Grant>(emptyGrant("My agent"));
+  const [grant, setGrant] = useState<Grant>(emptyGrant(omI18n.t("agents.myAgent")));
   const [expires, setExpires] = useState<string>("90");
   const [token, setToken] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -255,7 +256,7 @@ function TokenWizard({ open, onClose }: { open: boolean; onClose: () => void }) 
   const close = () => {
     setToken(null);
     setCopied(false);
-    setGrant(emptyGrant("My agent"));
+    setGrant(emptyGrant(omI18n.t("agents.myAgent")));
     onClose();
   };
   return (
@@ -289,8 +290,8 @@ function TokenWizard({ open, onClose }: { open: boolean; onClose: () => void }) 
       {token ? (
         <div className="space-y-3 text-sm">
           <p>
-            {tr("agents.copyItNow")} <strong>{tr("agents.itWillNotBeShownAgain")}</strong>; only a fingerprint of it is
-            stored. If you lose it, revoke this connection and create a new token.
+            {tr("agents.copyItNow")} <strong>{tr("agents.itWillNotBeShownAgain")}</strong>
+            {omI18n.t("agents.onlyAFingerprintOfItIsStoredIfYouLoseItRevokeThi")}
           </p>
           <div className="flex items-center gap-2">
             <code className="block flex-1 break-all rounded bg-[var(--panel-2)] p-2 text-xs">{token}</code>
@@ -406,7 +407,11 @@ function Connections() {
               <div className="flex items-center gap-2 font-medium">
                 {c.name}
                 <span className="chip">
-                  {c.kind === "oauth" ? tr("agents.chatGPTOAuth") : c.kind === "app" ? "In-app agent" : "Access token"}
+                  {c.kind === "oauth"
+                    ? tr("agents.chatGPTOAuth")
+                    : c.kind === "app"
+                      ? omI18n.t("agents.inAppAgent")
+                      : omI18n.t("agents.accessToken")}
                 </span>
                 {c.revokedAt ? (
                   <StatusChip status="cancelled" label="revoked" />
@@ -415,11 +420,12 @@ function Connections() {
                 )}
               </div>
               <div className="muted mt-1 text-xs">
-                {tr("agents.connected")} {fmt.date(c.createdAt)} · last used {fmt.ago(c.lastUsedAt)}
+                {tr("agents.connected")} {fmt.date(c.createdAt)} {omI18n.t("agents.lastUsed")} {fmt.ago(c.lastUsedAt)}
                 {c.tokens.map((t) => (
                   <span key={t.id}>
                     {" "}
-                    · token …{t.hint} {t.expiresAt ? `expires ${fmt.date(t.expiresAt)}` : "never expires"}
+                    {omI18n.t("agents.token")}
+                    {t.hint} {t.expiresAt ? `expires ${fmt.date(t.expiresAt)}` : omI18n.t("agents.neverExpires")}
                   </span>
                 ))}
               </div>
@@ -470,19 +476,18 @@ function Connections() {
         onConfirm={() => revoking && revoke.mutate(revoking.id)}
         onClose={() => setRevoking(null)}
       >
-        {revoking?.name} loses access immediately. Its tokens stop working and anything waiting for your approval is
-        cancelled.
+        {revoking?.name} {omI18n.t("agents.losesAccessImmediatelyItsTokensStopWorkingAndAny")}
       </ConfirmDialog>
     </div>
   );
 }
 
 const SENSITIVITY: Record<string, string> = {
-  spend: "Spends provider credits",
-  delete: "Deletes",
-  "sensitive-write": "Sensitive change",
-  write: "Edit",
-  read: "Read",
+  spend: tr("agents.sensitivity.spend"),
+  delete: tr("agents.sensitivity.delete"),
+  "sensitive-write": tr("agents.sensitivity.sensitiveWrite"),
+  write: tr("agents.sensitivity.write"),
+  read: tr("agents.sensitivity.read"),
 };
 
 function ApprovalCard({ a, focused }: { a: Approval; focused: boolean }) {
@@ -499,9 +504,9 @@ function ApprovalCard({ a, focused }: { a: Approval; focused: boolean }) {
           : r.approval.status === "denied"
             ? tr("agents.denied")
             : r.approval.status === "stale"
-              ? "Not run: what it acted on changed meanwhile"
+              ? omI18n.t("agents.notRunWhatItActedOnChangedMeanwhile")
               : r.approval.status === "execution_unknown"
-                ? "Interrupted: check whether it took effect before trying again"
+                ? omI18n.t("agents.interruptedCheckWhetherItTookEffectBeforeTryingA")
                 : tr("agents.approvedFailed", { error: r.approval.error?.message ?? r.approval.status }),
     },
   );
@@ -525,7 +530,11 @@ function ApprovalCard({ a, focused }: { a: Approval; focused: boolean }) {
                       : "queued"
             }
             label={
-              a.status === "execution_unknown" ? "outcome unknown" : a.status === "approved" ? "running" : a.status
+              a.status === "execution_unknown"
+                ? omI18n.t("agents.outcomeUnknown")
+                : a.status === "approved"
+                  ? "running"
+                  : a.status
             }
           />
         )}
@@ -544,7 +553,7 @@ function ApprovalCard({ a, focused }: { a: Approval; focused: boolean }) {
       )}
       {a.error && a.status !== "denied" && <p className="text-sm text-red-500">{a.error.message}</p>}
       <button type="button" className="btn-ghost px-1 text-xs" onClick={() => setShowArgs(!showArgs)}>
-        {showArgs ? tr("comments.hide") : tr("comments.show")} exact request
+        {showArgs ? tr("comments.hide") : tr("comments.show")} {omI18n.t("agents.exactRequest")}
       </button>
       {showArgs && (
         <pre className="max-h-64 overflow-auto rounded bg-[var(--panel-2)] p-2 text-xs">

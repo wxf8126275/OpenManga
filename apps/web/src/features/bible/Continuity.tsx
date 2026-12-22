@@ -197,7 +197,8 @@ export function ContinuityQueue({ data }: { data: BibleData }) {
       <RunCheck data={data} label={t("bible.checkContinuity")} />
       {(q.data?.running ?? 0) > 0 && (
         <p className="muted flex items-center gap-2 text-sm">
-          <Spinner /> {q.data!.running} chapter check{q.data!.running === 1 ? "" : "s"} running
+          <Spinner /> {q.data!.running} {t("bible.chapterCheck")}
+          {q.data!.running === 1 ? "" : "s"} {t("status.running")}
         </p>
       )}
       <div className="flex flex-wrap items-end gap-3">

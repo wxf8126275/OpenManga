@@ -109,7 +109,7 @@ export function VersionsTab({ panel, pageId }: { panel: EditorPanel; pageId: str
                 <div className="flex items-center gap-1 font-medium">
                   v{v.versionNumber}{" "}
                   {active && <CheckCircle2 className="size-3.5 text-emerald-500" aria-label={t("pages.active")} />}
-                  {v.cancelled && <span className="chip bg-zinc-500/15">cancelled</span>}
+                  {v.cancelled && <span className="chip bg-zinc-500/15">{t("status.cancelled")}</span>}
                 </div>
                 <div className="muted">
                   {(v.operation ?? v.kind ?? "generation").replace(/_/g, " ")}
@@ -121,7 +121,7 @@ export function VersionsTab({ panel, pageId }: { panel: EditorPanel; pageId: str
                 <div className="mt-1 flex flex-wrap items-center gap-1">
                   <label className="flex items-center gap-1">
                     <input type="checkbox" checked={compare.includes(v.assetId)} onChange={() => toggle(v.assetId)} />{" "}
-                    compare
+                    {t("pages.compare")}
                   </label>
                   {!active && (
                     <button

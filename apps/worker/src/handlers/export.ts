@@ -24,6 +24,8 @@ import {
   buildTimeline,
   checkExportTarget,
   chunkStrip,
+  exportChapterTitle,
+  exportLabel,
   exportTarget,
   type SeamedBlock,
   SHORTS_DEFAULT_MS,
@@ -683,7 +685,7 @@ async function buildExport(
           durationMs: out.durationMs,
         },
         { name: `${name}.srt`, data: new TextEncoder().encode(out.srt), mime: "application/x-subrip" },
-        ...(await chapterFile(deps, out.chapterStarts, name)),
+        ...(await chapterFile(deps, out.chapterStarts, name, project.language)),
         ...captionFile(opts, name),
       ];
     }
@@ -843,7 +845,7 @@ async function buildExport(
             width: l.width,
             height: l.height,
             dpi: opts.pdf.dpi,
-            layers: psdTree(l),
+            layers: psdTree(l, project.language),
             composite: await rgbPixels(l.composite),
           });
           const name = `${prefix}_${stem}.psd`;
@@ -1051,7 +1053,12 @@ function captionFile(opts: Opts, name: string) {
   return [{ name: `${name}_caption.txt`, data: new TextEncoder().encode(`${text}\n`), mime: "text/plain" }];
 }
 
-async function chapterFile(deps: WorkerDeps, starts: { chapterId: string; startMs: number }[], name: string) {
+async function chapterFile(
+  deps: WorkerDeps,
+  starts: { chapterId: string; startMs: number }[],
+  name: string,
+  language: string | null = null,
+) {
   if (starts.length < 2) return [];
   const rows = await deps.db
     .select({ id: chapters.id, order: chapters.order, title: chapters.title })
@@ -1065,7 +1072,13 @@ async function chapterFile(deps: WorkerDeps, starts: { chapterId: string; startM
   const text = youtubeChapters(
     starts.map((s) => {
       const ch = rows.find((r) => r.id === s.chapterId);
-      return { startMs: s.startMs, title: ch ? `Chapter ${ch.order}: ${ch.title}` : "Chapter" };
+      return {
+        startMs: s.startMs,
+        // A chapter id with no row left (deleted while the job ran) gets the bare word, as it always did.
+        title: ch
+          ? exportChapterTitle(ch.order, ch.title, language)
+          : exportLabel("chapter", language).replace(" {n}", ""),
+      };
     }),
   );
   return text

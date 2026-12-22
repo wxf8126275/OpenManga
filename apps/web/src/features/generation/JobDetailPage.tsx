@@ -6,7 +6,7 @@ import { assetUrl, get, post } from "../../api/client.ts";
 import { qk, useAction } from "../../api/hooks.ts";
 import type { JobDetail } from "../../api/types.ts";
 import { AssetImage, ErrorBox, fmt, KeyValue, PageHeader, Spinner, StatusChip, toast } from "../../components/ui.tsx";
-import { t } from "../../i18n/index.tsx";
+import { serverText, t } from "../../i18n/index.tsx";
 import { useProjectId } from "../project/ProjectLayout.tsx";
 import { CopyButton, JsonBlock, kindLabel } from "./shared.tsx";
 
@@ -67,15 +67,16 @@ export function ManualAnswer({
         <div className="mb-3 rounded-lg bg-[var(--panel-2)] p-3 text-sm">
           <p className="mb-2">
             {t("generation.thisQuestionIsAbout")}{" "}
-            {attachments.length === 1 ? "an image" : `${attachments.length} images`}. A copied prompt cannot carry
-            pictures, so download {attachments.length === 1 ? "it" : "them"} and attach{" "}
-            {attachments.length === 1 ? "it" : "them"} to your chat — the prompt marks where each one goes.
+            {attachments.length === 1 ? t("generation.anImage") : `${attachments.length} images`}
+            {t("generation.aCopiedPromptCannotCarryPicturesSoDownload")} {attachments.length === 1 ? "it" : "them"}{" "}
+            {t("generation.andAttach")} {attachments.length === 1 ? "it" : "them"}{" "}
+            {t("generation.toYourChatThePromptMarksWhereEachOneGoes")}
           </p>
           <div className="flex flex-wrap gap-2">
             {attachments.map((id, n) => (
               <a key={id} href={assetUrl(id)} download target="_blank" rel="noreferrer" className="text-center text-xs">
                 <AssetImage assetId={id} alt={`Image ${n + 1}`} className="size-24 rounded object-cover" />
-                image {n + 1}
+                {t("project.image")} {n + 1}
               </a>
             ))}
           </div>
@@ -88,14 +89,14 @@ export function ManualAnswer({
         <summary className="cursor-pointer font-medium">{t("generation.whatShouldTheAnswerLookLike")}</summary>
         <div className="mt-2 space-y-2">
           <p className="muted">
-            {t("generation.jSONMatchingTheSchemaAtTheEndOfThePromptWhichIsA")} <em>this</em> question, to show its
-            shape. Its content is placeholder, not a real reading of your story — paste your chat's reply, not this.
+            {t("generation.jSONMatchingTheSchemaAtTheEndOfThePromptWhichIsA")} <em>{t("assets.this")}</em>{" "}
+            {t("generation.questionToShowItsShapeItsContentIsPlaceholderNot")}
           </p>
           {guide.data?.format && (
             <>
               <div className="flex items-center justify-between">
                 <span className="font-medium">
-                  <code>{guide.data.format.name}</code> — every field, what goes in it, and an example value
+                  <code>{guide.data.format.name}</code> {t("generation.everyFieldWhatGoesInItAndAnExampleValue")}
                 </span>
                 <CopyButton text={guide.data.format.interface} />
               </div>
@@ -124,7 +125,7 @@ export function ManualAnswer({
             <a href={FORMATS_URL} target="_blank" rel="noreferrer" className="text-accent-500 hover:underline">
               {t("generation.answerFormats")}{" "}
             </a>
-            . How the whole flow works:{" "}
+            {t("generation.howTheWholeFlowWorks")}{" "}
             <a href={DOCS_URL} target="_blank" rel="noreferrer" className="text-accent-500 hover:underline">
               {t("generation.runningWithoutAnyAPIKeys")}{" "}
             </a>
@@ -202,7 +203,7 @@ export function JobDetailPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-4 p-6">
       <Link to="/projects/$projectId/generation" params={{ projectId }} className="muted text-xs hover:underline">
-        ← Generation queue
+        {t("generation.generationQueue")}
       </Link>
       <PageHeader
         title={
@@ -236,7 +237,7 @@ export function JobDetailPage() {
           role="alert"
           className="rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-600 dark:text-red-300"
         >
-          <span className="font-medium">{job.failureCode ?? "failed"}:</span> {job.failureReason}
+          <span className="font-medium">{job.failureCode ?? "failed"}:</span> {serverText(job.failureReason)}
         </div>
       )}
 
@@ -255,13 +256,13 @@ export function JobDetailPage() {
                     search={{ panelId: job.targetId ?? undefined }}
                     className="text-accent-500 hover:underline"
                   >
-                    panel {job.targetId?.slice(0, 8)}
+                    {t("pages.nounPanel")} {job.targetId?.slice(0, 8)}
                   </Link>
                 ) : (
                   `${job.targetType ?? "—"} ${job.targetId ?? ""}`
                 ),
               ],
-              ["Provider / model", `${job.provider ?? "—"} / ${job.model ?? "—"}`],
+              [t("generation.providerModel"), `${job.provider ?? "—"} / ${job.model ?? "—"}`],
               [t("pages.inspectorQuality"), String(job.parameters.quality ?? "—")],
               [
                 t("pages.inspectorTemplate"),
@@ -291,7 +292,7 @@ export function JobDetailPage() {
                   {job.providerRequestId ?? "—"}
                 </code>,
               ],
-              ["Priority / attempts", `${job.priority} / ${job.attempts} of ${job.maxAttempts}`],
+              [t("generation.priorityAttempts"), `${job.priority} / ${job.attempts} of ${job.maxAttempts}`],
               [t("project.createdLabel"), fmt.date(job.createdAt)],
               [t("generation.started"), fmt.date(job.startedAt)],
               [t("generation.finishedLabel"), fmt.date(job.finishedAt)],

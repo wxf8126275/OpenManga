@@ -70,16 +70,20 @@ export function ConnectPage() {
           <div className="flex items-start gap-3">
             <Bot className="mt-1 size-8 shrink-0 text-accent-500" />
             <div>
-              <h1 className="text-lg font-semibold">{req.client.name} wants to connect to your OpenManga account</h1>
+              <h1 className="text-lg font-semibold">
+                {req.client.name} {t("agents.wantsToConnectToYourOpenMangaAccount")}
+              </h1>
               <p className="muted text-sm">
-                {t("agents.signedInAs")} <strong>{me?.username}</strong>. After you allow it, you return to{" "}
-                <code>{req.redirectHost}</code>.
+                {t("agents.signedInAs")} <strong>{me?.username}</strong>
+                {t("agents.afterYouAllowItYouReturnTo")} <code>{req.redirectHost}</code>.
               </p>
             </div>
           </div>
           <div className="flex gap-2 rounded border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
             <TriangleAlert className="size-4 shrink-0 text-amber-500" />
-            <div>{t("agents.connectNoticeLong")} You can change or revoke this any time in Agent access.</div>
+            <div>
+              {t("agents.connectNoticeLong")} {t("agents.youCanChangeOrRevokeThisAnyTimeInAgentAccess")}
+            </div>
           </div>
           <GrantEditor value={value} onChange={setGrant} offered={req.scopes.map((s) => s.scope)} />
           <ErrorBox error={error} />

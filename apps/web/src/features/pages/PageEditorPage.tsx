@@ -6,6 +6,7 @@ import { del, get, post } from "../../api/client.ts";
 import { qk } from "../../api/hooks.ts";
 import type { PageDocument } from "../../api/types.ts";
 import { ConfirmDialog, ErrorBox, SaveIndicator, Spinner, Tabs, toast } from "../../components/ui.tsx";
+import * as omI18n from "../../i18n/index.tsx";
 import { t as tr } from "../../i18n/index.tsx";
 import { CommentBadge, PanelComments, useCommentCounts } from "../comments/comments.tsx";
 import { useProject, useProjectId } from "../project/ProjectLayout.tsx";
@@ -98,7 +99,7 @@ export function PageEditorPage() {
       if (t.closest("input, textarea, select, [contenteditable=true]") || document.querySelector("[role=dialog]"))
         return;
       const mod = e.ctrlKey || e.metaKey;
-      if (readOnly && !["Escape", "+", "=", "-", "0"].includes(e.key)) return;
+      if (readOnly && ![omI18n.t("pages.escape"), "+", "=", "-", "0"].includes(e.key)) return;
       const st = useEditor.getState();
       const sel = st.selection;
       if (mod && e.key.toLowerCase() === "z") {
@@ -140,7 +141,7 @@ export function PageEditorPage() {
             toast.error(err);
           }
         }
-      } else if (e.key.startsWith("Arrow") && sel) {
+      } else if (e.key.startsWith(omI18n.t("pages.arrow")) && sel) {
         e.preventDefault();
         const step = e.shiftKey ? 0.02 : 0.002;
         const dx = e.key === "ArrowLeft" ? -step : e.key === "ArrowRight" ? step : 0;
@@ -208,7 +209,7 @@ export function PageEditorPage() {
         search={{ chapterId: data.chapter.id }}
         className="btn-ghost text-xs"
       >
-        ← Ch. {data.chapter.order}
+        {omI18n.t("pages.ch")} {data.chapter.order}
       </Link>
       <div className="text-sm font-medium">
         {tr("reader.page")} {data.page.order}

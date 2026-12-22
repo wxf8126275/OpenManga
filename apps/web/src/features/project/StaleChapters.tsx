@@ -202,7 +202,9 @@ export function PublishingFlags({ projectId, flags }: { projectId: string; flags
             type="button"
             className="btn-secondary px-2 py-1 text-xs"
             disabled={busy}
-            onClick={() => act(() => post(`/projects/${projectId}/keep-current`, { item: f.key }), "Kept as it is")}
+            onClick={() =>
+              act(() => post(`/projects/${projectId}/keep-current`, { item: f.key }), t("project.keptAsItIs"))
+            }
           >
             {t("project.keepCurrent")}{" "}
           </button>

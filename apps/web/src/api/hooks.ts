@@ -1,7 +1,8 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { toast } from "../components/ui.tsx";
-import { tGlobal } from "../i18n/index.tsx";
+import * as omI18n from "../i18n/index.tsx";
+import { serverText, tGlobal } from "../i18n/index.tsx";
 import { refreshQueue } from "../lib/coalesce.ts";
 import { get, post } from "./client.ts";
 import type { Meta, SessionUser } from "./types.ts";
@@ -179,7 +180,7 @@ export function useProjectEvents(projectId: string | undefined) {
           invalidateFor(qc, projectId, e);
           for (const l of listeners) l(e);
           if (e.type === "job.updated" && e.status === "failed" && e.failureReason)
-            toast.error(`${String(e.kind).replace(/_/g, " ")} failed: ${e.failureReason}`);
+            toast.error(`${String(e.kind).replace(/_/g, " ")} failed: ${serverText(String(e.failureReason))}`);
           // A paste-it-yourself run parks silently otherwise, and the only place to answer it is the job's own
           // page — so say where it is. Covers every operation, and each later question of a multi-step one. Not
           // shown on that page itself, where the answer box is already in front of you.
@@ -201,7 +202,7 @@ export function useProjectEvents(projectId: string | undefined) {
             e.removedUserId &&
             e.removedUserId === qc.getQueryData<SessionUser | null>(qk.me)?.id
           ) {
-            toast.error("You no longer have access to this project.");
+            toast.error(omI18n.t("common.youNoLongerHaveAccessToThisProject"));
             window.location.assign("/app/");
           }
         } catch {}

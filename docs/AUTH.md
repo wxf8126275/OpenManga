@@ -1,5 +1,7 @@
 # Authentication & authorization
 
+> 中文版：[docs/zh-CN/AUTH.md](zh-CN/AUTH.md)
+
 Password auth with server-side sessions, a double-submit CSRF token and one project permission gate. AI agents use
 Bearer tokens on `/mcp` instead (see *Agents* below and `docs/MCP.md`). The pieces live
 in `packages/auth` (hashing, tokens, the `AuthService`), `apps/api/src/lib/middleware.ts` (cookies, CSRF, rate limits),

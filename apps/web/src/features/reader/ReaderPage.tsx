@@ -111,7 +111,11 @@ export function ReaderPage() {
       <header className="sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b border-[var(--border)] bg-[var(--panel)] px-4 py-2">
         <div className="mr-auto min-w-0">
           <h1 className="truncate text-sm font-semibold">{data.project.title}</h1>
-          {data.project.author && <p className="muted truncate text-xs">by {data.project.author}</p>}
+          {data.project.author && (
+            <p className="muted truncate text-xs">
+              {t("reader.by")} {data.project.author}
+            </p>
+          )}
         </div>
         {data.chapters.length > 1 && (
           <select

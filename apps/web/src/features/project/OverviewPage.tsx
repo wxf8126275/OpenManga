@@ -17,6 +17,7 @@ import {
   StatusChip,
   toast,
 } from "../../components/ui.tsx";
+import * as omI18n from "../../i18n/index.tsx";
 import { currentLang, t as tr } from "../../i18n/index.tsx";
 import { localizedLanguageName, stylePresetName } from "../../i18n/labels.ts";
 import { AiChip, useAiBody } from "../ai/AiPicker.tsx";
@@ -358,7 +359,7 @@ function ThumbnailCard({ projectId, saved }: { projectId: string; saved: Thumbna
             </button>
           )}
           <a className="btn-secondary ml-auto" href={url(true)}>
-            <Download className="size-4" /> 1280×720 PNG
+            <Download className="size-4" /> {omI18n.t("exports.thumbnailSize")}
           </a>
         </div>
       </div>
@@ -591,7 +592,11 @@ function DiskUsage({ disk }: { disk: NonNullable<ProjectOverview["disk"]> }) {
               {label} {fmt.bytes(b)}
             </span>
           ))}
-        {disk.trashBytes > 0 && <span>· of which in trash {fmt.bytes(disk.trashBytes)}</span>}
+        {disk.trashBytes > 0 && (
+          <span>
+            {omI18n.t("project.ofWhichInTrash")} {fmt.bytes(disk.trashBytes)}
+          </span>
+        )}
       </div>
     </div>
   );

@@ -100,7 +100,7 @@ export function CharacterDetailPage() {
   return (
     <div className="space-y-5 p-6">
       <Link to="/projects/$projectId/cast" params={{ projectId }} className="muted text-xs hover:underline">
-        ← Cast
+        {t("cast.cast")}
       </Link>
       {ch.deletedAt && (
         <div className="flex flex-wrap items-center gap-2 rounded-md bg-amber-500/10 p-3 text-sm">
@@ -477,7 +477,9 @@ function ContentWarnings({ warnings }: { warnings: ContentWarning[] }) {
       <ul className="space-y-1 text-xs">
         {warnings.map((w, i) => (
           <li key={`${w.field}-${w.match}-${i}`}>
-            <b>{w.field}</b>: “{w.match}” → try “{w.suggestion}”<span className="muted"> · {w.excerpt}</span>
+            <b>{w.field}</b>: “{w.match}
+            {t("cast.try")}
+            {w.suggestion}”<span className="muted"> · {w.excerpt}</span>
           </li>
         ))}
       </ul>

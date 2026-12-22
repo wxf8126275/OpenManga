@@ -20,6 +20,7 @@ import {
   StatusChip,
   TagInput,
 } from "../../components/ui.tsx";
+import * as omI18n from "../../i18n/index.tsx";
 import { t as tr } from "../../i18n/index.tsx";
 import { JsonBlock } from "../generation/shared.tsx";
 import { useProjectId } from "../project/ProjectLayout.tsx";
@@ -296,7 +297,9 @@ export function AssetsPage() {
           aria-label={tr("assets.bulkActions")}
           className="card sticky top-2 z-10 mb-3 flex flex-wrap items-center gap-2 p-2 text-sm"
         >
-          <span className="font-medium">{picked.size} selected</span>
+          <span className="font-medium">
+            {picked.size} {omI18n.t("assets.selected")}
+          </span>
           <input
             className="input w-40 py-1"
             placeholder={tr("assets.tagOrCollection")}
@@ -458,8 +461,14 @@ function AssetDetail({
   const q = useQuery({ queryKey: ["asset", id], queryFn: () => get<Detail>(`/assets/${id}`) });
   const [confirm, setConfirm] = useState(false);
   const inv = [listKey, ["asset", id]] as const;
-  const trash = useAction(() => post(`/assets/${id}/trash`), { invalidate: inv, success: "Moved to trash" });
-  const restore = useAction(() => post(`/assets/${id}/restore`), { invalidate: inv, success: "Restored" });
+  const trash = useAction(() => post(`/assets/${id}/trash`), {
+    invalidate: inv,
+    success: omI18n.t("world.movedToTrash"),
+  });
+  const restore = useAction(() => post(`/assets/${id}/restore`), {
+    invalidate: inv,
+    success: omI18n.t("world.restored"),
+  });
   const remove = useAction(() => del(`/assets/${id}`), {
     invalidate: [listKey],
     success: tr("assets.deletedPermanently"),
@@ -598,7 +607,7 @@ function AssetDetail({
                       {u.kind === "panel"
                         ? tr("jobKind.panel_generation")
                         : u.kind === "reference"
-                          ? "Reference of"
+                          ? omI18n.t("assets.referenceOf")
                           : ""}{" "}
                       {u.label}
                     </li>
@@ -653,7 +662,10 @@ function AssetDetail({
                     {similar.data?.similar.map((s) => (
                       <button key={s.id} type="button" className="text-left" onClick={() => onOpen(s.id)}>
                         <AssetImage assetId={s.id} alt={s.type} className="aspect-square w-full rounded" />
-                        <span className="muted text-[10px]">{Math.round(s.score * 100)}% alike</span>
+                        <span className="muted text-[10px]">
+                          {Math.round(s.score * 100)}
+                          {omI18n.t("assets.alike")}
+                        </span>
                       </button>
                     ))}
                   </div>
@@ -689,7 +701,7 @@ function AssetDetail({
                     {l.id.slice(0, 8)} →
                   </span>
                 ))}
-                <span className="chip bg-accent-600/20">this</span>
+                <span className="chip bg-accent-600/20">{omI18n.t("assets.this")}</span>
                 {q.data.children.map((c) => (
                   <span key={c.id} className="chip bg-[var(--panel-2)]">
                     → {c.id.slice(0, 8)}

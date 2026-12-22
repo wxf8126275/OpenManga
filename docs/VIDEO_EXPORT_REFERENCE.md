@@ -1,5 +1,7 @@
 # Video export — how the exporter works
 
+> 中文版：[docs/zh-CN/VIDEO_EXPORT_REFERENCE.md](zh-CN/VIDEO_EXPORT_REFERENCE.md)
+
 Three export kinds render a narrated MP4 from a project: `video_pages` (page cut, one shot per page),
 `video_panels` (panel cut, one shot per panel, Ken Burns move) and `video_shorts` (a trailer of picked panels, 3 minutes by default,
 vertical by default; see Shorts cut). All are deterministic ffmpeg compositions with no

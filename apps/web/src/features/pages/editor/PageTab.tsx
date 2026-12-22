@@ -108,7 +108,7 @@ export function PageTab({ data }: { data: PageDocument }) {
           <span />
         )}
         <span className="muted text-xs">
-          {tr("reader.page")} {p.order} of {data.siblings.length}
+          {tr("reader.page")} {p.order} / {data.siblings.length}
         </span>
         {next ? (
           <Link

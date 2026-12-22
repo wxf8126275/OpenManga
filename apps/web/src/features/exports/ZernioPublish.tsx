@@ -226,7 +226,7 @@ export function ZernioResult({ result }: { result: Record<string, unknown> | nul
               target="_blank"
               rel="noreferrer"
             >
-              open <ExternalLink className="size-3" />
+              {t("exports.open")} <ExternalLink className="size-3" />
             </a>
           )}
           {p.error && ` — ${p.error}`}

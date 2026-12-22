@@ -22,7 +22,7 @@ import {
   Tabs,
   toast,
 } from "../../components/ui.tsx";
-import { t } from "../../i18n/index.tsx";
+import { serverText, t } from "../../i18n/index.tsx";
 import { AiChip, useAiBody } from "../ai/AiPicker.tsx";
 import { useProjectId } from "../project/ProjectLayout.tsx";
 import { ContinuityQueue, RuleChecks } from "./Continuity.tsx";
@@ -60,7 +60,7 @@ function rangeText(chs: Chapter[], from: string | null, until: string | null) {
   if (a && b) return a === b ? a : `${a}–${b.replace("ch. ", "")}`;
   if (a) return `from ${a}`;
   if (b) return `until ${b}`;
-  return "whole story";
+  return t("bible.wholeStory");
 }
 
 /** The story bible: canon that planning, narration and image prompts must respect. */
@@ -205,12 +205,12 @@ function FactList({ data, onEdit }: { data: BibleData; onEdit: (f: BibleFactRow)
                   <span className="chip">{f.kind}</span>
                   {f.fixed && (
                     <span className="chip" title={t("bible.fixedARuleThatMustHold")}>
-                      <Lock className="size-3" /> fixed
+                      <Lock className="size-3" /> {t("bible.fixed2")}
                     </span>
                   )}
                   {f.visual && (
                     <span className="chip" title={t("bible.visualReachesImagePrompts")}>
-                      <Eye className="size-3" /> visual
+                      <Eye className="size-3" /> {t("bible.visual2")}
                     </span>
                   )}
                   <span className="muted">{rangeText(data.chapters, f.fromChapterId, f.untilChapterId)}</span>
@@ -356,7 +356,8 @@ function Timeline({ data, onEdit }: { data: BibleData; onEdit: (s: CharacterStat
         onConfirm={() => removing && remove(removing)}
       >
         {t("bible.remove")}
-        {removing?.text}” from the timeline?
+        {removing?.text}
+        {t("bible.fromTheTimeline")}
       </ConfirmDialog>
     </>
   );
@@ -506,13 +507,13 @@ export function FactForm({
         <label className="flex items-start gap-2 text-sm">
           <input type="checkbox" checked={f.fixed} onChange={(e) => setF({ ...f, fixed: e.target.checked })} />
           <span>
-            <strong>{t("bible.fixed")}</strong> — a rule every step must keep, checked as a rule.
+            <strong>{t("bible.fixed")}</strong> {t("bible.aRuleEveryStepMustKeepCheckedAsARule")}
           </span>
         </label>
         <label className="flex items-start gap-2 text-sm">
           <input type="checkbox" checked={f.visual} onChange={(e) => setF({ ...f, visual: e.target.checked })} />
           <span>
-            <strong>{t("bible.visual")}</strong> — it can be seen, so panel images are told too.
+            <strong>{t("bible.visual")}</strong> {t("bible.itCanBeSeenSoPanelImagesAreToldToo")}
           </span>
         </label>
       </div>
@@ -774,7 +775,7 @@ function ExtractionPanel({ data }: { data: BibleData }) {
       <div className="card mb-4 flex flex-wrap items-center gap-2 p-3 text-sm">
         <span>{t("bible.bibleExtraction")}</span>
         <StatusChip status={x.status} />
-        {x.status === "failed" && <span className="muted">{x.failureReason}</span>}
+        {x.status === "failed" && <span className="muted">{serverText(x.failureReason)}</span>}
         {x.status === "awaiting_input" && (
           <Link className="underline" to="/projects/$projectId/generation/$jobId" params={{ projectId, jobId: x.id }}>
             {t("bible.pasteTheAnswer")}{" "}
@@ -797,7 +798,7 @@ function ExtractionPanel({ data }: { data: BibleData }) {
           disabled={busy || counts.facts + counts.states === 0}
           onClick={() => apply(true)}
         >
-          {busy && <Spinner />} {t("common.save")} {counts.facts} facts, {counts.states} states
+          {busy && <Spinner />} {t("common.save")} {counts.facts} facts, {counts.states} {t("bible.states")}
         </button>
       </div>
       <p className="muted text-xs">{t("bible.untickWhatYouDoNotWantYouCanEditEverythingOnceSa")}</p>

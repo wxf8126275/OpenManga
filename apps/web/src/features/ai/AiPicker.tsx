@@ -18,6 +18,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { del, get, post } from "../../api/client.ts";
 import { ConfirmDialog, clsx, ErrorBox, Field, fmt, Popover, Spinner, toast } from "../../components/ui.tsx";
+import * as omI18n from "../../i18n/index.tsx";
 import { t as tr } from "../../i18n/index.tsx";
 
 export type Credential = {
@@ -115,7 +116,7 @@ export function useAiBody(cap: AiCapability) {
 }
 
 function choiceLabel(cap: AiCapability, c: Choice, o: AiOptions | undefined) {
-  if (cap === "text" && c.manual) return "Paste it yourself · no key";
+  if (cap === "text" && c.manual) return omI18n.t("ai.pasteItYourselfNoKey");
   const cred = effectiveCredential(cap, c, o);
   if (cred) {
     const cat = providerCatalog(cred.kind);
@@ -172,7 +173,15 @@ export function ModelPicker({ cap }: { cap: AiCapability }) {
 
   return (
     <div className="space-y-2 text-sm">
-      <Field label={cap === "text" ? tr("ai.textProvider") : cap === "image" ? "Image provider" : "Voice provider"}>
+      <Field
+        label={
+          cap === "text"
+            ? tr("ai.textProvider")
+            : cap === "image"
+              ? omI18n.t("admin.imageProvider")
+              : omI18n.t("ai.voiceProvider")
+        }
+      >
         <select
           className="input"
           value={choice.manual ? "manual" : (cred?.id ?? "")}
@@ -190,9 +199,9 @@ export function ModelPicker({ cap }: { cap: AiCapability }) {
             {cap === "tts"
               ? tr("ai.localTts", { provider: d?.tts?.provider ?? "TTS" })
               : opts.data?.mockMode
-                ? "Demo provider (mock)"
+                ? omI18n.t("ai.demoProviderMock")
                 : creds.length
-                  ? "Select a key…"
+                  ? omI18n.t("ai.selectAKey")
                   : tr("ai.noKeyAddedYet")}
           </option>
           {creds.map((c) => (
@@ -253,7 +262,7 @@ export function ModelPicker({ cap }: { cap: AiCapability }) {
           <Link to="/account" className="underline">
             {tr("ai.addYourOwnAPIKeys")}{" "}
           </Link>{" "}
-          to pick OpenAI, Anthropic, Google, Meta, OpenRouter, ElevenLabs and more.
+          {omI18n.t("ai.toPickOpenAIAnthropicGoogleMetaOpenRouterElevenL")}
         </p>
       )}
     </div>
@@ -475,10 +484,10 @@ export function ProviderKeys() {
             {chatgpt && (
               <>
                 <p className="muted">
-                  {tr("ai.afterYouApproveTheBrowserGoesTo")} <code>{chatgpt.redirectUri}</code>. If that page fails to
-                  load, copy its whole address from the address bar and paste it here. With an SSH tunnel to this server
-                  (<code>ssh -L {new URL(chatgpt.redirectUri).port}:127.0.0.1:&lt;web port&gt; host</code>) or when
-                  OpenManga runs on this computer, it finishes by itself and this box closes.
+                  {tr("ai.afterYouApproveTheBrowserGoesTo")} <code>{chatgpt.redirectUri}</code>
+                  {omI18n.t("ai.ifThatPageFailsToLoadCopyItsWholeAddressFromTheA")}
+                  <code>ssh -L {new URL(chatgpt.redirectUri).port}:127.0.0.1:&lt;web port&gt; host</code>
+                  {omI18n.t("ai.orWhenOpenMangaRunsOnThisComputerItFinishesByIts")}
                 </p>
                 <div className="flex gap-2">
                   <input

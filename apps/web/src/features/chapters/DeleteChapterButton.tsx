@@ -53,7 +53,7 @@ export function DeleteChapterButton({
           {stats
             ? ` (${stats.pages} pages, ${stats.panels} panels${stats.narration !== undefined ? `, ${stats.narration} narration lines` : ""})`
             : ""}
-          . Later chapters are renumbered.
+          {t("chapters.laterChaptersAreRenumbered")}
         </p>
         <p className="muted mt-2 text-sm">{t("chapters.generatedArtworkAndAudioStayInTheAssetsLibraryCh")} </p>
       </ConfirmDialog>

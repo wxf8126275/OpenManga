@@ -419,10 +419,10 @@ export function PanelTab({
         <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2 text-xs">
           <div className="font-medium">{t("pages.preparedPromptTextIsInUse")}</div>
           <p className="mt-1">
-            {t("pages.preparePagePromptsWrote")} {draftFields.join(", ")} for this panel, and the compiled prompt uses
-            that text instead of the matching fields below
-            {draftHasContinuity ? t("pages.continuityIsAddedToYours") : ""}. Discard it to go back to what you type
-            here.
+            {t("pages.preparePagePromptsWrote")} {draftFields.join(", ")}{" "}
+            {t("pages.forThisPanelAndTheCompiledPromptUsesThatTextInst")}
+            {draftHasContinuity ? t("pages.continuityIsAddedToYours") : ""}
+            {t("pages.discardItToGoBackToWhatYouTypeHere")}
           </p>
           <button
             type="button"
@@ -517,7 +517,7 @@ export function PanelTab({
                   <input
                     key={k}
                     className="input text-xs"
-                    placeholder={k === "outfit" ? "outfit detail" : k}
+                    placeholder={k === "outfit" ? t("pages.outfitDetail") : k}
                     aria-label={`${name} ${k}`}
                     value={pc[k]}
                     onChange={(e) => upd(k, e.target.value)}
@@ -694,9 +694,9 @@ export function PanelTab({
                 setField("negativeSpace", { ...spec.negativeSpace, purpose: e.target.value as "dialogue" })
               }
             >
-              <option value="dialogue">dialogue</option>
-              <option value="narration">narration</option>
-              <option value="sfx">sfx</option>
+              <option value="dialogue">{t("pages.dialogue")}</option>
+              <option value="narration">{t("pages.narration")}</option>
+              <option value="sfx">{t("pages.sfx")}</option>
             </select>
           </Field>
         </div>

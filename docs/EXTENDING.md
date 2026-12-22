@@ -1,5 +1,7 @@
 # Extending OpenManga
 
+> 中文版：[docs/zh-CN/EXTENDING.md](zh-CN/EXTENDING.md)
+
 Recipes for the eight things contributors usually want to add. Each one traces an existing example, so you can open
 the file next to the checklist and copy the shape that is already there.
 

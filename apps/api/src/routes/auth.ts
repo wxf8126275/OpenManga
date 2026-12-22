@@ -1,11 +1,12 @@
 import { AuthError, RegisterInput } from "@openmanga/auth";
 import { and, desc, devEmails, eq, isNull, sessions, users } from "@openmanga/db";
+import { localizeServerMessage } from "@openmanga/domain";
 import { UserSettings } from "@openmanga/schemas";
 import { recordAudit } from "@openmanga/services";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { AppEnv } from "../context.ts";
-import { ApiError, body, clientIp, notFound, requireUser, user, uuidParam } from "../lib/http.ts";
+import { ApiError, body, clientIp, notFound, requestLang, requireUser, user, uuidParam } from "../lib/http.ts";
 import {
   checkLoginThrottle,
   clearSessionCookie,
@@ -237,7 +238,10 @@ authRoutes.post("/password-reset/request", authLimit, resetMailLimit, async (c) 
       requestId: c.get("requestId"),
     });
   }
-  return c.json({ ok: true, message: "If an account exists, a reset link has been sent." });
+  return c.json({
+    ok: true,
+    message: localizeServerMessage("If an account exists, a reset link has been sent.", requestLang(c)),
+  });
 });
 
 doc({

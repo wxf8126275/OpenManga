@@ -1,5 +1,7 @@
 # Requirements
 
+> 中文版：[docs/zh-CN/REQUIREMENTS.md](zh-CN/REQUIREMENTS.md)
+
 One Linux host with Docker. Every service runs in a container, so nothing else needs installing on the host — no Bun,
 no Node, no Python, no ffmpeg, no Postgres client. All figures below were measured on a running instance or read out of
 `docker-compose.yml`, the Dockerfiles under `deploy/docker/` and `packages/config/src/index.ts`.

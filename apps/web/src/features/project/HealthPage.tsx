@@ -33,7 +33,8 @@ function Verdict({ h }: { h: Health }) {
     </span>
   ) : (
     <span className="flex items-center gap-1.5 font-medium text-amber-700 dark:text-amber-300">
-      <AlertTriangle className="size-4" /> {h.verdict.blocking} blocking issue{h.verdict.blocking === 1 ? "" : "s"}
+      <AlertTriangle className="size-4" /> {h.verdict.blocking} {t("project.blockingIssue")}
+      {h.verdict.blocking === 1 ? "" : "s"}
     </span>
   );
 }
@@ -135,7 +136,8 @@ function Accessibility({ projectId }: { projectId: string }) {
       params={{ projectId, pageId: x.pageId }}
       className="text-accent-500 hover:underline"
     >
-      ch. {x.chapter}, page {x.page}
+      ch. {x.chapter}
+      {t("project.page")} {x.page}
     </Link>
   );
   return (
@@ -158,8 +160,8 @@ function Accessibility({ projectId }: { projectId: string }) {
           <ul className="space-y-0.5">
             {a.readingOrder.map((r) => (
               <li key={r.pageId}>
-                {pageLink(r)}: panels are numbered in another order than they sit; a reader goes{" "}
-                {r.expected.join(" → ")}
+                {pageLink(r)}
+                {t("project.panelsAreNumberedInAnotherOrderThanTheySitAReade")} {r.expected.join(" → ")}
               </li>
             ))}
           </ul>
@@ -178,7 +180,11 @@ function Accessibility({ projectId }: { projectId: string }) {
               </li>
             ))}
           </ul>
-          {a.lettering.length > 50 && <p className="muted text-xs">and {a.lettering.length - 50} more</p>}
+          {a.lettering.length > 50 && (
+            <p className="muted text-xs">
+              {t("project.and")} {a.lettering.length - 50} {t("project.more")}
+            </p>
+          )}
         </div>
       )}
       {!a.readingOrder.length && !a.lettering.length && (
@@ -214,7 +220,11 @@ export function HealthCard({ projectId }: { projectId: string }) {
               <ItemLink projectId={projectId} item={i} />
             </li>
           ))}
-          {blocking.length > 4 && <li className="muted">and {blocking.length - 4} more</li>}
+          {blocking.length > 4 && (
+            <li className="muted">
+              {t("project.and")} {blocking.length - 4} {t("project.more")}
+            </li>
+          )}
         </ul>
       )}
     </div>

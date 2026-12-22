@@ -9,3 +9,6 @@ apps/web/src/features/ai/AiPicker.tsx | docker compose exec
 apps/web/src/features/admin/AdminPage.tsx | q\.data
 apps/web/src/features/youtube/YoutubePage.tsx | ^void; linked: Set$
 apps/web/src/features/narration/NarrationPage.tsx | timeline\.data
+** | ^(OpenAI|Google|Meta|Anthropic|Mock|ElevenLabs|OpenRouter|DeepSeek|Gemini|Claude|ChatGPT|Google Gemini|fal\.ai|Replicate)$
+** | ^(SHA-256|AI|EN|TV|input, select, textarea|transparent 0px|transparent 100%)$
+apps/web/src/features/admin/AdminPage.tsx | ^Bytes$

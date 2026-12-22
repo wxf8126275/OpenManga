@@ -1,4 +1,4 @@
-import { DATA_RULE } from "./text-templates.ts";
+import { DATA_RULE, DATA_RULE_ZH } from "./text-templates.ts";
 
 /**
  * A text template's system prompt in three parts: its header (`[template:name-vN]`, which logs and mocks route on),
@@ -7,8 +7,10 @@ import { DATA_RULE } from "./text-templates.ts";
  */
 export function splitSystem(system: string) {
   const header = system.startsWith("[template:") ? system.slice(0, system.indexOf("]") + 1) : "";
-  const at = system.indexOf(DATA_RULE);
-  const end = at >= 0 ? at : system.length;
+  // The Chinese templates lock their tail at DATA_RULE_ZH; taking the earlier of the two keeps the guard and the
+  // answer format whichever language the template is written in.
+  const ends = [DATA_RULE, DATA_RULE_ZH].map((rule) => system.indexOf(rule)).filter((at) => at >= 0);
+  const end = ends.length ? Math.min(...ends) : system.length;
   return {
     header,
     rules: system.slice(header.length, end).trim(),

@@ -26,7 +26,8 @@ export function NarrationCoverage({ stats: s }: { stats: NonNullable<ChapterList
       }
       title={t("chapters.panelsWithAtLeastOneNarrationLine")}
     >
-      narration covers {pct}% of panels
+      {t("chapters.narrationCovers")} {pct}
+      {t("chapters.ofPanels")}
     </span>
   );
 }
@@ -93,12 +94,18 @@ export function ChaptersPage() {
                 <p className="muted mt-1 line-clamp-2 text-sm">{ch.summary || t("chapters.noSummary")}</p>
                 {s && (
                   <div className="muted mt-2 flex flex-wrap gap-3 text-xs">
-                    <span>{s.scenes} scenes</span>
-                    <span>{s.pages} pages</span>
                     <span>
-                      {s.ready}/{s.panels} panels with art
+                      {s.scenes} {t("chapters.scenes2")}
                     </span>
-                    <span>{s.narration} narration lines</span>
+                    <span>
+                      {s.pages} {t("chapters.pages")}
+                    </span>
+                    <span>
+                      {s.ready}/{s.panels} {t("chapters.panelsWithArt")}
+                    </span>
+                    <span>
+                      {s.narration} {t("chapters.narrationLines")}
+                    </span>
                     <NarrationCoverage stats={s} />
                     <span>{t("chapters.sourceChars", { count: formatNumber(ch.sourceLength, currentLang()) })}</span>
                   </div>

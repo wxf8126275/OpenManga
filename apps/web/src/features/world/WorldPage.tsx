@@ -20,6 +20,7 @@ import {
   toast,
   useAutosave,
 } from "../../components/ui.tsx";
+import * as omI18n from "../../i18n/index.tsx";
 import { t as tr } from "../../i18n/index.tsx";
 import { ReferencePanel } from "../cast/ReferencePanel.tsx";
 import { BulkGenerateButton } from "../pages/BulkGenerate.tsx";
@@ -147,7 +148,9 @@ function EntityGrid({ kind }: { kind: "locations" | "props" }) {
                     </span>
                   )}
                   <StatusChip status={e.referenceStatus} label={`ref: ${e.referenceStatus}`} />
-                  <span className="muted">{e.appearances} panels</span>
+                  <span className="muted">
+                    {e.appearances} {omI18n.t("pages.nounPanels")}
+                  </span>
                 </div>
               </div>
             </Link>
@@ -296,7 +299,8 @@ function StyleTab() {
           <h2 className="mr-auto font-semibold">{tr("world.artDirection")}</h2>
           {current && (
             <span className="muted text-xs">
-              current: v{current.versionNumber} · {current.preset?.name ?? "custom"}
+              {omI18n.t("world.currentV")}
+              {current.versionNumber} · {current.preset?.name ?? "custom"}
             </span>
           )}
           <DescribeImageButton
@@ -408,7 +412,7 @@ function StyleTab() {
               <span className="muted truncate">{v.customDescription}</span>
               <span className="muted ml-auto text-xs">{fmt.date(v.createdAt)}</span>
               {v.id === style.data?.currentStyleId ? (
-                <span className="muted text-xs">current</span>
+                <span className="muted text-xs">{omI18n.t("cast.current")}</span>
               ) : (
                 // Applying a style always minted a new version, so comparing two meant retyping one by hand.
                 <button

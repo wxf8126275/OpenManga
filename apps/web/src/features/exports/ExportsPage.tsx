@@ -24,7 +24,8 @@ import {
   Spinner,
   StatusChip,
 } from "../../components/ui.tsx";
-import { t as tr } from "../../i18n/index.tsx";
+import * as omI18n from "../../i18n/index.tsx";
+import { serverText, t as tr } from "../../i18n/index.tsx";
 import { ProgressBar } from "../generation/shared.tsx";
 import { useProject, useProjectId } from "../project/ProjectLayout.tsx";
 import { PreviewVideoButton } from "../video/VideoPreview.tsx";
@@ -723,8 +724,8 @@ export function ExportsPage() {
                   onChange={(e) => setAudio({ ...audio, format: e.target.value })}
                 >
                   <option>mp3</option>
-                  <option>ogg</option>
-                  <option>wav</option>
+                  <option>{omI18n.t("exports.ogg")}</option>
+                  <option>{omI18n.t("exports.wav")}</option>
                 </select>
               </Field>
               <label className="flex items-center gap-2 pb-2 text-sm">
@@ -920,10 +921,10 @@ export function ExportsPage() {
                 {shorts
                   ? tr("exports.thePickedShotsInStoryOrderEachWithItsOwnNarratio")
                   : kind === "video_panels"
-                    ? "Each panel's clean artwork (cropped as on the page, no bubbles) fills the frame for its own narration over a blurred copy of itself. Wide shots slowly push in, close-ups pull out. Panels without art use their lettered page crop."
+                    ? omI18n.t("exports.eachPanelsCleanArtworkCroppedAsOnThePageNoBubble")
                     : video.framing === "scroll"
-                      ? "Each page is shown for the length of its own narration (at least the minimum) over a blurred copy of itself, scrolling from its top to its bottom over that time."
-                      : "Each page is shown for the length of its own narration (at least the minimum) over a blurred copy of itself; tall pages scroll at most 60 px/s."}{" "}
+                      ? omI18n.t("exports.eachPageIsShownForTheLengthOfItsOwnNarrationAtLe")
+                      : omI18n.t("exports.eachPageIsShownForTheLengthOfItsOwnNarrationAtLe2")}{" "}
                 {tr("exports.hardCutsAudioIsLoudnessNormalisedOnceOverTheWhol")}{" "}
               </p>
             </div>
@@ -991,7 +992,7 @@ export function ExportsPage() {
                         : j.kind === "social_publish"
                           ? tr("exports.publishedWithZernio")
                           : j.kind === "carousel"
-                            ? "Carousel images (ZIP)"
+                            ? omI18n.t("exports.carouselImagesZIP")
                             : j.kind === "quote_image"
                               ? tr("exports.quoteImage")
                               : (KINDS.find((k) => k.value === j.kind)?.label ?? j.kind)}
@@ -1025,11 +1026,11 @@ export function ExportsPage() {
                       <ProgressBar value={j.progress} label={tr("exports.exportProgress")} />
                     </div>
                   )}
-                  {j.failureReason && <p className="mt-1 text-sm text-red-500">{j.failureReason}</p>}
+                  {j.failureReason && <p className="mt-1 text-sm text-red-500">{serverText(j.failureReason)}</p>}
                   {j.status === "completed" && (j.result?.warnings as string[] | undefined)?.length ? (
                     <details className="mt-1 text-xs text-amber-700 dark:text-amber-300">
                       <summary className="cursor-pointer">
-                        {(j.result!.warnings as string[]).length} import warning(s)
+                        {(j.result!.warnings as string[]).length} {omI18n.t("exports.importWarningS")}
                       </summary>
                       <ul className="mt-1 list-disc space-y-0.5 pl-4">
                         {(j.result!.warnings as string[]).map((w) => (
@@ -1131,7 +1132,7 @@ function CoverResult({ cover, guides }: { cover: CoverResultData; guides?: strin
   return (
     <div className="mt-2 space-y-2">
       <p className="muted text-xs">
-        {cover.pageCount} pages, spine {cover.spineIn.toFixed(3)}
+        {cover.pageCount} {omI18n.t("exports.pagesSpine")} {cover.spineIn.toFixed(3)}
         {tr("exports.fullCover")} {cover.widthIn.toFixed(3)}" × {cover.heightIn.toFixed(3)}
         {tr("exports.withBleed")}{" "}
       </p>

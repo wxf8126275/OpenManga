@@ -85,7 +85,7 @@ export function DescribeHistory({ projectId, onReuse }: { projectId: string; onR
                     <span className="block truncate text-sm">{r.description?.overview || r.note || "Description"}</span>
                     <span className="muted block text-xs">
                       {r.aspects.join(", ") || "overview"}
-                      {r.custom ? " · custom question" : ""}
+                      {r.custom ? t("vision.customQuestion") : ""}
                     </span>
                     <span className="muted block text-xs">
                       {r.projectId !== projectId && <strong className="text-[var(--fg)]">{r.projectTitle} · </strong>}

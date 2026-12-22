@@ -6,16 +6,16 @@ import { Field, Spinner } from "../../components/ui.tsx";
 import { t } from "../../i18n/index.tsx";
 
 export const PRINT_SIZES = [
-  ["kdp_5x8", 'KDP 5" × 8"'],
-  ["kdp_5_5x8_5", 'KDP 5.5" × 8.5"'],
-  ["kdp_6x9", 'KDP 6" × 9"'],
-  ["kdp_7x10", 'KDP 7" × 10"'],
-  ["kdp_8_5x11", 'KDP 8.5" × 11"'],
+  ["kdp_5x8", t("exports.kDP58")],
+  ["kdp_5_5x8_5", t("exports.kDP5585")],
+  ["kdp_6x9", t("exports.kDP69")],
+  ["kdp_7x10", t("exports.kDP710")],
+  ["kdp_8_5x11", t("exports.kDP8511")],
   ["A4", "A4"],
   ["A5", "A5"],
   ["B5", "B5"],
   ["letter", t("exports.paperLetter")],
-  ["tankobon", "Tankōbon"],
+  ["tankobon", t("exports.tankBon")],
 ] as const;
 
 const inches = (v: number) => `${v.toFixed(3)}"`;
@@ -135,7 +135,8 @@ export function PreflightReport({ report, grey }: { report: PreflightReportData;
     <div className="mt-2 space-y-3 text-sm" data-testid="preflight-report">
       <div className="flex flex-wrap gap-1.5 text-xs">
         <span className="rounded bg-[var(--panel-2)] px-1.5 py-0.5">
-          {report.pageCount} pages{report.evenPageCount ? "" : ` ${t("exports.odd")}`}
+          {report.pageCount} {t("chapters.pages")}
+          {report.evenPageCount ? "" : ` ${t("exports.odd")}`}
         </span>
         <span className="rounded bg-[var(--panel-2)] px-1.5 py-0.5">
           {t("exports.lowest")} {report.lowestDpi} {t("exports.dPI")}
@@ -144,7 +145,8 @@ export function PreflightReport({ report, grey }: { report: PreflightReportData;
           {t("exports.mostInk")} {report.maxInkPct}%
         </span>
         <span className="rounded bg-[var(--panel-2)] px-1.5 py-0.5">
-          {report.fonts.length} font{report.fonts.length === 1 ? "" : "s"}
+          {report.fonts.length} {t("exports.font")}
+          {report.fonts.length === 1 ? "" : "s"}
         </span>
       </div>
       <PrintIssues issues={report.issues} ok="Preflight: nothing to fix." />
@@ -154,7 +156,7 @@ export function PreflightReport({ report, grey }: { report: PreflightReportData;
           {report.fonts
             .map(
               (f) =>
-                `${f.family} (${f.uses}${f.installed === false ? ", not installed" : f.installed ? ", installed" : ""})`,
+                `${f.family} (${f.uses}${f.installed === false ? t("exports.notInstalled") : f.installed ? t("exports.installed") : ""})`,
             )
             .join(", ")}
         </p>
@@ -206,7 +208,7 @@ export function PreflightReport({ report, grey }: { report: PreflightReportData;
               {pages.map((p) => (
                 <option key={p.pageId} value={p.pageId}>
                   {t("reader.page")} {p.page} {t("exports.ch")}
-                  {p.chapter} p{p.order}){p.pageId === report.mostShiftedPage?.pageId ? " — shifts most" : ""}
+                  {p.chapter} p{p.order}){p.pageId === report.mostShiftedPage?.pageId ? t("exports.shiftsMost") : ""}
                 </option>
               ))}
             </select>

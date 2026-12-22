@@ -1,9 +1,10 @@
 import { and, asc, desc, eq, inArray, panels, promptOverrides, sql } from "@openmanga/db";
 import {
+  imageTemplatesFor,
   lineDiff,
   OVERRIDABLE,
   overrideSystem,
-  panelGenerationV1,
+  pickLocale,
   splitSystem,
   TEXT_TEMPLATES,
   withProjectRules,
@@ -26,11 +27,19 @@ export const promptLabRoutes = new Hono<AppEnv>();
 
 const Name = z.enum(OVERRIDABLE.map((o) => o.name) as [string, ...string[]]);
 
-/** The newest built-in version of a text template, and its rewritable rules. */
-function builtIn(name: string) {
+/**
+ * The newest built-in version of a text template in the project's language, and its rewritable rules. A project's
+ * override is saved against the template's name, so the same override applies to its Chinese and English prompts.
+ */
+function builtIn(name: string, language: string | null | undefined) {
   const meta = OVERRIDABLE.find((o) => o.name === name)!;
-  if ("image" in meta && meta.image) return { version: panelGenerationV1.version, rules: "", system: null };
-  const t = TEXT_TEMPLATES.filter((x) => x.name === name).sort((a, b) => b.version - a.version)[0];
+  if ("image" in meta && meta.image)
+    return { version: imageTemplatesFor(language).panelGeneration.version, rules: "", system: null };
+  const locale = pickLocale(language);
+  const matching = TEXT_TEMPLATES.filter((x) => x.name === name && (x.locale ?? "en") === locale);
+  const t = (matching.length ? matching : TEXT_TEMPLATES.filter((x) => x.name === name)).sort(
+    (a, b) => b.version - a.version,
+  )[0];
   if (!t) throw notFound("Template");
   return { version: t.version, rules: splitSystem(t.system).rules, system: t.system };
 }
@@ -53,7 +62,7 @@ promptLabRoutes.get("/projects/:projectId/prompt-lab", async (c) => {
   const format = isVerticalFilm(p.settings) ? "film-vertical" : (p.settings.format ?? "comic");
   return c.json({
     templates: OVERRIDABLE.filter((o) => (o.formats as readonly string[]).includes(format)).map((o) => {
-      const b = builtIn(o.name);
+      const b = builtIn(o.name, p.language);
       const versions = rows.filter((r) => r.templateName === o.name);
       return {
         name: o.name,
@@ -183,7 +192,7 @@ promptLabRoutes.post("/projects/:projectId/prompt-lab/:name/preview", async (c) 
         .from(promptOverrides)
         .where(and(mine, eq(promptOverrides.active, true)));
   if (input.version && !chosen) throw notFound("Version");
-  const b = builtIn(name);
+  const b = builtIn(name, p.language);
   const rules = input.rules ?? chosen?.rules ?? b.rules;
   if (b.system) {
     const system = rules === b.rules ? b.system : overrideSystem(b.system, rules);
@@ -198,7 +207,10 @@ promptLabRoutes.post("/projects/:projectId/prompt-lab/:name/preview", async (c) 
   const out = [];
   for (const id of input.panelIds) {
     const ctx = await deps.planner.panelContext(id);
-    out.push({ panelId: id, prompt: withProjectRules(panelGenerationV1.compile(ctx.input), rules) });
+    out.push({
+      panelId: id,
+      prompt: withProjectRules(imageTemplatesFor(p.language).panelGeneration.compile(ctx.input), rules),
+    });
   }
   return c.json({ panels: out, diff: lineDiff(b.rules, rules) });
 });

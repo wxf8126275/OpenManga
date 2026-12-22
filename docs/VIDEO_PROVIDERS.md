@@ -1,5 +1,7 @@
 # AI video providers: API facts behind the adapters (researched 2026-10-13)
 
+> 中文版：[docs/zh-CN/VIDEO_PROVIDERS.md](zh-CN/VIDEO_PROVIDERS.md)
+
 Sources were public docs only. Nothing was signed up for, no paid calls, no credentials. Where the docs are ambiguous or a claim is an inference, it is marked **[ambiguous]** or **[inferred]**.
 
 Tip for future refreshes. Every fal model has a machine-readable page at `https://fal.ai/models/<endpoint-id>/llms.txt` with pricing, the input schema and the output schema. There is an OpenAPI version at `https://fal.ai/api/openapi/queue/openapi.json?endpoint_id=<endpoint-id>`. The public catalog is at `https://api.fal.ai/v1/models?category=image-to-video` (paginated with `cursor`; no key needed, but it is rate-limited). Fal's docs index is https://fal.ai/docs/llms.txt, and every docs page is also served as `.md`.

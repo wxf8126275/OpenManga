@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { post } from "../../api/client.ts";
 import { ErrorBox, fmt, Spinner } from "../../components/ui.tsx";
+import * as omI18n from "../../i18n/index.tsx";
 import { t as tr } from "../../i18n/index.tsx";
 
 type Usd = number | null;
@@ -39,7 +40,7 @@ export type CostPlanData = {
   warnings: string[];
 };
 
-const usd = (v: Usd) => (v === null ? "price unknown" : fmt.usd(v));
+const usd = (v: Usd) => (v === null ? omI18n.t("project.priceUnknown") : fmt.usd(v));
 
 /**
  * What a production run with these options would still do and cost, before it starts: totals, what runs now and
@@ -68,10 +69,11 @@ export function CostPlan({ projectId, body }: { projectId: string; body: Record<
         {t.batchedUsd ? (
           <>
             {" "}
-            · {usd(t.nowUsd)} now, {usd(t.batchedUsd)} in a half-price batch (results can take up to a day)
+            · {usd(t.nowUsd)} now, {usd(t.batchedUsd)} {omI18n.t("project.inAHalfPriceBatchResultsCanTakeUpToADay")}
           </>
         ) : null}{" "}
-        · {fmt.bytes(t.storageBytes)} of new files · {t.panelsToDraw} panel(s) to draw
+        · {fmt.bytes(t.storageBytes)} {omI18n.t("project.ofNewFiles")} {t.panelsToDraw}{" "}
+        {omI18n.t("project.panelSToDraw")}
       </p>
       <p className={over ? "text-xs text-amber-700 dark:text-amber-300" : "muted text-xs"}>
         {tr("project.budget")}{" "}

@@ -30,18 +30,10 @@ import {
 import { aspectRatioOf, bibleLines, COLOR_MODE_DIRECTIVES } from "@openmanga/domain";
 import type { ReferenceParams } from "@openmanga/image-utils";
 import {
-  characterReferenceV1,
-  coverageSheetV1,
-  coverV1,
-  locationReferenceV1,
+  imageTemplatesFor,
   type PanelCharacterContext,
   type PanelPromptInput,
-  panelEditV1,
-  panelGenerationV1,
-  propReferenceV1,
   type StyleContext,
-  styleReferenceV1,
-  thumbnailV1,
   withProjectRules,
 } from "@openmanga/prompts";
 import { CharacterBible, type ProjectSettings, type StoredPanelSpec } from "@openmanga/schemas";
@@ -560,8 +552,9 @@ export class GenerationPlanner {
       film: settings.format === "film",
       draft,
     };
+    const panelGeneration = imageTemplatesFor(project.language).panelGeneration;
     // The project's own rules for panel images (the prompt lab), after everything the template writes.
-    const override = await activeOverride(this.db, panel.projectId, panelGenerationV1.name);
+    const override = await activeOverride(this.db, panel.projectId, panelGeneration.name);
     return {
       panel,
       page,
@@ -570,7 +563,7 @@ export class GenerationPlanner {
       input,
       refs,
       override: override ? { id: override.id, version: override.version } : null,
-      compiledPrompt: withProjectRules(panelGenerationV1.compile(input), override?.rules ?? ""),
+      compiledPrompt: withProjectRules(panelGeneration.compile(input), override?.rules ?? ""),
     };
   }
 
@@ -604,8 +597,9 @@ export class GenerationPlanner {
   async previewPanel(panelId: string, ai?: AiChoice | null, userId?: string | null) {
     const ctx = await this.panelContext(panelId);
     const run = await this.imageRun(ai, userId ?? null).catch(() => null);
+    const template = imageTemplatesFor(ctx.project.language).panelGeneration;
     return {
-      template: { name: panelGenerationV1.name, version: panelGenerationV1.version },
+      template: { name: template.name, version: template.version },
       compiledPrompt: ctx.panel.promptOverride?.trim() ? ctx.panel.promptOverride : ctx.compiledPrompt,
       generatedPrompt: ctx.compiledPrompt,
       usesOverride: Boolean(ctx.panel.promptOverride?.trim()),
@@ -657,6 +651,7 @@ export class GenerationPlanner {
     const ctx = await this.panelContext(panelId);
     const override = opts.promptOverride ?? ctx.panel.promptOverride;
     const prompt = override?.trim() ? override : ctx.compiledPrompt;
+    const panelTemplate = imageTemplatesFor(ctx.project.language).panelGeneration;
     const inputs: NewGenerationInput[] = [];
     for (const r of ctx.refs)
       inputs.push(await this.derivativeInput(r.asset, r.role, r.label, r.subjectVersionId, ctx.settings, run.provider));
@@ -672,8 +667,8 @@ export class GenerationPlanner {
           batchId: opts.batchId,
           targetType: "panel",
           targetId: panelId,
-          templateName: override?.trim() ? "panel-generation-user-edited" : panelGenerationV1.name,
-          templateVersion: panelGenerationV1.version,
+          templateName: override?.trim() ? "panel-generation-user-edited" : panelTemplate.name,
+          templateVersion: panelTemplate.version,
           compiledPrompt: prompt,
           provider: run.provider,
           model: run.model,
@@ -690,7 +685,7 @@ export class GenerationPlanner {
             ...(opts.batchMode ? { batchMode: true } : {}),
             ...(opts.autoFix ? { autoFix: opts.autoFix } : {}),
             ...(opts.compareId ? { compare: opts.compareId } : {}),
-            ...(ctx.override ? { promptOverrides: { [panelGenerationV1.name]: ctx.override.version } } : {}),
+            ...(ctx.override ? { promptOverrides: { [panelTemplate.name]: ctx.override.version } } : {}),
           },
           input: {
             pageId: ctx.page.id,
@@ -726,6 +721,7 @@ export class GenerationPlanner {
     const inputs: NewGenerationInput[] = [];
     for (const r of refs)
       inputs.push(await this.derivativeInput(r.asset, r.role, r.label, r.subjectVersionId, ctx.settings, run.provider));
+    const coverageSheet = imageTemplatesFor(ctx.project.language).coverageSheet;
     return this.db.transaction((tx) =>
       this.jobs.createGenerationJob(tx, {
         projectId: ctx.panel.projectId,
@@ -734,9 +730,9 @@ export class GenerationPlanner {
         priority: 2,
         targetType: "panel",
         targetId: panelId,
-        templateName: coverageSheetV1.name,
-        templateVersion: coverageSheetV1.version,
-        compiledPrompt: coverageSheetV1.compile(input),
+        templateName: coverageSheet.name,
+        templateVersion: coverageSheet.version,
+        compiledPrompt: coverageSheet.compile(input),
         provider: run.provider,
         model: run.model,
         parameters: {
@@ -823,7 +819,8 @@ export class GenerationPlanner {
             "Generate and approve this character's main reference first — an outfit reference is drawn from it so the face and build stay identical.",
           );
       }
-      prompt = characterReferenceV1.compile({
+      const template = imageTemplatesFor((await this.project(projectId)).language).characterReference;
+      prompt = template.compile({
         style,
         name: r.c.name,
         role: r.c.role,
@@ -835,8 +832,8 @@ export class GenerationPlanner {
         extraInstruction: opts.extraInstruction,
       });
       label = `${r.c.name} v${r.v.versionNumber} ${kind}`;
-      templateName = characterReferenceV1.name;
-      templateVersion = characterReferenceV1.version;
+      templateName = template.name;
+      templateVersion = template.version;
     } else if (subject === "location") {
       const [r] = await this.db
         .select({ v: locationVersions, l: locations })
@@ -856,7 +853,8 @@ export class GenerationPlanner {
         // Drawn from the approved design when there is one, so the place stays recognisable in every state.
         baseline = await this.approvedReference("location", versionId);
       }
-      prompt = locationReferenceV1.compile({
+      const template = imageTemplatesFor((await this.project(projectId)).language).locationReference;
+      prompt = template.compile({
         style,
         name: r.l.name,
         description: r.v.description,
@@ -866,8 +864,8 @@ export class GenerationPlanner {
         extraInstruction: opts.extraInstruction,
       });
       label = `${r.l.name} v${r.v.versionNumber}${kind === "location" ? "" : ` ${kind.replace("location_", "")}`}${state ? ` (${state.name})` : ""}`;
-      templateName = locationReferenceV1.name;
-      templateVersion = locationReferenceV1.version;
+      templateName = template.name;
+      templateVersion = template.version;
     } else if (subject === "prop") {
       const [r] = await this.db
         .select({ v: propVersions, p: props })
@@ -878,7 +876,8 @@ export class GenerationPlanner {
       projectId = r.p.projectId;
       const { style } = await this.styleContext(projectId);
       kind = kind === "prop_multi_angle" ? kind : "prop";
-      prompt = propReferenceV1.compile({
+      const template = imageTemplatesFor((await this.project(projectId)).language).propReference;
+      prompt = template.compile({
         style,
         name: r.p.name,
         description: r.v.description,
@@ -886,17 +885,18 @@ export class GenerationPlanner {
         extraInstruction: opts.extraInstruction,
       });
       label = `${r.p.name} v${r.v.versionNumber}${kind === "prop" ? "" : " multi angle"}`;
-      templateName = propReferenceV1.name;
-      templateVersion = propReferenceV1.version;
+      templateName = template.name;
+      templateVersion = template.version;
     } else {
       const [ps] = await this.db.select().from(projectStyles).where(eq(projectStyles.id, versionId));
       if (!ps) throw new PlanningError(404, "Project style not found");
       projectId = ps.projectId;
       const { style } = await this.styleContext(projectId);
-      prompt = styleReferenceV1.compile({ style, subject: opts.extraInstruction ?? "" });
+      const template = imageTemplatesFor((await this.project(projectId)).language).styleReference;
+      prompt = template.compile({ style, subject: opts.extraInstruction ?? "" });
       label = "style reference";
-      templateName = styleReferenceV1.name;
-      templateVersion = styleReferenceV1.version;
+      templateName = template.name;
+      templateVersion = template.version;
       kind = "style";
     }
     input.sourceFingerprint = await versionFingerprint(this.db, subject, versionId);
@@ -1003,7 +1003,8 @@ export class GenerationPlanner {
         immutableTraits: c.immutableTraits,
       });
     }
-    const prompt = panelEditV1.compile({
+    const editTemplate = imageTemplatesFor(ctx.project.language).panelEdit;
+    const prompt = editTemplate.compile({
       instruction: a.instruction,
       operation: a.operation ?? undefined,
       characters: editChars,
@@ -1017,8 +1018,8 @@ export class GenerationPlanner {
         priority: 1,
         targetType: "panel",
         targetId: panelId,
-        templateName: panelEditV1.name,
-        templateVersion: panelEditV1.version,
+        templateName: editTemplate.name,
+        templateVersion: editTemplate.version,
         compiledPrompt: prompt,
         provider: run.provider,
         model: run.model,
@@ -1089,10 +1090,11 @@ export class GenerationPlanner {
       composition: c.composition,
       characters: promptChars,
     };
-    const template = thumbnail ? thumbnailV1 : coverV1;
+    const images = imageTemplatesFor(project.language);
+    const template = thumbnail ? images.thumbnail : images.cover;
     const prompt = thumbnail
-      ? thumbnailV1.compile({ ...coverInput, side: thumbnail.side })
-      : coverV1.compile(coverInput);
+      ? images.thumbnail.compile({ ...coverInput, side: thumbnail.side })
+      : images.cover.compile(coverInput);
     return this.db.transaction((tx) =>
       this.jobs.createGenerationJob(tx, {
         projectId,

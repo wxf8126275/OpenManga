@@ -51,7 +51,7 @@ export async function* interiorPages(
       );
       yield { ...at, page: imagePage(png, 1200, 1800, opts), size: { width: 1200, height: 1800 } };
     } else if (entry.kind === "toc") {
-      const png = await renderTocPage(toc, size.width, size.height);
+      const png = await renderTocPage(toc, size.width, size.height, project.language);
       yield { ...at, page: imagePage(png, size.width, size.height, opts, index), size };
     } else if (entry.kind === "blank") {
       yield { ...at, page: imagePage(undefined, size.width, size.height, opts, index), size };

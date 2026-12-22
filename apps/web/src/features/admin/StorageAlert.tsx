@@ -33,13 +33,13 @@ export function StorageAlert() {
             <strong>
               {p.files} file(s), {fmt.bytes(p.bytes)}
             </strong>{" "}
-            are due for deletion and wait for your approval.
+            {t("admin.areDueForDeletionAndWaitForYourApproval")}
           </>
         ) : null}
         {p.overLimitBytes > 0 && (
           <>
             {" "}
-            {t("admin.storageIs")} {fmt.bytes(p.overLimitBytes)} over the limit even without every expendable file.
+            {t("admin.storageIs")} {fmt.bytes(p.overLimitBytes)} {t("admin.overTheLimitEvenWithoutEveryExpendableFile")}
           </>
         )}
       </span>

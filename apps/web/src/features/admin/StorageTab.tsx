@@ -155,7 +155,7 @@ export function StorageTab() {
       <section className="card space-y-3 p-4">
         <h2 className="font-medium">{t("route.usage")}</h2>
         <p className="text-sm">
-          {fmt.bytes(d.usage.totalBytes)} stored, {fmt.bytes(expendable)} of it expendable
+          {fmt.bytes(d.usage.totalBytes)} stored, {fmt.bytes(expendable)} {t("admin.ofItExpendable")}
           {d.disk && ` · disk ${fmt.bytes(d.disk.freeBytes)} free of ${fmt.bytes(d.disk.totalBytes)}`}
         </p>
         <ul className="space-y-0.5 text-xs">
@@ -176,18 +176,19 @@ export function StorageTab() {
               <strong>
                 {d.pending.files} file(s), {fmt.bytes(d.pending.bytes)}
               </strong>{" "}
-              ({d.pending.reasons.age} past the age limit, {d.pending.reasons.size} to get under the size limit).
+              ({d.pending.reasons.age} {t("admin.pastTheAgeLimit")} {d.pending.reasons.size}{" "}
+              {t("admin.toGetUnderTheSizeLimit")}
             </p>
             <SummaryList s={d.pending} />
             <button type="button" className="btn-danger" disabled={approve.isPending} onClick={() => approve.mutate()}>
-              {t("series.delete")} {d.pending.files} file(s) now
+              {t("series.delete")} {d.pending.files} {t("admin.fileSNow")}
             </button>
           </div>
         ) : d.preview ? (
           <div className="space-y-1 text-sm">
             <p>
-              {t("admin.nowThePolicyWouldDelete")} {d.preview.files} file(s), {fmt.bytes(d.preview.bytes)}, leaving{" "}
-              {fmt.bytes(d.preview.afterBytes)}.
+              {t("admin.nowThePolicyWouldDelete")} {d.preview.files} file(s), {fmt.bytes(d.preview.bytes)}
+              {t("admin.leaving")} {fmt.bytes(d.preview.afterBytes)}.
             </p>
             <SummaryList s={d.preview} />
           </div>
@@ -196,8 +197,8 @@ export function StorageTab() {
         )}
         {(d.pending?.overLimitBytes ?? 0) > 0 && (
           <p className="text-sm text-red-600 dark:text-red-400">
-            {t("admin.stillOver")} {fmt.bytes(d.pending!.overLimitBytes)} over the size limit after every expendable
-            file: the rest is in use. Raise the limit or delete projects you no longer need.
+            {t("admin.stillOver")} {fmt.bytes(d.pending!.overLimitBytes)}{" "}
+            {t("admin.overTheSizeLimitAfterEveryExpendableFileTheRestI")}
           </p>
         )}
       </section>

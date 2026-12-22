@@ -4,6 +4,7 @@ import { useState } from "react";
 import { get } from "../../api/client.ts";
 import type { ChapterListItem } from "../../api/types.ts";
 import { EmptyState, ErrorBox, Field, fmt, PageHeader, Spinner, Tabs } from "../../components/ui.tsx";
+import * as omI18n from "../../i18n/index.tsx";
 import { t as tr } from "../../i18n/index.tsx";
 import { useProjectId } from "../project/ProjectLayout.tsx";
 import { type Comment, CommentText, commentKeys, Source } from "./comments.tsx";
@@ -39,7 +40,10 @@ export function CommentsPage() {
   });
   return (
     <div className="mx-auto max-w-4xl p-4 sm:p-6">
-      <PageHeader title={tr("route.comments")} subtitle="What the project's members said about its panels." />
+      <PageHeader
+        title={tr("route.comments")}
+        subtitle={omI18n.t("comments.whatTheProjectsMembersSaidAboutItsPanels")}
+      />
       <div className="mb-3 flex flex-wrap items-end gap-3">
         <Tabs
           value={status}

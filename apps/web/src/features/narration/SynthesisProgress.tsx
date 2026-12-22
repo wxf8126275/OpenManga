@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { get } from "../../api/client.ts";
 import { clsx } from "../../components/ui.tsx";
+import * as omI18n from "../../i18n/index.tsx";
 import { t as tr } from "../../i18n/index.tsx";
 import { ProgressBar } from "../generation/shared.tsx";
 
@@ -50,10 +51,10 @@ export function SynthesisProgress({ projectId, language }: { projectId: string; 
     <section className="card mb-3 p-3" aria-label={tr("narration.narrationSynthesisProgress")}>
       <div className="flex flex-wrap items-baseline gap-2 text-sm">
         <h2 className="font-medium">
-          {tr("narration.speechAcross")} {t.chapters} chapters
+          {tr("narration.speechAcross")} {t.chapters} {omI18n.t("narration.chapters")}
         </h2>
         <span className="muted text-xs">
-          {t.withAudio} / {t.segments} segments
+          {t.withAudio} / {t.segments} {omI18n.t("narration.segments")}
           {running > 0 ? ` · ${t.processing} synthesising, ${t.queued} queued` : ""}
           {t.failed > 0 ? ` · ${t.failed} failed` : ""}
         </span>

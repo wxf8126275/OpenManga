@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { TemplateLocale } from "./locale.ts";
 
 export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
 
@@ -6,6 +7,8 @@ export type TextTemplate<I> = {
   name: string;
   version: number;
   kind: "text";
+  /** The language the template is written in; absent means English (the original templates predate locales). */
+  locale?: TemplateLocale;
   description: string;
   /** Application instructions. Stored in prompt_versions for reproducibility. */
   system: string;

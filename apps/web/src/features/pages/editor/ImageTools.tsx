@@ -33,7 +33,7 @@ export function ImageTools({
   const [aspect, setAspect] = useState("9:16");
   const run = useAction((body: Record<string, unknown>) => post<{ job?: unknown }>(`/panels/${panelId}/tools`, body), {
     invalidate,
-    success: (r) => (r.job ? "Edit queued: the result becomes a new version" : "Done: a new version is active"),
+    success: (r) => (r.job ? t("pages.editQueuedTheResultBecomesANewVersion") : t("pages.doneANewVersionIsActive")),
   });
   const ai = (body: Record<string, unknown>) => run.mutate({ ...body, ...aiImage() });
   const off = !hasArt || locked || run.isPending;

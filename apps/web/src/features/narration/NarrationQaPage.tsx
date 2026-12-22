@@ -317,7 +317,7 @@ export function NarrationQaPage() {
             className="muted flex items-center gap-1 text-xs underline"
             title={t("narration.pasteModeJobsWaitForYourAnswerThere")}
           >
-            <Spinner className="size-3" /> {jobs.length} job(s) running · Generation
+            <Spinner className="size-3" /> {jobs.length} {t("narration.jobSRunningGeneration")}
           </Link>
         )}
       </div>
@@ -418,8 +418,8 @@ export function NarrationQaPage() {
                         f.fixable
                           ? t("narration.selectToFix")
                           : f.check === "audio"
-                            ? "Needs a new take of the audio, not a rewrite"
-                            : "Needs lines added or the voice changed, not a rewrite"
+                            ? t("narration.needsANewTakeOfTheAudioNotARewrite")
+                            : t("narration.needsLinesAddedOrTheVoiceChangedNotARewrite")
                       }
                       checked={selected.has(f.id)}
                       onChange={(e) => {
@@ -727,7 +727,8 @@ function LoudnessView({
   if (!rows.length)
     return (
       <EmptyState icon={<AudioLines className="size-8" />} title={t("narration.notMeasuredYet")}>
-        {t("narration.run")} <b>{t("narration.checkAudio")}</b> to measure each voiced chapter's loudness and true peak.
+        {t("narration.run")} <b>{t("narration.checkAudio")}</b>{" "}
+        {t("narration.toMeasureEachVoicedChaptersLoudnessAndTruePeak")}
       </EmptyState>
     );
   const num = (n: number | null, unit: string) => (n === null ? "—" : `${n.toFixed(1)} ${unit}`);
@@ -753,7 +754,7 @@ function LoudnessView({
                     {t("comments.chapterNumber", { order: c.order })} — {c.title}
                   </td>
                   <td className="p-2 text-right tabular-nums">{num(r?.lufs ?? null, "LUFS")}</td>
-                  <td className="p-2 text-right tabular-nums">{num(r?.lra ?? null, "LU")}</td>
+                  <td className="p-2 text-right tabular-nums">{num(r?.lra ?? null, t("narration.lU"))}</td>
                   <td
                     className={clsx(
                       "p-2 text-right tabular-nums",

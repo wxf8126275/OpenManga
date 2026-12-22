@@ -140,15 +140,15 @@ export function OutfitPicker({
             )
           ) : w.source === "panel" ? (
             <>
-              {t("pages.wearing")} {wornName} on this panel only
+              {t("pages.wearing")} {wornName} {t("pages.onThisPanelOnly")}
             </>
           ) : w.source === "onward" && w.since?.panelId === panelId ? (
             <>
-              {t("pages.wearing")} {wornName} from this panel on
+              {t("pages.wearing")} {wornName} {t("pages.fromThisPanelOn")}
             </>
           ) : w.source === "onward" && w.since ? (
             <>
-              {t("pages.wearing")} {wornName} since{" "}
+              {t("pages.wearing")} {wornName} {t("pages.since")}{" "}
               <Link
                 to="/projects/$projectId/pages/$pageId"
                 params={{ projectId, pageId: w.since.pageId }}
@@ -160,15 +160,18 @@ export function OutfitPicker({
             </>
           ) : w.source === "text" ? (
             <>
-              {t("pages.wearing")} {wornName}, named in the outfit text
+              {t("pages.wearing")} {wornName}
+              {t("pages.namedInTheOutfitText")}
             </>
           ) : w.source === "bible" ? (
             <>
-              {t("pages.wearing")} {wornName}, from the story bible
+              {t("pages.wearing")} {wornName}
+              {t("pages.fromTheStoryBible")}
             </>
           ) : (
             <>
-              {t("pages.wearing")} {wornName}, the default outfit
+              {t("pages.wearing")} {wornName}
+              {t("pages.theDefaultOutfit")}
             </>
           )}
         </span>

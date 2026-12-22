@@ -15,6 +15,7 @@ import { del, patch, post } from "../../../api/client.ts";
 import { qk, useAction } from "../../../api/hooks.ts";
 import type { PageDocument } from "../../../api/types.ts";
 import { ConfirmDialog, clsx, toast } from "../../../components/ui.tsx";
+import * as omI18n from "../../../i18n/index.tsx";
 import { t as tr } from "../../../i18n/index.tsx";
 import { CheckPanelsButton } from "../../generation/CheckPanels.tsx";
 import { useProject } from "../../project/ProjectLayout.tsx";
@@ -273,9 +274,9 @@ function BubbleEditor({ item, data, selected }: { item: DocBubble; data: PageDoc
             value={b.align}
             onChange={(e) => setBubble({ align: e.target.value as Bubble["align"] })}
           >
-            <option value="left">left</option>
-            <option value="center">center</option>
-            <option value="right">right</option>
+            <option value="left">{omI18n.t("project.alignLeft")}</option>
+            <option value="center">{omI18n.t("project.alignCenter")}</option>
+            <option value="right">{omI18n.t("project.alignRight")}</option>
           </select>
         </label>
         <label className="flex items-center gap-1">
@@ -530,7 +531,7 @@ export function LetteringTab({ data, panelId }: { data: PageDocument; panelId: s
           panels: tr("cast.panelCount", { count: r.panels }),
         }) +
           (r.withoutFaces
-            ? `. ${r.withoutFaces} panel${r.withoutFaces === 1 ? " has" : "s have"} no face data yet: run the consistency check on ${r.withoutFaces === 1 ? "it" : "them"} first.`
+            ? `. ${r.withoutFaces} panel${r.withoutFaces === 1 ? " has" : omI18n.t("pages.sHave")} no face data yet: run the consistency check on ${r.withoutFaces === 1 ? "it" : "them"} first.`
             : ""),
       );
       await qc.invalidateQueries({ queryKey: ["page"] });
@@ -595,7 +596,8 @@ export function LetteringTab({ data, panelId }: { data: PageDocument; panelId: s
         <div className="rounded-lg border border-accent-500/40 bg-accent-600/10 p-2 text-xs">
           <div className="font-medium">{tr("pages.theChapterPlanWroteTextForThisPage")}</div>
           <p className="muted mt-1">
-            {planned.lines} line{planned.lines === 1 ? "" : "s"} of dialogue and {planned.sfx}{" "}
+            {planned.lines} {omI18n.t("pages.line")}
+            {planned.lines === 1 ? "" : "s"} {omI18n.t("pages.ofDialogueAnd")} {planned.sfx}{" "}
             {tr("pages.sFXKeptAsideBecauseAutomaticLetteringIsOffPlaceT")}{" "}
           </p>
           <button
@@ -691,11 +693,11 @@ export function LetteringTab({ data, panelId }: { data: PageDocument; panelId: s
       >
         {tr("pages.deletesEverySpeechBubbleAndSFXAndHidesNarrationC")}{" "}
         {scope === "page"
-          ? "this page"
+          ? omI18n.t("pages.thisPage2")
           : scope === "chapter"
-            ? "every page of this chapter"
-            : "every page of the project"}
-        . Artwork is untouched, and narration lines and their audio are kept. This can't be undone.
+            ? omI18n.t("pages.everyPageOfThisChapter")
+            : omI18n.t("pages.everyPageOfTheProject")}
+        {omI18n.t("pages.artworkIsUntouchedAndNarrationLinesAndTheirAudio")}
       </ConfirmDialog>
       <div className="space-y-2 rounded-lg border border-[var(--border)] p-2">
         <textarea

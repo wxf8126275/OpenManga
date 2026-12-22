@@ -1,6 +1,12 @@
 import { AuthError } from "@openmanga/auth";
 import { type SQLWrapper, sql } from "@openmanga/db";
-import { ProviderError } from "@openmanga/domain";
+import {
+  localizeIssue,
+  localizeServerMessage,
+  ProviderError,
+  type ServerLang,
+  serverLangFromHeaders,
+} from "@openmanga/domain";
 import { BudgetReservationError, PlanningError, SnapshotError } from "@openmanga/services";
 import type { Context, MiddlewareHandler } from "hono";
 import { HTTPException } from "hono/http-exception";
@@ -23,20 +29,36 @@ export const forbidden = () => new ApiError(403, "forbidden", "You do not have p
 export const conflict = (msg: string) => new ApiError(409, "conflict", msg);
 export const badRequest = (msg: string, details?: unknown) => new ApiError(400, "bad_request", msg, details);
 
+/** The language this request answers in: `X-OM-Lang` from the web app, else `Accept-Language`, else English. */
+export function requestLang(c: Context<AppEnv>): ServerLang {
+  return serverLangFromHeaders({ get: (name) => c.req.header(name) ?? null });
+}
+
 /** Sanitized error responses: never leak stack traces or provider internals. */
 export function handleError(err: Error, c: Context<AppEnv>) {
   const requestId = c.get("requestId");
   const log = c.get("log");
+  const lang = requestLang(c);
   if (err instanceof ApiError || err instanceof BudgetReservationError) {
-    return c.json({ error: { code: err.code, message: err.message, details: err.details, requestId } }, err.status);
+    return c.json(
+      {
+        error: {
+          code: err.code,
+          message: localizeServerMessage(err.message, lang),
+          details: err.details,
+          requestId,
+        },
+      },
+      err.status,
+    );
   }
   if (err instanceof z.ZodError) {
     return c.json(
       {
         error: {
           code: "validation_error",
-          message: "Invalid input",
-          details: err.issues.map((i) => ({ path: i.path.join("."), message: i.message })),
+          message: localizeServerMessage("Invalid input", lang),
+          details: err.issues.map((i) => ({ path: i.path.join("."), message: localizeIssue(i.message, lang) })),
           requestId,
         },
       },
@@ -52,17 +74,23 @@ export function handleError(err: Error, c: Context<AppEnv>) {
           : err.code === "invalid_token"
             ? 400
             : 401;
-    return c.json({ error: { code: err.code, message: err.message, requestId } }, status);
+    return c.json({ error: { code: err.code, message: localizeServerMessage(err.message, lang), requestId } }, status);
   }
   if (err instanceof PlanningError) {
-    return c.json({ error: { code: "planning_error", message: err.message, requestId } }, err.status);
+    return c.json(
+      { error: { code: "planning_error", message: localizeServerMessage(err.message, lang), requestId } },
+      err.status,
+    );
   }
   if (err instanceof SnapshotError)
-    return c.json({ error: { code: "snapshot_error", message: err.message, requestId } }, err.status);
+    return c.json(
+      { error: { code: "snapshot_error", message: localizeServerMessage(err.message, lang), requestId } },
+      err.status,
+    );
   if (err instanceof ProviderError) {
     const rejected = err.code === "invalid_request" || err.code === "content_policy" || err.code === "synthesis_error";
     return c.json(
-      { error: { code: `provider_${err.code}`, message: err.userMessage, requestId } },
+      { error: { code: `provider_${err.code}`, message: localizeServerMessage(err.userMessage, lang), requestId } },
       rejected ? 422 : 503,
     );
   }
@@ -70,12 +98,21 @@ export function handleError(err: Error, c: Context<AppEnv>) {
   // One check here rather than a non-empty refinement on every patch schema.
   if (err.message === "No values to set") {
     return c.json(
-      { error: { code: "validation_error", message: "Nothing to update: name at least one field", requestId } },
+      {
+        error: {
+          code: "validation_error",
+          message: localizeServerMessage("Nothing to update: name at least one field", lang),
+          requestId,
+        },
+      },
       422,
     );
   }
   if (err instanceof HTTPException) {
-    return c.json({ error: { code: "http_error", message: err.message, requestId } }, err.status);
+    return c.json(
+      { error: { code: "http_error", message: localizeServerMessage(err.message, lang), requestId } },
+      err.status,
+    );
   }
   log?.error("unhandled error", { error: err, requestId });
   const deps = c.get("deps");
@@ -87,7 +124,13 @@ export function handleError(err: Error, c: Context<AppEnv>) {
       .catch(() => {});
   }
   return c.json(
-    { error: { code: "internal_error", message: "Something went wrong. Please try again.", requestId } },
+    {
+      error: {
+        code: "internal_error",
+        message: localizeServerMessage("Something went wrong. Please try again.", lang),
+        requestId,
+      },
+    },
     500,
   );
 }

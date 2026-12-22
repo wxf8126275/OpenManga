@@ -119,7 +119,8 @@ export function SeriesListPage() {
             >
               <div className="font-medium">{s.title}</div>
               <div className="muted text-sm">
-                {s.episodes} episode{s.episodes === 1 ? "" : "s"}
+                {s.episodes} {t("series.episode2")}
+                {s.episodes === 1 ? "" : "s"}
                 {s.description && ` · ${s.description}`}
               </div>
             </Link>
@@ -199,7 +200,8 @@ export function SeriesDetailPage() {
           <BookCopy className="size-4" />
           <h2 className="font-medium">{t("series.library")}</h2>
           <span className="muted text-sm">
-            {lib.characters} characters · {lib.locations} places · {lib.props} props · {lib.facts} bible facts
+            {lib.characters} {t("series.characters")} {lib.locations} {t("series.places")} {lib.props}{" "}
+            {t("series.props")} {lib.facts} {t("series.bibleFacts")}
           </span>
         </div>
         <p className="muted text-sm">{t("series.editTheSharedCastAndWorldHereEpisodesFollowItWhe")} </p>
@@ -247,7 +249,9 @@ export function SeriesDetailPage() {
                       <Link className="link" to="/projects/$projectId" params={{ projectId: e.id }}>
                         {e.title}
                       </Link>
-                      <div className="muted text-xs">{e.chapters} chapters</div>
+                      <div className="muted text-xs">
+                        {e.chapters} {t("narration.chapters")}
+                      </div>
                     </td>
                     <td>
                       <StatusChip status={e.status} />
@@ -518,7 +522,7 @@ function SplitStory({ seriesId, onDone }: { seriesId: string; onDone: () => void
         </button>
         {preview && (
           <button type="button" className="btn-primary" disabled={busy} onClick={() => void go(true)}>
-            {t("series.create")} {preview.length} episodes
+            {t("series.create")} {preview.length} {t("series.episodes2")}
           </button>
         )}
       </div>
@@ -529,7 +533,7 @@ function SplitStory({ seriesId, onDone }: { seriesId: string; onDone: () => void
               {p.title}{" "}
               <span className="muted text-xs">
                 · {p.chapters ? `${p.chapters} chapters · ` : ""}
-                {fmt.num(p.characters)} characters
+                {fmt.num(p.characters)} {t("series.characters2")}
               </span>
             </li>
           ))}
@@ -586,7 +590,9 @@ function Appearances({ seriesId, libraryId }: { seriesId: string; libraryId: str
             <span className="font-medium">
               {e.episodeNumber}. {e.title}
             </span>{" "}
-            <span className="muted">· {e.panels} panels</span>
+            <span className="muted">
+              · {e.panels} {t("pages.nounPanels")}
+            </span>
             <ul className="muted ml-4 text-xs">
               {e.chapters.map((ch) => (
                 <li key={ch.id}>
@@ -598,7 +604,7 @@ function Appearances({ seriesId, libraryId }: { seriesId: string; libraryId: str
                   >
                     {t("comments.chapterNumber", { order: ch.order })} {ch.title}
                   </Link>{" "}
-                  · {ch.panels} panels
+                  · {ch.panels} {t("pages.nounPanels")}
                 </li>
               ))}
             </ul>
@@ -644,7 +650,7 @@ function ReaderPage({ dashboard, onSaved }: { dashboard: Dashboard; onSaved: () 
             <option value="public">{t("series.public")}</option>
           </select>
         </Field>
-        <Field label={t("series.addressS")} hint="Left empty, an unguessable one is made.">
+        <Field label={t("series.addressS")} hint={t("series.leftEmptyAnUnguessableOneIsMade")}>
           <input
             className="input w-56"
             value={slug}

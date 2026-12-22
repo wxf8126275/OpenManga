@@ -3,6 +3,8 @@
  * Instagram, …). The user's own Zernio API key is a BYOK credential (kind `zernio`); Zernio holds every platform
  * token, so the server only ever sees account ids. Shapes follow https://zernio.com/openapi.json (v1.735).
  */
+import { exportLabel } from "@openmanga/domain";
+
 const BASE = "https://zernio.com/api";
 
 export class ZernioError extends Error {
@@ -120,6 +122,8 @@ export type ZernioPublishInput = {
   aiGenerated: boolean;
   /** TikTok's Direct Post rules: the creator saw the video and agreed to post it. */
   tiktokConsent: boolean;
+  /** The project's language, for the fallback title when none is given. */
+  language?: string | null;
 };
 
 /** Pure: the POST /v1/posts body publishing one video now to every target. */
@@ -129,7 +133,7 @@ export function zernioPostBody(input: ZernioPublishInput, mediaUrl: string, exte
     switch (platform) {
       case "youtube":
         return {
-          title: (input.title || "Untitled").slice(0, 100),
+          title: (input.title || exportLabel("untitled", input.language)).slice(0, 100),
           visibility: input.visibility,
           madeForKids: false,
           containsSyntheticMedia: ai,

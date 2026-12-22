@@ -15,6 +15,7 @@ import {
   Spinner,
   StatusChip,
 } from "../../components/ui.tsx";
+import * as omI18n from "../../i18n/index.tsx";
 import { t as tr } from "../../i18n/index.tsx";
 import { CommentBadge, useCommentCounts } from "../comments/comments.tsx";
 import { ActiveBatches } from "../generation/BatchStatus.tsx";
@@ -253,7 +254,7 @@ export function PagesPage() {
                   {tr("reader.page")} {p.order} <CommentBadge n={commentCounts?.pages[p.id]} />
                 </div>
                 <div className="muted truncate text-xs">
-                  {p.readyCount}/{p.panelCount} ready
+                  {p.readyCount}/{p.panelCount} {omI18n.t("status.ready")}
                 </div>
               </div>
               <StatusChip status={p.status} />

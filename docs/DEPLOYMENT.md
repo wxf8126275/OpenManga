@@ -1,5 +1,7 @@
 # Deployment
 
+> 中文版：[docs/zh-CN/DEPLOYMENT.md](zh-CN/DEPLOYMENT.md)
+
 Target: one Linux VPS, Docker Compose, nginx as the only public entrypoint. The compose project is named `openmanga`,
 so the networks are `openmanga_internal` and `openmanga_edge` and the locally built images are `openmanga-app:1`,
 `openmanga-nginx:1`, `openmanga-kokoro:1` and `openmanga-whisper:1`. A different `COMPOSE_PROJECT_NAME` gives that

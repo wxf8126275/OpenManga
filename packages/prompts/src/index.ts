@@ -5,8 +5,11 @@ import { TEXT_TEMPLATES } from "./templates.ts";
 export * from "./expert-actions.ts";
 export * from "./experts.ts";
 export * from "./image-templates.ts";
+export * from "./locale.ts";
+export * from "./locale-templates.ts";
 export * from "./overrides.ts";
 export * from "./templates.ts";
+export * from "./templates-zh.ts";
 export * from "./text-templates.ts";
 
 export type TemplateRecord = {

@@ -1,5 +1,7 @@
 # AI pipeline
 
+> 中文版：[docs/zh-CN/AI_PIPELINE.md](zh-CN/AI_PIPELINE.md)
+
 | Stage | Job kind / queue | Template (live version) | Output |
 | --- | --- | --- | --- |
 | Story analysis | `story_analysis` / text-ai | `story-analysis` v3 | `StoryAnalysis` → review → apply creates characters/versions/aliases/outfits, locations, props, chapters; on a project that already has them it is additive (existing chapters keep their pages, new ones are inserted, nothing is removed; `GET /api/story-analyses/:id/diff` shows the changes first) |

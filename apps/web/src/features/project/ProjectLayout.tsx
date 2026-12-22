@@ -33,6 +33,7 @@ import { get } from "../../api/client.ts";
 import { qk, useProjectEvents } from "../../api/hooks.ts";
 import type { ProjectOverview } from "../../api/types.ts";
 import { ErrorBox, Popover, Spinner } from "../../components/ui.tsx";
+import * as omI18n from "../../i18n/index.tsx";
 import { t as tr } from "../../i18n/index.tsx";
 import { FloatingBatches } from "../generation/BatchStatus.tsx";
 
@@ -190,7 +191,7 @@ function ProjectSearch({ projectId }: { projectId: string }) {
             className="btn-ghost w-full justify-start"
             onClick={() => go("/projects/$projectId/chapters/$chapterId", { chapterId: r.id })}
           >
-            📄 Ch. {r.order} {r.title}
+            {omI18n.t("project.ch")} {r.order} {r.title}
           </button>
         ))}
         {data?.panels.map((r) => (
@@ -245,7 +246,7 @@ export function ProjectLayout() {
       >
         <div className="px-4 pt-4 pb-2">
           <Link to="/" className="muted text-xs hover:underline">
-            ← All projects
+            {omI18n.t("project.allProjects")}
           </Link>
           <div className="mt-1 flex items-center gap-2">
             <Clapperboard className="size-4 shrink-0 text-accent-500" />

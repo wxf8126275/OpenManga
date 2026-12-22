@@ -2,6 +2,7 @@ import { Eraser, Minus, Pen, PersonStanding, Redo2, Trash2, Undo2, UserPlus } fr
 import { useEffect, useRef, useState } from "react";
 import { api, assetUrl } from "../../../api/client.ts";
 import { clsx, Modal, Spinner, toast } from "../../../components/ui.tsx";
+import * as omI18n from "../../../i18n/index.tsx";
 import { t as tr } from "../../../i18n/index.tsx";
 import {
   bones,
@@ -278,7 +279,8 @@ export function GuideDrawer({
               disabled={!traceId}
               onChange={(e) => setShowTrace(e.target.checked)}
             />
-            {tr("comments.show")} {artworkId ? "panel art" : "current guide"} underneath (not saved)
+            {tr("comments.show")} {artworkId ? omI18n.t("pages.panelArt") : omI18n.t("pages.currentGuide")}{" "}
+            {omI18n.t("pages.underneathNotSaved")}
           </label>
           <button type="button" className="btn-secondary" onClick={onClose}>
             {tr("common.cancel")}{" "}
@@ -296,7 +298,7 @@ export function GuideDrawer({
     >
       <div className="flex h-full min-h-0 flex-col gap-2">
         <div className="flex flex-wrap items-center gap-1">
-          {toolButton("pen", "Pen", Pen)}
+          {toolButton("pen", omI18n.t("pages.pen"), Pen)}
           {toolButton("line", tr("pages.toolLine"), Minus)}
           {toolButton("eraser", tr("pages.toolEraser"), Eraser)}
           {toolButton("pose", tr("pages.toolPose"), PersonStanding)}

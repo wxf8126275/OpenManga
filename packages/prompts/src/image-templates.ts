@@ -8,11 +8,14 @@ import type {
   StoredPanelSpec,
   StyleDefinition,
 } from "@openmanga/schemas";
+import type { TemplateLocale } from "./locale.ts";
 
 export type ImageTemplate<I> = {
   name: string;
   version: number;
   kind: "image";
+  /** The language the template is written in; absent means English. */
+  locale?: TemplateLocale;
   description: string;
   /** Static skeleton stored for reproducibility (the compiled prompt is stored per job). */
   body: string;
@@ -1008,7 +1011,9 @@ export const panelClipV1: ImageTemplate<PanelClipInput> = {
   },
 };
 
-export const IMAGE_TEMPLATES = [
+import { IMAGE_TEMPLATES_ZH } from "./image-templates-zh.ts";
+
+export const IMAGE_TEMPLATES: ImageTemplate<never>[] = [
   characterReferenceV1,
   locationReferenceV1,
   propReferenceV1,
@@ -1019,4 +1024,5 @@ export const IMAGE_TEMPLATES = [
   panelEditV1,
   coverV1,
   thumbnailV1,
-];
+  ...IMAGE_TEMPLATES_ZH,
+] as ImageTemplate<never>[];

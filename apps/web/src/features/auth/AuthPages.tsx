@@ -297,7 +297,7 @@ export function ForgotPasswordPage() {
             <p className="muted">
               {t("auth.emailDeliveryIsMockedOnThisServerTheMessageIsSto")}{" "}
               <Link to="/dev/mailbox" className="text-accent-500 hover:underline">
-                dev mailbox
+                {t("auth.devMailbox")}
               </Link>{" "}
               {t("auth.administratorsOnlyInProduction")}{" "}
             </p>
@@ -365,7 +365,7 @@ export function ResetPasswordPage() {
       </AuthCard>
     );
   return (
-    <AuthCard title={t("auth.chooseANewPassword")} subtitle="All existing sessions will be signed out.">
+    <AuthCard title={t("auth.chooseANewPassword")} subtitle={t("auth.allExistingSessionsWillBeSignedOut")}>
       {done ? (
         <p className="text-sm">{t("auth.passwordUpdatedRedirectingToSignIn")}</p>
       ) : (

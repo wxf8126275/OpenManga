@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { patch, post } from "../../api/client.ts";
 import { onProjectEvent, qk } from "../../api/hooks.ts";
 import { Field, Spinner, toast } from "../../components/ui.tsx";
+import * as omI18n from "../../i18n/index.tsx";
 import { t as tr } from "../../i18n/index.tsx";
 import { AiChip, useAiBody } from "../ai/AiPicker.tsx";
 import { CopyButton } from "../generation/shared.tsx";
@@ -106,11 +107,11 @@ export function YoutubePackageCard() {
     const r = ProjectSettings.shape.youtubePackage.safeParse(current);
     if (r.success) return null;
     const LIMITS: Record<string, string> = {
-      titles: "up to 8 titles of at most 100 characters",
-      thumbnailHeadlines: "up to 8 headlines of at most 60 characters",
-      tags: "up to 30 tags of at most 60 characters",
-      description: "a description of at most 4,500 characters",
-      pinnedComment: "a pinned comment of at most 2,000 characters",
+      titles: tr("exports.limitTitles"),
+      thumbnailHeadlines: tr("exports.limitHeadlines"),
+      tags: tr("exports.limitTags"),
+      description: tr("exports.aDescriptionOfAtMost4500Characters"),
+      pinnedComment: tr("exports.limitPinnedComment"),
     };
     return tr("exports.youtubeLimit", {
       limit: LIMITS[String(r.error.issues[0]?.path[0])] ?? tr("exports.lessThanThis"),
@@ -126,7 +127,7 @@ export function YoutubePackageCard() {
         <AiChip cap="text" />
         <button type="button" className="btn-secondary" disabled={writing} onClick={write}>
           {writing ? <Spinner /> : <Sparkles className="size-4" />}{" "}
-          {saved ? tr("narration.rewrite") : tr("exports.write")} with AI
+          {saved ? tr("narration.rewrite") : tr("exports.write")} {omI18n.t("exports.withAI")}
         </button>
         {dirty && (
           <button type="button" className="btn-primary" disabled={Boolean(problem)} onClick={() => save(current)}>
@@ -136,8 +137,7 @@ export function YoutubePackageCard() {
       </div>
       <p className="muted text-xs">
         {tr("exports.titlesDescriptionTagsAPinnedCommentAndThumbnailH")} <strong>{tr("exports.youTubePackage")}</strong>{" "}
-        export zips them with the newest rendered video of the same scope, its subtitles and chapter timestamps (added
-        to the description), and the thumbnail.
+        {omI18n.t("exports.exportZipsThemWithTheNewestRenderedVideoOfTheSam")}
       </p>
       {dirty && problem && <p className="text-xs text-red-600 dark:text-red-400">{problem}</p>}
       {saved || dirty ? (

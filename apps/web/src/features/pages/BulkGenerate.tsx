@@ -4,6 +4,7 @@ import { Sparkles } from "lucide-react";
 import { useState } from "react";
 import { post } from "../../api/client.ts";
 import { ConfirmDialog, fmt, Spinner, toast } from "../../components/ui.tsx";
+import * as omI18n from "../../i18n/index.tsx";
 import { t as tr } from "../../i18n/index.tsx";
 import { AiChip, useAiBody } from "../ai/AiPicker.tsx";
 import { useInvalidateBatches } from "../generation/BatchStatus.tsx";
@@ -240,7 +241,7 @@ export function BulkGenerateButton({
             {nothing ? (
               <p>
                 <strong>{tr("pages.nothingToGenerate2")}</strong> {tr("comments.all")}{" "}
-                {estimate.total ?? estimate.skipped} {noun.many} are skipped
+                {estimate.total ?? estimate.skipped} {noun.many} {omI18n.t("pages.areSkipped")}
                 {skippedText(estimate) ? `: ${skippedText(estimate)}` : ""}.
                 {estimate.skippedReasons?.inProgress
                   ? tr("pages.theirProgressIsShownInTheBatchStatusOnThisScreen")
@@ -249,7 +250,8 @@ export function BulkGenerateButton({
             ) : (
               <>
                 <p>
-                  {tr("pages.thisWillQueue")} <strong>{estimate.count}</strong> individual image generation
+                  {tr("pages.thisWillQueue")} <strong>{estimate.count}</strong>{" "}
+                  {omI18n.t("pages.individualImageGeneration")}
                   {estimate.count === 1 ? "" : "s"}
                   {skippedText(estimate) ? ` (skipped: ${skippedText(estimate)})` : ""}.
                 </p>
@@ -285,11 +287,12 @@ export function BulkGenerateButton({
                     }}
                   />
                   <span>
-                    <strong>{tr("pages.sendAsAProviderBatch")}</strong> — half price, results within 24h (often sooner).
+                    <strong>{tr("pages.sendAsAProviderBatch")}</strong>{" "}
+                    {omI18n.t("pages.halfPriceResultsWithin24hOftenSooner")}
                     <span className="muted">
                       {" "}
-                      {noun.many[0]!.toUpperCase() + noun.many.slice(1)} wait at the provider instead of generating now.
-                      OpenAI and Google keys only.
+                      {noun.many[0]!.toUpperCase() + noun.many.slice(1)}{" "}
+                      {omI18n.t("pages.waitAtTheProviderInsteadOfGeneratingNowOpenAIAnd")}
                     </span>
                   </span>
                 </label>
@@ -307,18 +310,18 @@ export function BulkGenerateButton({
                         : "muted text-sm"
                     }
                   >
-                    {tr("pages.projectBudget")} {fmt.usd(estimate.budget.spentUsd)} of{" "}
-                    {fmt.usd(estimate.budget.limitUsd)} spent
+                    {tr("pages.projectBudget")} {fmt.usd(estimate.budget.spentUsd)} /{" "}
+                    {fmt.usd(estimate.budget.limitUsd)} {omI18n.t("pages.spent")}
                     {estimate.budget.spentUsd + (estimate.estimatedUsd ?? 0) >= estimate.budget.limitUsd
-                      ? " — this batch would go over; you'll be asked to confirm."
+                      ? omI18n.t("pages.thisBatchWouldGoOverYoullBeAskedToConfirm")
                       : ` — ${fmt.usd(estimate.budget.remainingUsd ?? 0)} left.`}
                   </p>
                 )}
                 {!!estimate.budget?.unpricedCalls && (
                   <p className="muted text-sm">
-                    {estimate.budget.unpricedCalls} earlier call
-                    {estimate.budget.unpricedCalls === 1 ? "" : "s"} could not be priced (no rate snapshot for that
-                    model), so spend so far is understated.
+                    {estimate.budget.unpricedCalls} {omI18n.t("pages.earlierCall")}
+                    {estimate.budget.unpricedCalls === 1 ? "" : "s"}{" "}
+                    {omI18n.t("pages.couldNotBePricedNoRateSnapshotForThatModelSoSpen")}
                   </p>
                 )}
               </>

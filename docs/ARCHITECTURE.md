@@ -1,5 +1,7 @@
 # Architecture
 
+> 中文版：[docs/zh-CN/ARCHITECTURE.md](zh-CN/ARCHITECTURE.md)
+
 ## Runtime topology (one VPS, Docker Compose)
 
 ```mermaid

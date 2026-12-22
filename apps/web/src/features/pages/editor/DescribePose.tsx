@@ -3,7 +3,7 @@ import { ScanEye } from "lucide-react";
 import { useState } from "react";
 import { get, post } from "../../../api/client.ts";
 import { Field, Modal, Spinner, toast } from "../../../components/ui.tsx";
-import { t } from "../../../i18n/index.tsx";
+import { serverText, t } from "../../../i18n/index.tsx";
 import { AiChip, useAiBody } from "../../ai/AiPicker.tsx";
 import { withPose } from "./guide-draw.ts";
 
@@ -49,7 +49,7 @@ export function DescribePose({
         // Paste mode: the job waits for an answer on its own page (the app already says where).
         if (d.job.status === "awaiting_input") return;
         if (["failed", "cancelled"].includes(d.job.status))
-          throw new Error(d.job.failureReason ?? t("pages.descriptionIncomplete"));
+          throw new Error(serverText(d.job.failureReason) || t("pages.descriptionIncomplete"));
         if (Date.now() > deadline) throw new Error("Still running: the result will be in Generation");
       }
     } catch (e) {

@@ -40,14 +40,14 @@ type RunItem = Pick<Run, "id" | "goal" | "status" | "summary" | "createdAt">;
 
 const ACTIVE = new Set(["planning", "awaiting_plan", "running", "waiting_approval"]);
 const STATUS_LABEL: Record<string, string> = {
-  planning: "planning",
-  awaiting_plan: "plan ready",
-  running: "working",
-  waiting_approval: "needs approval",
-  completed: "done",
-  stopped: "stopped",
-  failed: "failed",
-  cancelled: "cancelled",
+  planning: t("agent.status.planning"),
+  awaiting_plan: t("agent.status.awaitingPlan"),
+  running: t("agent.status.running"),
+  waiting_approval: t("agent.status.waitingApproval"),
+  completed: t("agent.status.completed"),
+  stopped: t("agent.status.stopped"),
+  failed: t("agent.status.failed"),
+  cancelled: t("agent.status.cancelled"),
 };
 const EXAMPLES = [t("agent.exampleAudit"), t("agent.exampleFixNarration"), t("agent.exampleBudget")];
 
@@ -207,7 +207,8 @@ function RunView({ id, projectId }: { id: string; projectId: string }) {
         <div className="flex flex-wrap items-center gap-2">
           <StatusChip status={r.status} label={STATUS_LABEL[r.status]} />
           <span className="muted text-xs">
-            {r.model} · spent ${r.spentUsd.toFixed(2)}
+            {r.model} {t("agent.spent")}
+            {r.spentUsd.toFixed(2)}
             {r.budgetUsd !== null && ` of $${Number(r.budgetUsd).toFixed(2)}`} · {fmt.ago(r.createdAt)}
           </span>
           {active && (
@@ -226,7 +227,7 @@ function RunView({ id, projectId }: { id: string; projectId: string }) {
           <p className="text-sm text-amber-700 dark:text-amber-300">
             {t("agent.waitingForYourPastedAnswer")}{" "}
             <Link className="link" to="/projects/$projectId/generation/$jobId" params={{ projectId, jobId: r.job.id }}>
-              answer this step
+              {t("agent.answerThisStep")}
             </Link>
             .
           </p>
@@ -342,7 +343,7 @@ function RunView({ id, projectId }: { id: string; projectId: string }) {
               <li key={i} className="card space-y-1 p-3 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="muted tabular-nums">{i + 1}.</span>
-                  {s.tool ? <code className="chip">{s.tool}</code> : <span className="chip">done</span>}
+                  {s.tool ? <code className="chip">{s.tool}</code> : <span className="chip">{t("agent.done")}</span>}
                   <StatusChip
                     status={
                       s.status === "completed" || s.status === "finished"

@@ -20,13 +20,25 @@ import {
   users,
   youtubeLinks,
 } from "@openmanga/db";
+import type { ServerLang } from "@openmanga/domain";
 import { recordAudit } from "@openmanga/services";
 import type { Context } from "hono";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { AppEnv } from "../context.ts";
 import { projectAccess } from "../lib/access.ts";
-import { ApiError, badRequest, body, clientIp, conflict, notFound, requireUser, user, uuidParam } from "../lib/http.ts";
+import {
+  ApiError,
+  badRequest,
+  body,
+  clientIp,
+  conflict,
+  notFound,
+  requestLang,
+  requireUser,
+  user,
+  uuidParam,
+} from "../lib/http.ts";
 import { failureGuard, rateLimit, setSessionCookie } from "../lib/middleware.ts";
 import { doc } from "../lib/openapi.ts";
 
@@ -70,6 +82,25 @@ async function join(db: DbOrTx, invite: { projectId: string; role: "owner" | "ed
     .insert(projectMembers)
     .values({ projectId: invite.projectId, userId, role: invite.role })
     .onConflictDoNothing();
+}
+
+/** The invitation email in the inviter's request language: English by default, Chinese for a zh request. */
+export function inviteEmail(input: { inviter: string; project: string; role: string; url: string; lang: ServerLang }): {
+  subject: string;
+  text: string;
+} {
+  const who = input.inviter;
+  const asRole = input.role === "editor" ? "an editor" : "a viewer";
+  if (input.lang === "zh") {
+    return {
+      subject: `${who} 邀请你加入 OpenManga 上的项目`,
+      text: `${who} 邀请你以${input.role === "editor" ? "编辑者" : "查看者"}的身份加入 OpenManga 上的“${input.project}”。\n\n请在 7 天内打开此链接接受邀请。如果你还没有账户，可以通过它为这个邮箱创建账户：\n${input.url}\n\n如果这不是你预期的邀请，请忽略此邮件。`,
+    };
+  }
+  return {
+    subject: `${who} invited you to a project on OpenManga`,
+    text: `${who} invited you to "${input.project}" on OpenManga as ${asRole}.\n\nOpen this link within 7 days to accept. If you have no account yet, it lets you create one for this address:\n${input.url}\n\nIf you were not expecting this, ignore this email.`,
+  };
 }
 
 export const memberRoutes = new Hono<AppEnv>();
@@ -189,10 +220,17 @@ memberRoutes.post("/projects/:projectId/invites", inviteLimit, async (c) => {
   if (token) {
     const url = deps.urls.inviteUrl(token);
     // Plain text only: the project title is the inviter's words, and none of it is meant to render as markup.
+    const mail = inviteEmail({
+      inviter: me.displayName || me.username,
+      project: p.title,
+      role,
+      url,
+      lang: requestLang(c),
+    });
     await deps.mail.send({
       to: identifier,
-      subject: `${me.displayName || me.username} invited you to a project on OpenManga`,
-      text: `${me.displayName || me.username} invited you to "${p.title}" on OpenManga as ${role === "editor" ? "an editor" : "a viewer"}.\n\nOpen this link within 7 days to accept. If you have no account yet, it lets you create one for this address:\n${url}\n\nIf you were not expecting this, ignore this email.`,
+      subject: mail.subject,
+      text: mail.text,
       metadata: { kind: "project_invite", inviteUrl: url, projectId: p.id, inviteId: invite.id },
     });
   }

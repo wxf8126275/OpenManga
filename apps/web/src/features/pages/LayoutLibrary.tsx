@@ -79,7 +79,8 @@ export function LayoutLibrary({
                       onChange(e.target.checked ? [...inProject, l] : inProject.filter((x) => x.id !== l.id))
                     }
                   />
-                  {t("pages.useInThisProject")} {l.frames.length} panel{l.frames.length === 1 ? "" : "s"}
+                  {t("pages.useInThisProject")} {l.frames.length} {t("pages.nounPanel")}
+                  {l.frames.length === 1 ? "" : "s"}
                 </label>
               </div>
               {inLibrary && (

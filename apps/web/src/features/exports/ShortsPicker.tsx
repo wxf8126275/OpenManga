@@ -154,13 +154,13 @@ export function ShortsPicker({
       )}
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <span className={clsx("font-medium tabular-nums", tone)}>
-          {value.length} shot(s) · {secs(total)}
+          {value.length} {t("exports.shotS")} {secs(total)}
         </span>
         <span className="muted">
           {total > maxMs
             ? t("exports.overMax", { limit: secs(maxMs) })
             : total < SHORTS_MIN_MS
-              ? "Under 30 s: add a few shots."
+              ? t("exports.under30SAddAFewShots")
               : t("exports.withinRange", { limit: secs(maxMs) })}
         </span>
         <button type="button" className="btn-ghost ml-auto py-0.5 text-xs" onClick={auto}>

@@ -68,11 +68,11 @@ const keys = {
 };
 
 const ASPECTS: [string, number][] = [
-  ["Square 1:1", 1],
-  ["Wide 16:9", 16 / 9],
-  ["Tall 9:16", 9 / 16],
-  ["Landscape 3:2", 3 / 2],
-  ["Portrait 2:3", 2 / 3],
+  [t("experts.square11"), 1],
+  [t("experts.wide169"), 16 / 9],
+  [t("experts.tall916"), 9 / 16],
+  [t("experts.landscape32"), 3 / 2],
+  [t("experts.portrait23"), 2 / 3],
 ];
 
 const idOf = (e: Expert) => e.key ?? e.id ?? "";
@@ -596,8 +596,8 @@ function MessageItem({
             {!m.content
               ? t("experts.thinking")
               : m.options.generateImage
-                ? "Writing, then drawing the image…"
-                : "Writing…"}
+                ? t("experts.writingThenDrawingTheImage")
+                : t("experts.writing")}
           </div>
         )}
         {m.images.length > 0 && <ImageRow ids={m.images} large />}

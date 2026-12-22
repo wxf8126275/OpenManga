@@ -4,6 +4,7 @@ import { useState } from "react";
 import { get, post } from "../../api/client.ts";
 import { qk, useAction } from "../../api/hooks.ts";
 import { clsx, Spinner } from "../../components/ui.tsx";
+import * as omI18n from "../../i18n/index.tsx";
 import { t as tr } from "../../i18n/index.tsx";
 
 type Trace = {
@@ -87,7 +88,8 @@ export function SourceTrace({ projectId, chapterId }: { projectId: string; chapt
           {t.changed > 0 && (
             <div className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-3 text-xs">
               <div className="mb-1 font-medium">
-                {t.changed === 1 ? "1 panel tells" : `${t.changed} panels tell`} text that was revised after planning
+                {t.changed === 1 ? omI18n.t("chapters.x1PanelTells") : `${t.changed} panels tell`}{" "}
+                {omI18n.t("chapters.textThatWasRevisedAfterPlanning")}
               </div>
               <ul className="space-y-1">
                 {t.panels
@@ -100,9 +102,14 @@ export function SourceTrace({ projectId, chapterId }: { projectId: string; chapt
                         search={{ panelId: p.panelId }}
                         className="font-medium underline"
                       >
-                        {tr("reader.page")} {p.page}, panel {p.panel}
+                        {tr("reader.page")} {p.page}
+                        {omI18n.t("chapters.panel")} {p.panel}
                       </Link>
-                      <span className="muted"> was planned from: “{p.was}”</span>
+                      <span className="muted">
+                        {" "}
+                        {omI18n.t("chapters.wasPlannedFrom")}
+                        {p.was}”
+                      </span>
                     </li>
                   ))}
               </ul>

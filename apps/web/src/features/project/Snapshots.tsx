@@ -50,7 +50,7 @@ export function SnapshotsButton({ projectId, chapterId }: { projectId: string; c
         ["chapter"],
         ["narration"],
       ],
-      success: "Production restored; the previous state was saved as a snapshot",
+      success: t("project.productionRestoredThePreviousStateWasSavedAsASna"),
       onSuccess: () => {
         setRestoring(null);
         qc.invalidateQueries({ queryKey: ["video-preview"] });
@@ -82,7 +82,7 @@ export function SnapshotsButton({ projectId, chapterId }: { projectId: string; c
               onChange={(e) => setLabel(e.target.value)}
             />
             <button type="button" className="btn-primary" disabled={save.isPending} onClick={() => save.mutate()}>
-              {save.isPending ? t("common.saving") : chapterId ? "Save chapter" : "Save project"}
+              {save.isPending ? t("common.saving") : chapterId ? t("project.saveChapter") : t("project.saveProject")}
             </button>
           </div>
         )}
@@ -129,9 +129,9 @@ export function SnapshotsButton({ projectId, chapterId }: { projectId: string; c
         onClose={() => setRestoring(null)}
         onConfirm={() => restoring && restore.mutate(restoring.id)}
       >
-        {t("project.thisRestoresAll")} {restoring?.chapters.length} chapters in “{restoring?.label}”, including artwork,
-        lettering, narration and comments. Your current production is saved first so this can be undone. Approved or
-        locked content stays protected.
+        {t("project.thisRestoresAll")} {restoring?.chapters.length} {t("project.chaptersIn")}
+        {restoring?.label}
+        {t("project.includingArtworkLetteringNarrationAndCommentsYou")}
         {restore.error && <ErrorBox error={restore.error} />}
       </ConfirmDialog>
       <ConfirmDialog
@@ -143,8 +143,8 @@ export function SnapshotsButton({ projectId, chapterId }: { projectId: string; c
         onClose={() => setDeleting(null)}
         onConfirm={() => deleting && remove.mutate(deleting.id)}
       >
-        “{deleting?.label}” will no longer be restorable. Its unused artwork and audio become eligible for your storage
-        cleanup policy.
+        “{deleting?.label}
+        {t("project.willNoLongerBeRestorableItsUnusedArtworkAndAudio")}
         {remove.error && <ErrorBox error={remove.error} />}
       </ConfirmDialog>
     </>

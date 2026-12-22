@@ -5,7 +5,8 @@ import { useState } from "react";
 import { get, post } from "../../api/client.ts";
 import { qk, useAction } from "../../api/hooks.ts";
 import { clsx, EmptyState, ErrorBox, Field, PageHeader, Spinner } from "../../components/ui.tsx";
-import { t as tr } from "../../i18n/index.tsx";
+import * as omI18n from "../../i18n/index.tsx";
+import { serverText, t as tr } from "../../i18n/index.tsx";
 import { AiChip, useAiBody } from "../ai/AiPicker.tsx";
 import { useProjectId } from "../project/ProjectLayout.tsx";
 import { PreviewVideoButton } from "../video/VideoPreview.tsx";
@@ -172,14 +173,15 @@ function ChapterTiming({ projectId, chapterId }: { projectId: string; chapterId:
             {r.targetMs != null && (
               <span className="muted text-sm font-normal">
                 {" "}
-                of a {sec(r.targetMs)} target ({signed(r.totalMs - r.targetMs)})
+                {omI18n.t("narration.ofA")} {sec(r.targetMs)} {omI18n.t("narration.target")}
+                {signed(r.totalMs - r.targetMs)})
               </span>
             )}
           </div>
           <p className="muted text-xs">
             {tr("narration.shotsShouldHold")} {sec(r.settings.minShotMs)}–{sec(r.settings.maxShotMs)}{" "}
-            {tr("narration.theTargetRuntimesShotLengths")} {r.audio.voiced}/{r.audio.segments} narration segments
-            voiced; unvoiced ones count as silent.
+            {tr("narration.theTargetRuntimesShotLengths")} {r.audio.voiced}/{r.audio.segments}{" "}
+            {omI18n.t("narration.narrationSegmentsVoicedUnvoicedOnesCountAsSilent")}
           </p>
         </div>
         <Field label={tr("narration.minimumHoldS")}>
@@ -398,8 +400,8 @@ function Retime({
         <h2 className="text-sm font-medium">{tr("narration.trimOrExpandNarration")}</h2>
         <p className="muted text-xs">
           {tr("narration.aTextJobRewritesOnlyTheLinesYouTickEachToItsWord")}{" "}
-          {report.targetMs != null ? tr("narration.preFilledToLandOnTheTarget") : ""}. You read the rewrite before
-          anything changes, and only the lines you keep are voiced again.
+          {report.targetMs != null ? tr("narration.preFilledToLandOnTheTarget") : ""}
+          {omI18n.t("narration.youReadTheRewriteBeforeAnythingChangesAndOnlyThe")}
         </p>
       </div>
       {!jobId && (
@@ -450,7 +452,7 @@ function Retime({
         <p className="muted flex items-center gap-2 text-xs">
           {job.data?.job.status === "failed" ? (
             <span className="text-red-500">
-              {tr("narration.theRewriteFailed")} {job.data.job.failureReason}
+              {tr("narration.theRewriteFailed")} {serverText(job.data.job.failureReason)}
             </span>
           ) : (
             <>
@@ -500,7 +502,7 @@ function Retime({
               disabled={!keep.size || applyRetime.isPending}
               onClick={() => applyRetime.mutate()}
             >
-              <Wand2 className="size-4" /> {tr("narration.apply")} {keep.size} and re-voice
+              <Wand2 className="size-4" /> {tr("narration.apply")} {keep.size} {omI18n.t("narration.andReVoice")}
             </button>
             <button type="button" className="btn-ghost" onClick={() => setJobId(null)}>
               {tr("bible.discard")}{" "}

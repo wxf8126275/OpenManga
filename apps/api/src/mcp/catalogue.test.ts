@@ -31,3 +31,15 @@ test("every tool is well-formed", () => {
 test("every scope is used by at least one tool", () => {
   for (const s of ALL_SCOPES) expect(MCP_TOOLS.some((t) => t.scopes.includes(s))).toBe(true);
 });
+
+test("every MCP tool has Chinese title and description, in Chinese", async () => {
+  const { MCP_TOOLS_ZH } = await import("./zh.ts");
+  for (const t of MCP_TOOLS) {
+    const zh = MCP_TOOLS_ZH[t.name];
+    expect(zh, t.name).toBeDefined();
+    expect(/[\u4e00-\u9fff]/.test(zh!.title), t.name).toBe(true);
+    expect(/[\u4e00-\u9fff]/.test(zh!.description), t.name).toBe(true);
+    expect(zh!.description.length).toBeGreaterThan(20);
+  }
+  expect(Object.keys(MCP_TOOLS_ZH).sort()).toEqual(MCP_TOOLS.map((t) => t.name).sort());
+});

@@ -181,7 +181,10 @@ export function ProductionRunCard({ projectId, format }: { projectId: string; fo
         <>
           <p className="text-xs">
             <span className="inline-block font-medium first-letter:uppercase">{run.status.replaceAll("_", " ")}</span>
-            <span className="muted"> · started {fmt.ago(run.createdAt)}</span>
+            <span className="muted">
+              {" "}
+              {t("project.started")} {fmt.ago(run.createdAt)}
+            </span>
             {run.reason && <span className="muted"> · {run.reason}</span>}
             {run.openComments > 0 && (
               <>
@@ -191,7 +194,8 @@ export function ProductionRunCard({ projectId, format }: { projectId: string; fo
                   params={{ projectId }}
                   className="text-amber-700 underline dark:text-amber-300"
                 >
-                  {run.openComments} open comment thread{run.openComments === 1 ? "" : "s"}
+                  {run.openComments} {t("project.openCommentThread")}
+                  {run.openComments === 1 ? "" : "s"}
                 </Link>
               </>
             )}
@@ -308,8 +312,8 @@ export function ProductionRunCard({ projectId, format }: { projectId: string; fo
               <span>
                 {t("project.stopAndCancelItsQueuedJobsRecommended")}{" "}
                 <span className="muted block text-xs">
-                  {run.pendingJobs === 1 ? t("project.x1Job") : `${run.pendingJobs} jobs`} not started yet would be
-                  cancelled. Jobs already running at a provider finish, and nothing further happens with them.
+                  {run.pendingJobs === 1 ? t("project.x1Job") : `${run.pendingJobs} jobs`}{" "}
+                  {t("project.notStartedYetWouldBeCancelledJobsAlreadyRunningA")}
                 </span>
               </span>
             </label>
@@ -351,9 +355,8 @@ export function ProductionRunCard({ projectId, format }: { projectId: string; fo
             {update
               ? t("project.runsOnlyWhatIsOutOfDateFromTheFirstStaleStageOnA")
               : t("project.runsEveryStepThatStillHasWorkToDo")}{" "}
-            {t("project.eitherWayItSpendsUpToTheProjects")} <strong>budget cap</strong> without asking again, and pauses
-            there; the batch setting in Project settings → Production decides what waits for a half-price provider
-            batch.
+            {t("project.eitherWayItSpendsUpToTheProjects")} <strong>{t("project.budgetCap")}</strong>{" "}
+            {t("project.withoutAskingAgainAndPausesThereTheBatchSettingI")}
           </p>
           <div className="flex flex-wrap gap-2">
             <AiChip cap="text" />
@@ -447,29 +450,33 @@ function RunWarnings({
     }
   };
   const items: { n: number; text: string; to: string; search?: Record<string, string> }[] = [
-    { n: w.failedJobCount, text: "failed generation job(s)", to: "/projects/$projectId/generation" },
+    { n: w.failedJobCount, text: t("project.failedGenerationJobs"), to: "/projects/$projectId/generation" },
     {
       n: w.panelsWithoutArt,
-      text: "panel(s) without artwork",
+      text: t("project.panelsWithoutArtwork"),
       to: "/projects/$projectId/storyboard",
       search: { filter: "noArt" },
     },
     {
       n: w.panelsNeedingReview,
-      text: "panel(s) needing review",
+      text: t("project.panelsNeedingReview"),
       to: "/projects/$projectId/storyboard",
       search: { filter: "review" },
     },
     {
       n: w.segmentsWithoutAudio,
-      text: "narration segment(s) without current audio",
+      text: t("project.segmentsWithoutAudio"),
       to: "/projects/$projectId/narration",
     },
-    { n: w.failedExports.length, text: "failed export(s)", to: "/projects/$projectId/exports" },
-    { n: w.chaptersWithoutNarration ?? 0, text: "chapter(s) without narration", to: "/projects/$projectId/narration" },
+    { n: w.failedExports.length, text: t("project.failedExports"), to: "/projects/$projectId/exports" },
+    {
+      n: w.chaptersWithoutNarration ?? 0,
+      text: t("project.chaptersWithoutNarration"),
+      to: "/projects/$projectId/narration",
+    },
     {
       n: w.failedChecks ?? 0,
-      text: "panel(s) that failed a visual check",
+      text: t("project.panelsFailedCheck"),
       to: "/projects/$projectId/storyboard",
       search: { filter: "mismatch" },
     },
@@ -477,7 +484,8 @@ function RunWarnings({
   return (
     <div className="space-y-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-xs">
       <p className="font-medium text-amber-800 dark:text-amber-200">
-        {t("project.finishedWith")} {total} unresolved item{total === 1 ? "" : "s"}
+        {t("project.finishedWith")} {total} {t("project.unresolvedItem")}
+        {total === 1 ? "" : "s"}
       </p>
       <ul className="space-y-1">
         {items

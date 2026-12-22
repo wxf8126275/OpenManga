@@ -1,5 +1,7 @@
 # Costs
 
+> 中文版：[docs/zh-CN/COSTS.md](zh-CN/COSTS.md)
+
 Every figure here is a **measurement from real provider runs**, taken in **September 2026**, not an estimate. Provider
 prices change and these numbers will drift — treat them as a shape, not a quote, and check the provider's pricing page
 before planning a large run. The app itself costs nothing to run; all spend is on the provider keys you add.

@@ -85,7 +85,7 @@ export function ChapterPlayer({
         </>
       )}
       <span className="muted text-xs">
-        {playable.length}/{segments.length} synthesized · {fmt.ms(total)}
+        {playable.length}/{segments.length} {t("narration.synthesized")} {fmt.ms(total)}
       </span>
     </div>
   );

@@ -5,7 +5,7 @@ import { api, assetUrl, del, errorMessage, post } from "../../api/client.ts";
 import { onProjectEvent, useAction } from "../../api/hooks.ts";
 import type { CharacterOutfitRow, Reference } from "../../api/types.ts";
 import { AssetImage, ConfirmDialog, EmptyState, fmt, Modal, Spinner, StatusChip, toast } from "../../components/ui.tsx";
-import { t } from "../../i18n/index.tsx";
+import { serverText, t } from "../../i18n/index.tsx";
 import { AiChip, useAiBody } from "../ai/AiPicker.tsx";
 import { useProjectId } from "../project/ProjectLayout.tsx";
 
@@ -219,7 +219,7 @@ export function ReferencePanel({
             {p.status === "failed" ? (
               <>
                 <span className="text-red-500">{t("cast.generationFailed")}</span>
-                <span className="muted text-xs">{p.failureReason}</span>
+                <span className="muted text-xs">{serverText(p.failureReason)}</span>
                 <div className="flex gap-1">
                   <Link
                     to="/projects/$projectId/generation/$jobId"
@@ -280,14 +280,14 @@ export function ReferencePanel({
                         className="chip bg-amber-500/15 text-amber-600"
                         title={t("cast.madeFromAnOlderDescriptionTheImageStillShowsTheO")}
                       >
-                        stale
+                        {t("cast.stale")}
                       </span>
                     )}
                     <StatusChip status={r.status} />
                   </span>
                 </div>
                 <div className="muted">
-                  {r.asset.width}×{r.asset.height} canonical · {fmt.bytes(r.asset.byteSize)}
+                  {r.asset.width}×{r.asset.height} {t("cast.canonical")} {fmt.bytes(r.asset.byteSize)}
                 </div>
                 <div className="muted">
                   {d

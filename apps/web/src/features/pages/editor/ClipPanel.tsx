@@ -16,7 +16,8 @@ import { useState } from "react";
 import { assetUrl, del, get, patch, post } from "../../../api/client.ts";
 import { qk, useAction } from "../../../api/hooks.ts";
 import { Field, fmt, StatusChip } from "../../../components/ui.tsx";
-import { t as tr } from "../../../i18n/index.tsx";
+import * as omI18n from "../../../i18n/index.tsx";
+import { serverText, t as tr } from "../../../i18n/index.tsx";
 
 type Clip = {
   assetId: string;
@@ -137,7 +138,10 @@ export function ClipPanel({
     success: (r) =>
       (r as { activeAssetId: string | null }).activeAssetId ? tr("pages.playsThatClip") : tr("pages.backToStill"),
   });
-  const remove = useAction((assetId: string) => del(`/clips/${assetId}`), { onSuccess: done, success: "Clip trashed" });
+  const remove = useAction((assetId: string) => del(`/clips/${assetId}`), {
+    onSuccess: done,
+    success: omI18n.t("pages.clipTrashed"),
+  });
   const setVideo = useAction((v: Partial<ShotVideo>) => patch(`/panels/${panelId}`, { video: v }), {
     onSuccess: done,
   });
@@ -154,7 +158,7 @@ export function ClipPanel({
       <summary className="cursor-pointer text-sm font-medium">
         <Clapperboard className="mr-1 inline size-3.5" />
         {tr("pages.videoClip")}
-        {active ? " · playing a clip" : ""}
+        {active ? omI18n.t("pages.playingAClip") : ""}
       </summary>
       <fieldset disabled={locked} className="mt-2 space-y-2 text-xs">
         <p className="muted">{tr("pages.turnThisShotIntoAMovingClipVideosThenPlayItInPla")} </p>
@@ -229,8 +233,11 @@ export function ClipPanel({
           <div className="space-y-1.5 rounded border border-[var(--border)] p-1.5">
             <div className="flex items-center gap-2">
               <span>
-                {tr("pages.madeAs")} <strong>{plan!.parts} parts</strong> of {plan!.part} s, each continuing from the
-                last frame of the one before
+                {tr("pages.madeAs")}{" "}
+                <strong>
+                  {plan!.parts} {omI18n.t("pages.parts")}
+                </strong>{" "}
+                ({plan!.part}/{plan!.parts}) {omI18n.t("pages.sEachContinuingFromTheLastFrameOfTheOneBefore")}
               </span>
               <select
                 className="input ml-auto w-auto py-0.5 text-xs"
@@ -244,7 +251,7 @@ export function ClipPanel({
                 </option>
                 {m.durations.map((d) => (
                   <option key={d} value={d}>
-                    {d} s parts
+                    {d} {omI18n.t("pages.sParts")}
                   </option>
                 ))}
               </select>
@@ -254,7 +261,7 @@ export function ClipPanel({
                 key={k}
                 className="input text-xs"
                 aria-label={tr("pages.partAria", { number: k + 1 })}
-                placeholder={`${k * plan!.part}–${(k + 1) * plan!.part} s: ${k === 0 ? "how it starts" : k === plan!.parts - 1 ? "how it ends" : "what happens next"} (blank carries the action on)`}
+                placeholder={`${k * plan!.part}–${(k + 1) * plan!.part} s: ${k === 0 ? omI18n.t("pages.howItStarts") : k === plan!.parts - 1 ? omI18n.t("pages.howItEnds") : omI18n.t("pages.whatHappensNext")} (blank carries the action on)`}
                 maxLength={600}
                 value={partNotes[k] ?? ""}
                 onChange={(e) =>
@@ -311,7 +318,7 @@ export function ClipPanel({
             <div key={j.jobId} className="flex items-center gap-2">
               <StatusChip status={j.status} />
               <span className="truncate">{all.find((x) => x.id === j.model)?.label ?? j.model}</span>
-              {j.failureReason && <span className="truncate text-red-500">{j.failureReason}</span>}
+              {j.failureReason && <span className="truncate text-red-500">{serverText(j.failureReason)}</span>}
             </div>
           ))}
         {Boolean(data?.clips.length) && (

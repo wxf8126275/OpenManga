@@ -5,7 +5,8 @@ import { useEffect, useState } from "react";
 import { get, post } from "../../api/client.ts";
 import type { JobDetail, StoryAnalysisRow, StylePresetRow } from "../../api/types.ts";
 import { clsx, ErrorBox, Field, PageHeader, Spinner } from "../../components/ui.tsx";
-import { currentLang, t as tr } from "../../i18n/index.tsx";
+import * as omI18n from "../../i18n/index.tsx";
+import { currentLang, serverText, t as tr } from "../../i18n/index.tsx";
 import { productionPresetCopy, stylePresetName } from "../../i18n/labels.ts";
 import { AiChip, useAiBody } from "../ai/AiPicker.tsx";
 import { useProfiles } from "../profiles/ApplyProfile.tsx";
@@ -291,10 +292,10 @@ export function NewProjectWizard() {
                 details.format === "film"
                   ? tr("dashboard.everyPageIsOneFullFrame169ShotPlannedAsAShotList")
                   : details.format === "film-9:16"
-                    ? "Every page is one full-frame vertical 9:16 shot, planned and drawn tall for Shorts and phones, and rendered vertical without cropping. Can't be changed once pages exist."
+                    ? omI18n.t("dashboard.everyPageIsOneFullFrameVertical916ShotPlannedAnd")
                     : details.format === "vertical"
-                      ? "One continuous scrolling column, one full-width panel at a time, with dialogue and captions. You author what happens between panels — a gap, no gap, an overlap or a fade. Can't be changed once pages exist."
-                      : "Comic pages with 1–5 panels, lettering and page/PDF/webtoon exports."
+                      ? omI18n.t("dashboard.oneContinuousScrollingColumnOneFullWidthPanelAtA")
+                      : omI18n.t("dashboard.comicPagesWith15PanelsLetteringAndPagePDFWebtoon")
               }
             >
               <select className="input" value={details.format} onChange={setD("format")}>
@@ -455,7 +456,7 @@ export function NewProjectWizard() {
           {status === "failed" && (
             <>
               <ErrorBox
-                error={new Error(job.data?.job.failureReason ?? tr("dashboard.analysisFailed"))}
+                error={new Error(serverText(job.data?.job.failureReason) || tr("dashboard.analysisFailed"))}
                 title={tr("dashboard.storyAnalysisFailed")}
               />
               <div className="flex gap-2">

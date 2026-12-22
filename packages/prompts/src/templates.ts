@@ -38,6 +38,8 @@ import {
   expertYoutubeV2,
 } from "./expert-actions.ts";
 import { expertChatV1, expertChatV2, expertChatV3 } from "./experts.ts";
+import { TEXT_TEMPLATES_ZH } from "./templates-zh.ts";
+import type { TextTemplate } from "./text-templates.ts";
 import {
   DATA_RULE,
   DATA_RULE_ZH,
@@ -1556,7 +1558,7 @@ export const storyCoverageV1 = defineTextTemplate<{
   },
 });
 
-export const TEXT_TEMPLATES = [
+export const TEXT_TEMPLATES: TextTemplate<never>[] = [
   expertChatV1,
   expertChatV2,
   expertChatV3,
@@ -1639,4 +1641,5 @@ export const TEXT_TEMPLATES = [
   narrationLintV1,
   narrationFixV1,
   storyCoverageV1,
-];
+  ...TEXT_TEMPLATES_ZH,
+] as TextTemplate<never>[];

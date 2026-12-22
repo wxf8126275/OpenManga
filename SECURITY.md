@@ -1,5 +1,7 @@
 # Security policy
 
+> 中文版：[SECURITY.zh-CN.md](SECURITY.zh-CN.md)
+
 This file is about **reporting** a vulnerability. For how OpenManga is built — password storage, sessions, CSRF,
 authorization, upload handling, asset access, secret redaction, prompt-injection isolation and audit logging — see
 [docs/SECURITY.md](docs/SECURITY.md), which documents the security model and is not a reporting channel.

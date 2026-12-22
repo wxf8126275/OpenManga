@@ -61,3 +61,22 @@ test("a body that fails mid-read is unreachable too; for a publish it may alread
     globalThis.fetch = real;
   }
 });
+
+test("the fallback video title follows the project language", () => {
+  const body = zernioPostBody(
+    {
+      targets: [{ accountId: "yt1", platform: "youtube" }],
+      title: "",
+      caption: "",
+      tags: [],
+      visibility: "public",
+      aiGenerated: false,
+      tiktokConsent: true,
+      language: "zh-CN",
+    },
+    "https://media.zernio.com/v.mp4",
+    "job-2",
+  );
+  const yt = body.platforms[0]!.platformSpecificData as { title: string };
+  expect(yt.title).toBe("未命名");
+});

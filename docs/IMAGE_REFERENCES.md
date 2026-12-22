@@ -1,5 +1,7 @@
 # Image references
 
+> 中文版：[docs/zh-CN/IMAGE_REFERENCES.md](zh-CN/IMAGE_REFERENCES.md)
+
 Identity in this system comes from approved canonical reference images. Every image request therefore attaches
 references — and because token-billed providers charge for input pixels, what it attaches is a small cached derivative,
 never the canonical file.

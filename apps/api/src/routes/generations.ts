@@ -20,6 +20,7 @@ import {
   referenceAssets,
   sql,
 } from "@openmanga/db";
+import type { ServerLang } from "@openmanga/domain";
 import {
   BATCH_CAPABLE_PROVIDERS,
   batchModel,
@@ -29,7 +30,14 @@ import {
   providerSupports,
 } from "@openmanga/domain";
 import { youtubePackageV2 } from "@openmanga/prompts";
-import { ANSWER_FIELD_DOCS, ProjectSettings, renderInterface, schemaFromPrompt } from "@openmanga/schemas";
+import {
+  ANSWER_FIELD_DOCS,
+  answerFieldDocsZh,
+  INTERFACE_LABELS_ZH,
+  ProjectSettings,
+  renderInterface,
+  schemaFromPrompt,
+} from "@openmanga/schemas";
 import { generationPreflight, projectBudget, recordAudit, renderThumbnail, snapshotPanels } from "@openmanga/services";
 import { mockTextCompletion } from "@openmanga/testing";
 import type { Context } from "hono";
@@ -48,7 +56,18 @@ import {
   queueTextBatchSubmit,
   textRun,
 } from "../lib/ai.ts";
-import { ApiError, badRequest, body, conflict, cursorTime, notFound, query, user, uuidParam } from "../lib/http.ts";
+import {
+  ApiError,
+  badRequest,
+  body,
+  conflict,
+  cursorTime,
+  notFound,
+  query,
+  requestLang,
+  user,
+  uuidParam,
+} from "../lib/http.ts";
 import { doc } from "../lib/openapi.ts";
 
 export const generationRoutes = new Hono<AppEnv>();
@@ -296,11 +315,19 @@ function exampleAnswer(job: { status: string; compiledPrompt: string | null }) {
   }
 }
 
-/** The commented interface for the schema a parked job's prompt asks for, or null for one it does not know. */
-function answerFormat(job: { compiledPrompt: string | null }) {
+/**
+ * The commented interface for the schema a parked job's prompt asks for, or null for one it does not know. A Chinese
+ * request gets its fields explained in Chinese; the schema's own field names stay as they are.
+ */
+function answerFormat(job: { compiledPrompt: string | null }, lang: ServerLang) {
   const found = job.compiledPrompt ? schemaFromPrompt(job.compiledPrompt) : null;
   const docs = found ? ANSWER_FIELD_DOCS[found.name as keyof typeof ANSWER_FIELD_DOCS] : undefined;
-  return found && docs ? { name: found.name, interface: renderInterface(found.name, found.schema, docs) } : null;
+  if (!found || !docs) return null;
+  if (lang !== "zh") return { name: found.name, interface: renderInterface(found.name, found.schema, docs) };
+  return {
+    name: found.name,
+    interface: renderInterface(found.name, found.schema, answerFieldDocsZh(found.name, docs), INTERFACE_LABELS_ZH),
+  };
 }
 
 const notManual = () => conflict("This job runs against a provider, so there is no prompt to answer by hand.");
@@ -339,7 +366,7 @@ generationRoutes.get("/generations/:id/manual", async (c) => {
      * The answer's shape as a TypeScript interface: every field explained, typed exactly and given an example
      * value. Rendered from the schema in the job's own prompt, so it is exact for this question.
      */
-    format: answerFormat(job),
+    format: answerFormat(job, requestLang(c)),
     /** How many answers this job has taken so far; a plan asks one question per scene. */
     answered: Array.isArray(job.parameters.manualAnswers) ? job.parameters.manualAnswers.length : 0,
   });

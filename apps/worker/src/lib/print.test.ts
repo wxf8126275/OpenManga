@@ -75,3 +75,10 @@ test("a contents page is drawn at the interior page size", async () => {
   const meta = await sharp(png).metadata();
   expect([meta.width, meta.height]).toEqual([800, 1200]);
 });
+
+test("the contents page title follows the project language", async () => {
+  const zh = await renderTocPage([{ order: 1, title: "开篇", page: 3 }], 800, 1200, "zh");
+  expect(zh.length).toBeGreaterThan(0);
+  const en = await renderTocPage([{ order: 1, title: "Opening", page: 3 }], 800, 1200, "en");
+  expect(zh).not.toEqual(en);
+});

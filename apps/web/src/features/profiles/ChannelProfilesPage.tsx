@@ -7,6 +7,7 @@ import { assetUrl, del, get, patch, post } from "../../api/client.ts";
 import { useAction, useMe } from "../../api/hooks.ts";
 import type { TtsStatus } from "../../api/types.ts";
 import { ConfirmDialog, EmptyState, Field, PageHeader, Spinner } from "../../components/ui.tsx";
+import * as omI18n from "../../i18n/index.tsx";
 import { currentLang, t as tr } from "../../i18n/index.tsx";
 import { productionPresetCopy } from "../../i18n/labels.ts";
 import { PronunciationSection } from "../project/PronunciationSection.tsx";
@@ -39,7 +40,7 @@ export function ChannelProfilesPage() {
   });
   const presetName = (key: string | null) =>
     !key
-      ? "no preset"
+      ? omI18n.t("profiles.noPreset")
       : key.startsWith("template:")
         ? `template ${presets.data?.templates.find((t) => `template:${t.id}` === key)?.name ?? "(deleted)"}`
         : presets.data?.presets.find((p) => p.key === key)
@@ -92,7 +93,8 @@ export function ChannelProfilesPage() {
                 <div className="truncate font-medium">{p.name}</div>
                 {p.description && <div className="muted line-clamp-2 text-xs">{p.description}</div>}
                 <div className="muted mt-1 text-xs">
-                  {tr("profiles.startsFrom")} {presetName(p.preset)} · {Object.keys(p.settings).length} settings
+                  {tr("profiles.startsFrom")} {presetName(p.preset)} · {Object.keys(p.settings).length}{" "}
+                  {omI18n.t("profiles.settings")}
                 </div>
                 <div className="mt-2 flex flex-wrap gap-2">
                   <button
@@ -255,23 +257,23 @@ function ProfileEditor({ draft, presets, onDone }: { draft: Draft; presets?: Pre
         <h2 className="font-medium sm:col-span-3">{tr("project.production")}</h2>
         <Field label={tr("project.imageQualityLabel")}>
           {select("imageQuality", [
-            ["low", "Low"],
-            ["medium", "Medium"],
-            ["high", "High"],
+            ["low", omI18n.t("project.qualityLow")],
+            ["medium", omI18n.t("pages.brushMedium")],
+            ["high", omI18n.t("project.qualityHigh")],
           ])}
         </Field>
         <Field label={tr("profiles.referencesToGenerate")}>
           {select("referencePolicy", [
-            ["all", "All"],
-            ["main", "Main cast and recurring places"],
+            ["all", omI18n.t("assets.all")],
+            ["main", omI18n.t("profiles.mainCastAndRecurringPlaces")],
           ])}
         </Field>
         <Field label={tr("project.productionRunsSpend")}>
           {select("batchPolicy", [
-            ["interactive", "Everything now"],
-            ["images", "Images in batches"],
-            ["hybrid", "Text in batches"],
-            ["cheapest", "Everything in batches"],
+            ["interactive", omI18n.t("project.everythingNow")],
+            ["images", omI18n.t("profiles.imagesInBatches")],
+            ["hybrid", omI18n.t("profiles.textInBatches")],
+            ["cheapest", omI18n.t("profiles.everythingInBatches")],
           ])}
         </Field>
         <Field label={tr("project.targetRuntime")}>

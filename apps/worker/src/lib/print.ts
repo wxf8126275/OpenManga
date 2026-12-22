@@ -1,5 +1,6 @@
 import {
   type CoverLayout,
+  exportLabel,
   fontStack,
   type InBox,
   measureText,
@@ -80,6 +81,7 @@ export async function renderTocPage(
   toc: { order: number; title: string; page: number }[],
   width: number,
   height: number,
+  language: string | null = null,
 ) {
   // Wide margins: on a full-bleed print size the edges are trimmed and the inside is bound.
   const mx = width * 0.14;
@@ -95,7 +97,7 @@ export async function renderTocPage(
   });
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" font-family="${esc(PRINT_FONT)}" fill="#111">
 <rect width="${width}" height="${height}" fill="#fff"/>
-<text x="${mx}" y="${top.toFixed(1)}" font-size="${Math.round(size * 1.8)}" font-weight="700">Contents</text>
+<text x="${mx}" y="${top.toFixed(1)}" font-size="${Math.round(size * 1.8)}" font-weight="700">${esc(exportLabel("contents", language))}</text>
 ${rows.join("\n")}
 </svg>`;
   return new Uint8Array(await sharp(Buffer.from(svg)).png().toBuffer());

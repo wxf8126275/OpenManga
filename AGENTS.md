@@ -1,5 +1,7 @@
 # OpenManga — agent guide
 
+> 中文版：[AGENTS.zh-CN.md](AGENTS.zh-CN.md)
+
 Self-hosted AI manhwa/webtoon/video studio: story → analysis → cast/world → references → planning → panels → lettering → narration → export.
 
 ## Stack & package manager

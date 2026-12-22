@@ -32,6 +32,7 @@ import { API_BASE, ApiError, assetUrl, get, post } from "../../api/client.ts";
 import { qk } from "../../api/hooks.ts";
 import type { ProjectOverview } from "../../api/types.ts";
 import { ConfirmDialog, ErrorBox, Field, Modal, Spinner, toast } from "../../components/ui.tsx";
+import * as omI18n from "../../i18n/index.tsx";
 import { t as tr } from "../../i18n/index.tsx";
 
 type Crop = { left: number; top: number; width: number; height: number };
@@ -106,13 +107,13 @@ type Preview = {
 };
 
 const MOTION_LABEL: Record<Motion, string> = {
-  static: "static",
-  "push-in": "push in",
-  "pull-out": "pull out",
-  "pan-left": "pan left",
-  "pan-right": "pan right",
-  "pan-up": "pan up",
-  "pan-down": "pan down",
+  static: tr("video.motion.static"),
+  "push-in": tr("video.motion.pushIn"),
+  "pull-out": tr("video.motion.pullOut"),
+  "pan-left": tr("video.motion.panLeft"),
+  "pan-right": tr("video.motion.panRight"),
+  "pan-up": tr("video.motion.panUp"),
+  "pan-down": tr("video.motion.panDown"),
 };
 
 export type PreviewScope = { chapterId?: string; pageId?: string; panelId?: string; panelIds?: string[] };
@@ -992,7 +993,8 @@ export function VideoPreview({
                   aria-label={tr("video.seek")}
                 />
                 <span className="muted text-xs tabular-nums">
-                  {mmss(clock)} / {mmss(timeline.totalMs)} · shot {current + 1}/{timeline.timed.length}
+                  {mmss(clock)} / {mmss(timeline.totalMs)} {omI18n.t("video.shot")} {current + 1}/
+                  {timeline.timed.length}
                 </span>
                 {issues.length > 0 && (
                   <button
@@ -1072,7 +1074,7 @@ export function VideoPreview({
                   }}
                 >
                   <span className="muted text-xs">
-                    {shot?.label} at {mmss(clock)}
+                    {shot?.label} {tr("video.at")} {mmss(clock)}
                   </span>
                   <input
                     className="input min-w-0 flex-1"
@@ -1207,14 +1209,15 @@ export function VideoPreview({
                           {o.cut === "panel" && s.shot?.panel && (
                             <span className="muted w-16 shrink-0">
                               {s.shot.motion ? MOTION_LABEL[s.shot.motion] : ""}
-                              {s.shot.fade.in ? " · fade" : ""}
+                              {s.shot.fade.in ? omI18n.t("video.fade") : ""}
                             </span>
                           )}
                           {/* Truncated to keep the row one line; the title shows the whole narration on hover. */}
                           <span className="muted truncate" title={narration || undefined}>
                             {s.card
                               ? (s.title ?? "")
-                              : narration || (continues ? "↳ narration continues" : "— no narration —")}
+                              : narration ||
+                                (continues ? omI18n.t("video.narrationContinues") : omI18n.t("video.noNarration"))}
                           </span>
                         </button>
                       </li>

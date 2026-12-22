@@ -1,5 +1,7 @@
 # Running without any API keys
 
+> 中文版：[docs/zh-CN/WITHOUT_API_KEYS.md](zh-CN/WITHOUT_API_KEYS.md)
+
 The whole pipeline can be driven by hand. Every text step will compile its prompt, park, and wait for you to
 paste an answer from whatever chat you already use; every panel and reference takes an image you upload; narration
 is synthesised locally. Nothing in this mode contacts a provider, and nothing is billed.

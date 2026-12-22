@@ -31,9 +31,30 @@ for (const [name, schema] of Object.entries(ANSWER_SCHEMAS)) {
   });
 }
 
+test("docs/zh-CN/ANSWER_FORMATS.md is up to date with the Chinese field docs", async () => {
+  const { answerReferenceMarkdownZh } = await import("./answer-reference.ts");
+  const committed = await Bun.file(new URL("../../../docs/zh-CN/ANSWER_FORMATS.md", import.meta.url)).text();
+  expect(committed).toBe(answerReferenceMarkdownZh());
+});
+
 test("docs/ANSWER_FORMATS.md is up to date with the schemas", async () => {
   const { answerReferenceMarkdown } = await import("./answer-reference.ts");
   const committed = await Bun.file(new URL("../../../docs/ANSWER_FORMATS.md", import.meta.url)).text();
   // Regenerate with `bun scripts/answer-formats.ts` when this fails: a schema or its field docs changed.
   expect(committed).toBe(answerReferenceMarkdown());
+});
+
+test("the Chinese field docs cover every documented field and fall back to English", async () => {
+  const { answerFieldDocsZh } = await import("./answer-docs-zh.ts");
+  for (const [name, docs] of Object.entries(ANSWER_FIELD_DOCS)) {
+    const zh = answerFieldDocsZh(name, docs);
+    expect(Object.keys(zh).sort(), name).toEqual(Object.keys(docs).sort());
+    for (const [path, doc] of Object.entries(zh)) {
+      const text = typeof doc === "string" ? doc : doc[0];
+      // Every description that the English has a Chinese one for reads Chinese; nothing comes back empty.
+      expect(text.length, `${name}${path}`).toBeGreaterThan(0);
+    }
+  }
+  expect(answerFieldDocsZh("StoryAnalysis", { "": "x" })[""]).not.toBe("x");
+  expect(answerFieldDocsZh("NoSuchSchema", { "": "kept" })[""]).toBe("kept");
 });

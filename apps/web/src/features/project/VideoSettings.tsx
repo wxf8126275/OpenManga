@@ -167,7 +167,7 @@ export function VideoSection({
         <details>
           <summary className="cursor-pointer text-sm">
             {t("project.chapterCards")}
-            {v.chapterCards?.length ?? 0} on): a title card before each chapter's first shot
+            {v.chapterCards?.length ?? 0} {t("project.onATitleCardBeforeEachChaptersFirstShot")}
           </summary>
           <div className="mt-2 grid gap-4 sm:grid-cols-2">
             {chapters.map((ch) => {
@@ -261,7 +261,7 @@ export function PublishingSection({ value, onChange }: { value: Publishing; onCh
       </Field>
       <Field
         label={t("project.descriptionTemplate")}
-        hint="{title} and {author} are filled in exactly; the model writes {hook} (two lines) and {summary} (no spoilers). Other text stays as written. Chapter timestamps are added after it."
+        hint={t("project.andAreFilledInExactlyTheModelWritesTwoLinesAndNo")}
       >
         <textarea
           className="input min-h-24 font-mono text-sm"

@@ -111,8 +111,8 @@ export function ImportRecording({
       {result && (
         <details className="w-full rounded-lg border border-[var(--border)] p-2 text-sm" open={result.missedCount > 0}>
           <summary className="cursor-pointer">
-            {t("narration.imported")} {fmt.ms(result.recordingMs)} of audio: {result.attached} of {result.segments}{" "}
-            segments
+            {t("narration.imported")} {fmt.ms(result.recordingMs)} {t("narration.ofAudio")} {result.attached} /{" "}
+            {result.segments} {t("narration.segments")}
             {result.missedCount ? `, ${result.missedCount} not found in the recording` : ""}
             <button type="button" className="btn-ghost ml-2 py-0 text-xs" onClick={() => setResult(null)}>
               {t("common.dismiss")}{" "}
@@ -125,7 +125,7 @@ export function ImportRecording({
                 {result.missed.map((m) => (
                   <li key={m.segmentId} className="text-xs">
                     <span className="muted">
-                      {m.matched}/{m.words} words heard ·{" "}
+                      {m.matched}/{m.words} {t("narration.wordsHeard")}{" "}
                     </span>
                     {m.text}
                   </li>

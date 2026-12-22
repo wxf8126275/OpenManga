@@ -1,5 +1,7 @@
 # Series and shared libraries
 
+> 中文版：[docs/zh-CN/SERIES.md](zh-CN/SERIES.md)
+
 A **series** is a level above projects: episodes (ordinary projects) that share one **library** of cast, places,
 props, style and story bible, and one channel profile. It is its owner's; each episode is shared with collaborators
 like any project.

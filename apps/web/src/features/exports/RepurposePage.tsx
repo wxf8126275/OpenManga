@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { assetUrl, get, patch, post } from "../../api/client.ts";
 import { qk, useAction } from "../../api/hooks.ts";
 import { clsx, EmptyState, ErrorBox, Field, NumberInput, PageHeader, Spinner } from "../../components/ui.tsx";
-import { t } from "../../i18n/index.tsx";
+import { serverText, t } from "../../i18n/index.tsx";
 import { AiChip, useAiBody } from "../ai/AiPicker.tsx";
 import { useProject, useProjectId } from "../project/ProjectLayout.tsx";
 import { PreviewVideoButton } from "../video/VideoPreview.tsx";
@@ -189,7 +189,7 @@ export function RepurposePage() {
               <span className="muted flex items-center gap-1 text-xs">
                 {jobStatus === "failed" || jobStatus === "cancelled" ? (
                   <span className="text-red-500">
-                    {t("exports.theCopyJob")} {jobStatus}: {job.data?.job.failureReason}{" "}
+                    {t("exports.theCopyJob")} {jobStatus}: {serverText(job.data?.job.failureReason)}{" "}
                     <button type="button" className="btn-ghost text-xs" onClick={() => setJobId(null)}>
                       {t("common.dismiss")}{" "}
                     </button>

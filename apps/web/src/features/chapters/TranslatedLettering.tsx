@@ -4,7 +4,7 @@ import { useState } from "react";
 import { get, post, put } from "../../api/client.ts";
 import { useAction } from "../../api/hooks.ts";
 import { Spinner, StatusChip } from "../../components/ui.tsx";
-import { t } from "../../i18n/index.tsx";
+import { serverText, t } from "../../i18n/index.tsx";
 import { AiChip, useAiBody } from "../ai/AiPicker.tsx";
 
 type Line = {
@@ -121,14 +121,14 @@ export function TranslatedLettering({
           )}
           {d && (
             <span className="muted ml-auto text-xs">
-              {d.translated} of {d.lines.length} translated
+              {d.translated} / {d.lines.length} {t("chapters.translated")}
             </span>
           )}
         </div>
         {d?.job && d.job.status !== "completed" && (
           <div className="flex items-center gap-2 text-xs">
             <StatusChip status={d.job.status} />{" "}
-            {d.job.failureReason && <span className="muted">{d.job.failureReason}</span>}
+            {d.job.failureReason && <span className="muted">{serverText(d.job.failureReason)}</span>}
           </div>
         )}
         {q.isLoading && <Spinner />}
@@ -170,7 +170,8 @@ export function TranslatedLettering({
         )}
         {Object.keys(draft).length > 0 && (
           <button type="button" className="btn-primary" disabled={save.isPending} onClick={() => save.mutate()}>
-            {t("common.save")} {Object.keys(draft).length} edit{Object.keys(draft).length === 1 ? "" : "s"}
+            {t("common.save")} {Object.keys(draft).length} {t("chapters.edit")}
+            {Object.keys(draft).length === 1 ? "" : "s"}
           </button>
         )}
       </div>

@@ -5,10 +5,11 @@ import {
   McpServer,
   originValidationResponse,
 } from "@modelcontextprotocol/server";
+import { localizeServerMessage, type ServerLang } from "@openmanga/domain";
 import { agentContext } from "@openmanga/services";
 import { Hono } from "hono";
 import type { AppEnv, Deps } from "../context.ts";
-import { ApiError, notFound } from "../lib/http.ts";
+import { ApiError, notFound, requestLang } from "../lib/http.ts";
 import { failureGuard } from "../lib/middleware.ts";
 import { runTool, setToolIndex, type ToolRun } from "./approvals.ts";
 import { authenticateBearer, bearerChallenge } from "./auth.ts";
@@ -16,6 +17,7 @@ import { type McpActor, mcpAllowedHosts } from "./context.ts";
 import { annotationsFor, type McpTool, ResultEnvelope } from "./registry.ts";
 import { asToolError } from "./runtime.ts";
 import { MCP_TOOLS } from "./tools/index.ts";
+import { MCP_TOOLS_ZH, SERVER_INSTRUCTIONS_ZH } from "./zh.ts";
 
 export const MCP_SERVER_VERSION = "1.0.0";
 
@@ -35,7 +37,7 @@ Approvals: some calls return status "pending_approval" instead of running. That 
 
 Errors carry a code: scope_missing and project_not_granted mean this connection was not given that access (ask the user to change it in OpenManga → Agent access); approval_denied_by_rule means the user always denies that action here; conflict usually means an approved/locked version or a job in the wrong state (create a new draft version rather than editing a locked one).`;
 
-function toContent(run: ToolRun, requestId: string) {
+function toContent(run: ToolRun, requestId: string, lang: ServerLang = "en") {
   const structured = {
     ok: true as const,
     status: run.status,
@@ -46,7 +48,9 @@ function toContent(run: ToolRun, requestId: string) {
   };
   const lead =
     run.status === "pending_approval"
-      ? `Approval required: ${run.approval?.summary}. Ask the user to approve it at ${run.approval?.approvalUrl}, then check get_approval_request with id ${run.approval?.approvalRequestId}. Do not repeat this call.\n`
+      ? lang === "zh"
+        ? `需要批准：${run.approval?.summary}。请用户在 ${run.approval?.approvalUrl} 批准，然后用 get_approval_request 查询 id ${run.approval?.approvalRequestId}。不要重复此调用。\n`
+        : `Approval required: ${run.approval?.summary}. Ask the user to approve it at ${run.approval?.approvalUrl}, then check get_approval_request with id ${run.approval?.approvalRequestId}. Do not repeat this call.\n`
       : "";
   return {
     content: [{ type: "text" as const, text: lead + JSON.stringify(structured) }, ...(run.content ?? [])],
@@ -54,12 +58,12 @@ function toContent(run: ToolRun, requestId: string) {
   };
 }
 
-function toErrorResult(deps: Deps, actor: McpActor, e: unknown, requestId: string) {
+function toErrorResult(deps: Deps, actor: McpActor, e: unknown, requestId: string, lang: ServerLang = "en") {
   const err = asToolError(e);
   if (err.status >= 500 && err.code === "internal_error") deps.logger.error("mcp tool failed", { error: e, requestId });
   const error = {
     code: err.code,
-    message: err.message,
+    message: localizeServerMessage(err.message, lang),
     status: err.status,
     ...(err.details !== undefined ? { details: err.details } : {}),
     ...(err.retryAfterSeconds ? { retryAfterSeconds: err.retryAfterSeconds } : {}),
@@ -97,20 +101,24 @@ export function visibleTo(tool: McpTool, actor: McpActor) {
   return tool.scopesFor ? tool.scopes.some((s) => actor.scopes.has(s)) : tool.scopes.every((s) => actor.scopes.has(s));
 }
 
-function buildServer(deps: Deps, actor: McpActor, requestId: string) {
+function buildServer(deps: Deps, actor: McpActor, requestId: string, lang: ServerLang = "en") {
+  const zh = lang === "zh";
   const server = new McpServer(
     { name: "openmanga", title: "OpenManga", version: MCP_SERVER_VERSION },
-    { instructions: SERVER_INSTRUCTIONS },
+    { instructions: zh ? SERVER_INSTRUCTIONS_ZH : SERVER_INSTRUCTIONS },
   );
   for (const tool of MCP_TOOLS.filter((t) => visibleTo(t, actor))) {
+    const localized = zh ? MCP_TOOLS_ZH[tool.name] : undefined;
+    const title = localized?.title ?? tool.title;
+    const description = localized?.description ?? tool.description;
     server.registerTool(
       tool.name,
       {
-        title: tool.title,
-        description: tool.description,
+        title,
+        description,
         inputSchema: tool.input,
         outputSchema: ResultEnvelope(tool.output),
-        annotations: { title: tool.title, ...annotationsFor(tool) },
+        annotations: { title, ...annotationsFor(tool) },
         _meta: { securitySchemes: [{ type: "oauth2", scopes: tool.scopes }] },
       },
       async (args: unknown) => {
@@ -129,11 +137,11 @@ function buildServer(deps: Deps, actor: McpActor, requestId: string) {
         try {
           const run = await runTool(deps, actor, tool, args as Record<string, unknown>, requestId);
           log("info", run.status, run.approval ? { approval: run.approval.approvalRequestId } : {});
-          return toContent(run, requestId);
+          return toContent(run, requestId, lang);
         } catch (e) {
           const err = asToolError(e);
           log("warn", "error", { code: err.code, status: err.status, message: err.message.slice(0, 300) });
-          return toErrorResult(deps, actor, e, requestId);
+          return toErrorResult(deps, actor, e, requestId, lang);
         }
       },
     );
@@ -146,8 +154,8 @@ function handlerFor(deps: Deps) {
   let h = handlers.get(deps);
   if (!h) {
     h = createMcpHandler(({ authInfo }) => {
-      const extra = authInfo?.extra as { actor: McpActor; requestId: string };
-      return buildServer(deps, extra.actor, extra.requestId);
+      const extra = authInfo?.extra as { actor: McpActor; requestId: string; lang: ServerLang };
+      return buildServer(deps, extra.actor, extra.requestId, extra.lang ?? "en");
     });
     handlers.set(deps, h);
   }
@@ -180,7 +188,13 @@ mcpRoutes.all("/mcp", async (c) => {
       ),
     );
     return c.json(
-      { error: { code: "unauthenticated", message: "Bearer token required", requestId: c.get("requestId") } },
+      {
+        error: {
+          code: "unauthenticated",
+          message: localizeServerMessage("Bearer token required", requestLang(c)),
+          requestId: c.get("requestId"),
+        },
+      },
       401,
     );
   }
@@ -207,7 +221,7 @@ mcpRoutes.all("/mcp", async (c) => {
         clientId: actor.clientId ?? `pat:${actor.serviceId}`,
         scopes: [...actor.scopes],
         expiresAt: auth.expiresAt,
-        extra: { actor, requestId },
+        extra: { actor, requestId, lang: requestLang(c) },
       },
     }),
   );

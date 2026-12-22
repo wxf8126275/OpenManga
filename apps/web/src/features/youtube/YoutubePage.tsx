@@ -104,7 +104,7 @@ export function YoutubeChannels({ returnTo }: { returnTo: string }) {
   });
   const remove = useAction((id: string) => del(`/youtube/channels/${id}`), {
     invalidate: [channelsKey, ["project"]],
-    success: "Channel disconnected",
+    success: t("youtube.channelDisconnected"),
     onSuccess: () => setRemoving(null),
   });
   const d = q.data;
@@ -145,7 +145,7 @@ export function YoutubeChannels({ returnTo }: { returnTo: string }) {
               ) : (
                 <div className="muted text-xs">
                   {c.reportingReady
-                    ? `Reach reports ${c.reportsCheckedAt ? `checked ${fmt.ago(c.reportsCheckedAt)}` : "set up"}`
+                    ? `Reach reports ${c.reportsCheckedAt ? `checked ${fmt.ago(c.reportsCheckedAt)}` : t("youtube.setUp")}`
                     : ""}
                 </div>
               )}
@@ -292,7 +292,7 @@ function AddVideo({ open, onClose, linked }: { open: boolean; onClose: () => voi
       }),
     {
       invalidate: [summaryKey(projectId)],
-      success: "Video linked",
+      success: t("youtube.videoLinked"),
       onSuccess: () => {
         setVideo("");
         setLabel("");
@@ -425,7 +425,7 @@ function EditLink({ link, onClose }: { link: LinkItem; onClose: () => void }) {
   const [source, setSource] = useState({ exportId: link.exportId, shortId: link.shortId });
   const save = useAction(() => patch(`/projects/${projectId}/youtube/links/${link.id}`, { kind, label, ...source }), {
     invalidate: [summaryKey(projectId)],
-    success: "Saved",
+    success: t("common.saved"),
     onSuccess: onClose,
   });
   return (
@@ -456,46 +456,46 @@ function EditLink({ link, onClose }: { link: LinkItem; onClose: () => void }) {
 }
 
 const METRICS: [string, string][] = [
-  ["views", "Views"],
-  ["estimatedMinutesWatched", "Watch time (minutes)"],
-  ["averageViewDuration", "Average view duration (s)"],
-  ["averageViewPercentage", "Average percentage viewed"],
-  ["subscribersGained", "Subscribers gained"],
-  ["subscribersLost", "Subscribers lost"],
-  ["likes", "Likes"],
-  ["comments", "Comments"],
-  ["shares", "Shares"],
+  ["views", t("assets.views")],
+  ["estimatedMinutesWatched", t("youtube.watchTimeMinutes")],
+  ["averageViewDuration", t("youtube.averageViewDurationS")],
+  ["averageViewPercentage", t("youtube.averagePercentageViewed")],
+  ["subscribersGained", t("youtube.subscribersGained")],
+  ["subscribersLost", t("youtube.subscribersLost")],
+  ["likes", t("youtube.likes")],
+  ["comments", t("pages.commentsTab")],
+  ["shares", t("youtube.shares")],
 ];
 const SPLIT_LABELS: Record<string, string> = {
-  trafficSource: "Traffic sources",
-  country: "Countries",
-  device: "Devices",
-  contentType: "Shorts or long form",
+  trafficSource: t("youtube.split.trafficSource"),
+  country: t("youtube.split.country"),
+  device: t("youtube.split.device"),
+  contentType: t("youtube.split.contentType"),
 };
 /** Reporting API traffic source codes, and the Analytics API's names made readable. */
 const TRAFFIC: Record<string, string> = {
-  "0": "Direct or unknown",
-  "1": "YouTube advertising",
-  "3": "Browse features",
-  "4": "Channel pages",
-  "5": "YouTube search",
-  "7": "Suggested videos",
-  "8": "Other YouTube features",
-  "9": "External",
-  "11": "Cards and annotations",
-  "14": "Playlists",
-  "17": "Notifications",
-  "18": "Playlist pages",
-  "20": "End screens",
-  "23": "Stories",
-  "24": "Shorts feed",
-  "26": "Hashtag pages",
-  "27": "Sound pages",
-  "28": "Live redirect",
-  "30": "Remixed video",
-  "31": "Vertical live feed",
-  "32": "Related video",
-  TV: "TV",
+  "0": t("youtube.traffic.0"),
+  "1": t("youtube.traffic.1"),
+  "3": t("youtube.traffic.3"),
+  "4": t("youtube.traffic.4"),
+  "5": t("youtube.traffic.5"),
+  "7": t("youtube.traffic.7"),
+  "8": t("youtube.traffic.8"),
+  "9": t("youtube.traffic.9"),
+  "11": t("youtube.traffic.11"),
+  "14": t("youtube.traffic.14"),
+  "17": t("youtube.traffic.17"),
+  "18": t("youtube.traffic.18"),
+  "20": t("youtube.traffic.20"),
+  "23": t("youtube.traffic.23"),
+  "24": t("youtube.traffic.24"),
+  "26": t("youtube.traffic.26"),
+  "27": t("youtube.traffic.27"),
+  "28": t("youtube.traffic.28"),
+  "30": t("youtube.traffic.30"),
+  "31": t("youtube.traffic.31"),
+  "32": t("youtube.traffic.32"),
+  TV: t("youtube.traffic.tv"),
 };
 const readable = (k: string) =>
   TRAFFIC[k] ??
@@ -554,7 +554,8 @@ function VideoHistory({ link }: { link: LinkItem }) {
       {h.tail && h.tail.views > 0 && (
         <p className="text-sm">
           <TrendingUp className="mr-1 inline size-4" />
-          {fmt.num(h.tail.views)} more views since {dayLabel(h.tail.after)}, from the live counter.
+          {fmt.num(h.tail.views)} {t("youtube.moreViewsSince")} {dayLabel(h.tail.after)}
+          {t("youtube.fromTheLiveCounter")}
         </p>
       )}
       {h.reach.daily.length > 0 && (
@@ -622,7 +623,7 @@ export function YoutubePage() {
   const [open, setOpen] = useState<string | null>(null);
   const unlink = useAction((id: string) => del(`/projects/${projectId}/youtube/links/${id}`), {
     invalidate: [summaryKey(projectId)],
-    success: "Video unlinked",
+    success: t("youtube.videoUnlinked"),
     onSuccess: () => setUnlinking(null),
   });
   const s = q.data;
@@ -730,7 +731,7 @@ export function YoutubePage() {
                     </div>
                     <div className="muted mt-0.5 text-xs [overflow-wrap:anywhere]">
                       {l.channelTitle ?? "Unknown channel"}
-                      {l.connection ? " · connected" : " · public counters"}
+                      {l.connection ? t("youtube.connected") : t("youtube.publicCounters")}
                       {l.publishedAt && ` · published ${fmt.date(l.publishedAt)}`}
                       {(l.shortLabel || l.exportFile) && ` · from ${l.shortLabel ?? l.exportFile}`}
                     </div>
@@ -738,16 +739,16 @@ export function YoutubePage() {
                   <div className="flex gap-4 text-right text-sm tabular-nums">
                     <div>
                       <div className="font-semibold">{l.counts ? fmt.num(l.counts.views) : "—"}</div>
-                      <div className="muted text-xs">views</div>
+                      <div className="muted text-xs">{t("youtube.views2")}</div>
                     </div>
                     <div>
                       <div>{fmt.num(l.counts?.likes)}</div>
-                      <div className="muted text-xs">likes</div>
+                      <div className="muted text-xs">{t("youtube.likes2")}</div>
                     </div>
                     {l.impressions !== null && (
                       <div>
                         <div>{fmt.num(l.impressions)}</div>
-                        <div className="muted text-xs">impressions</div>
+                        <div className="muted text-xs">{t("youtube.impressions")}</div>
                       </div>
                     )}
                   </div>
